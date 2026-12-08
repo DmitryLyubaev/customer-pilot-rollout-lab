@@ -1,0 +1,72 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #16302c;
+  background: #f1f5f3;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --line: #dce6e1;
+  --green: #00594e;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.workspace { width: min(1152px, calc(100% - 48px)); margin-inline: auto; }
+.masthead { background: #0d302b; color: #fff; border-bottom: 4px solid #65c6a8; }
+.header-content { padding: 26px 0 30px; }
+.brand { color: #a3e6d1; font-size: .92rem; font-weight: 700; letter-spacing: .05em; }
+.title { margin-top: 12px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.65rem); line-height: 1.1; letter-spacing: -.035em; }
+h2 { font-size: 1.16rem; letter-spacing: -.015em; }
+h3 { font-size: .98rem; }
+.title p { color: #c2dcd5; margin-top: .48rem; }
+
+main.workspace { padding-block: 24px 38px; }
+.brief { display: grid; grid-template-columns: 1fr 122px 122px; gap: 12px; align-items: center; background: #e1f3ec; padding: 18px 20px; border: 1px solid #c9e4da; border-radius: 12px; margin-bottom: 20px; }
+.brief p { color: #335b52; margin-top: 6px; line-height: 1.45; max-width: 62ch; }
+.boundary { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; background: #fff; border: 1px solid #c9e4da; border-radius: 8px; }
+.boundary span { font-variant-numeric: tabular-nums; color: #42665f; font-size: .85rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.panel { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px #16302c07; }
+.panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.revision, .status { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #eaf0ed; color: #26433f; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.revision { font-family: ui-monospace, monospace; }
+.status.good { background: #d9f4e9; color: #075043; }
+.status.bad { background: #fbe4dc; color: #8c3123; }
+.settings { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 14px 0 20px; }
+label { display: grid; gap: 4px; font-size: .82rem; color: #304b46; font-weight: 650; }
+select, input, button { min-height: 38px; font: inherit; border-radius: 7px; }
+select, input { border: 1px solid #aebfb9; background: #fff; color: #16302c; padding: 6px 9px; }
+input[type="time"] { width: 124px; }
+button { padding: 7px 12px; font-size: .88rem; font-weight: 650; cursor: pointer; color: var(--green); border: 1px solid #8cb4a8; background: #f7fbf9; }
+button:not(:disabled):hover { background: #e0f1e9; }
+button.primary { color: #fff; background: var(--green); border-color: var(--green); }
+button.primary:not(:disabled):hover { background: #034239; }
+button:disabled { color: #526965; background: #edf2ef; border-color: #ccd9d4; cursor: default; }
+:focus-visible { outline: 3px solid #a76600; outline-offset: 3px; }
+.results-heading { margin-bottom: 6px; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+table { border-collapse: collapse; text-align: left; width: 100%; font-size: .88rem; }
+th, td { padding: 8px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .77rem; color: #49635d; font-weight: 650; }
+td:first-child { font-weight: 560; }
+.failed-row { background: #fff5ef; }
+.text-good { color: #006253; font-weight: 650; }
+.text-bad { color: #922e20; font-weight: 650; }
+.small { display: block; color: #49635d; font-size: .77rem; padding-top: 3px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.feedback { margin-top: 9px; font-size: .87rem; }
+.verify { display: grid; gap: 9px; margin-top: 16px; }
+.verify button { justify-self: start; }
+.history { margin-top: 20px; }
+.history table { margin-top: 6px; }
+
+@media (max-width: 810px) {
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .workspace { width: calc(100% - 24px); }
+  .panel { padding: 14px; }
+  .brief { grid-template-columns: 1fr 1fr; padding: 14px; }
+  .brief > div:first-child { grid-column: 1 / -1; }
+}

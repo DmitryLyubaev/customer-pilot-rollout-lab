@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: pilot_lab
+      POSTGRES_USER: pilot_lab
+      POSTGRES_PASSWORD: local-pilot-demo
+    ports:
+      - "127.0.0.1:15449:5432"
+    volumes:
+      - pilot-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pilot_lab", "-d", "pilot_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pilot-data:
