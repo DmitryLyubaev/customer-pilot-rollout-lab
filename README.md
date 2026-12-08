@@ -18,8 +18,8 @@ Open [the rollout screen](http://127.0.0.1:5080). On Windows, if Docker is insta
 ## Walkthrough
 
 1. Run UAT for the seeded UTC candidate. At 2:00 pm Sydney time, the result is **Eligible** and the expected result is **Closed**. Activation is unavailable.
-2. Edit the time basis to **Customer local time**, keep **14:00**, and save the new revision. Run UAT again. The cases check 1:59 pm and 2:00 pm during Sydney summer and winter, plus a next-day booking.
-3. Activate the passing revision for Juniper Field Services. In **Verify booking eligibility**, select **Sydney summer at 14:00** and check the two accounts. Juniper is **Closed** and Cedar Service Desk is **Eligible**.
+2. Edit the time basis to **Account local time**, keep **14:00**, and save the new revision. Run UAT again. The cases check 1:59 pm and 2:00 pm during Sydney summer and winter, plus a next-day booking.
+3. Activate the passing revision for Juniper Field Services. In **Verify booking eligibility**, select **Sydney 14:00 (December)** and check the two accounts. Juniper is **Closed** and Cedar Service Desk is **Eligible**.
 4. Stop and restart `npm start` and refresh the page. Check that Juniper's active revision and the activation record are still present.
 5. Roll back Juniper. Verify it is **Eligible** again at 2:00 pm. History shows the activation and restoration, the revision IDs, and their timestamps.
 

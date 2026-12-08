@@ -14,4 +14,4 @@ Activate the passing revision for Juniper. Confirm the active revision matches t
 
 ## Roll back
 
-If the live verification differs from the agreed behavior, select **Roll back Juniper**. Confirm the previous revision is active and Juniper can again make a same-day request at 2:00 pm. Check Cedar's active revision and record the restored revision and timestamp shown in history.
+If verification in the demo differs from the agreed behavior, select **Roll back Juniper**. Confirm the previous revision is active and Juniper can again make a same-day request at 2:00 pm. Check Cedar's active revision and record the restored revision and timestamp shown in history.
