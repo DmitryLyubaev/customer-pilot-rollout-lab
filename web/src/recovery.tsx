@@ -29,9 +29,27 @@ type Approval = {
   traceId: string | null;
 };
 type ReviewedApproval = { row: ComparisonRow; approval: Approval };
+type BatchItem = {
+  reference: string;
+  outcome: "Queued" | "Applied" | "AlreadyApplied" | "Failed" | "Duplicate" | "Conflict" | "CallbackPresent";
+  reason: string | null;
+  resumed: boolean;
+  eventId: string | null;
+  attemptId: number | null;
+  traceId: string | null;
+};
+type Batch = {
+  id: string;
+  accountId: string;
+  status: "Queued" | "Interrupted" | "Completed" | "NeedsInvestigation";
+  traceId: string | null;
+  items: BatchItem[];
+};
 
 const recoveryPath = "/api/recovery/juniper";
+const batchesPath = `${recoveryPath}/batches`;
 const operator = { "X-Pilot-Role": "operator" };
+const batchReferences = ["JUN-301", "JUN-302", "JUN-303", "JUN-304"];
 
 const discrepancies: Record<Discrepancy, { label: string; explanation: string }> = {
   MissingCallback: { label: "Missing callback", explanation: "The partner confirms the booking. The portal is still pending and has received no callback." },
@@ -195,5 +213,108 @@ export function CallbackRecoveryView() {
       </div>
       {error && <p className="feedback text-bad" role="alert">{error}</p>}
     </section>}
+    <RecoveryBatch rows={comparison?.rows} />
   </main>;
+}
+
+function RecoveryBatch({ rows }: { rows: ComparisonRow[] | undefined }) {
+  const [review, setReview] = useState<ComparisonRow[]>();
+  const [batch, setBatch] = useState<Batch>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const candidates = batchReferences.map(reference => rows?.find(row => row.reference === reference)).filter(row => row !== undefined);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function load(path: string) {
+    return run(async () => setBatch(await request<Batch>(path)));
+  }
+
+  function approve(items: ComparisonRow[]) {
+    return run(async () => {
+      setBatch(await request<Batch>(batchesPath, {
+        items: items.map(({ reference, reviewToken }) => ({ reference, reviewToken })),
+        interruptAfterFirst: true,
+      }, operator));
+      setReview(undefined);
+    });
+  }
+
+  return <section className="panel recovery-review recovery-batch" aria-labelledby="batch-title">
+    <div className="panel-heading comparison-heading">
+      <h2 id="batch-title">Recovery batch</h2>
+      <div className="actions">
+        {candidates.length === batchReferences.length && <button disabled={busy || !!review} onClick={() => {
+          setError("");
+          setReview(candidates);
+        }}>Review batch</button>}
+        <button disabled={busy} onClick={() => void load(`${batchesPath}/latest`)}>Load last batch</button>
+        {batch && <button disabled={busy} onClick={() => void load(`${batchesPath}/${batch.id}`)}>Refresh batch</button>}
+      </div>
+    </div>
+    {review && <div className="batch-review">
+      <div className="table-wrap comparison-results"><table aria-label="Batch review">
+        <thead><tr>
+          <th scope="col">Booking</th><th scope="col">Portal</th><th scope="col">Partner snapshot</th><th scope="col">Discrepancy</th>
+        </tr></thead>
+        <tbody>{review.map(row => <tr key={row.reference}>
+          <th scope="row"><code>{row.reference}</code></th>
+          <td>{row.portalStatus}<span className="small">Expected ref <code>{row.expectedPartnerReference}</code></span></td>
+          <td>{row.partnerStatus} · <code>{row.partnerReference}</code>
+            <span className="small">v{row.snapshotVersion} · <UtcTime value={row.observedAt} /></span>
+          </td>
+          <td>{discrepancies[row.discrepancy].label}</td>
+        </tr>)}</tbody>
+      </table></div>
+      <p className="feedback">The worker saves a checkpoint after the first repair and resumes queued repairs when the app restarts.</p>
+      <div className="actions">
+        <button className="primary" disabled={busy} onClick={() => void approve(review)}>Approve batch and pause after first</button>
+        <button disabled={busy} onClick={() => { setReview(undefined); setError(""); }}>Cancel batch review</button>
+      </div>
+    </div>}
+    {error && <p className="feedback text-bad" role="alert">{error}</p>}
+    {batch && <>
+      <dl className="incident-details summary-details">
+        <div><dt>Batch status</dt><dd><span className="status">{batch.status === "NeedsInvestigation" ? "Needs investigation" : batch.status}</span></dd></div>
+        <div><dt>Batch ID</dt><dd><code>{batch.id}</code></dd></div>
+        {batch.traceId && <div><dt>Batch trace ID</dt><dd><code>{batch.traceId}</code></dd></div>}
+      </dl>
+      <div className="table-wrap comparison-results"><table aria-label="Batch items">
+        <thead><tr>
+          <th scope="col">Booking</th><th scope="col">Outcome</th><th scope="col">Worker checkpoint</th>
+          <th scope="col">Event and attempt</th><th scope="col">Trace ID</th>
+        </tr></thead>
+        <tbody>{batch.items.map(item => <tr key={item.reference}>
+          <th scope="row"><code>{item.reference}</code></th>
+          <td>
+            <span className={`status ${item.outcome === "Applied" ? "good" : item.outcome === "Conflict" || item.outcome === "Failed" ? "bad" : ""}`}>
+              {batchOutcome(item.outcome)}
+            </span>
+            {item.reason && <span className="small">{item.reason}</span>}
+          </td>
+          <td>{item.resumed ? "Resumed" : "-"}</td>
+          <td>{item.eventId ? <code>{item.eventId}</code> : "-"}
+            {item.attemptId !== null && <span className="small">Attempt #{item.attemptId}</span>}
+          </td>
+          <td>{item.traceId ? <code>{item.traceId}</code> : "-"}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </>}
+  </section>;
+}
+
+function batchOutcome(outcome: BatchItem["outcome"]) {
+  if (outcome === "AlreadyApplied") return "Already applied";
+  if (outcome === "CallbackPresent") return "Callback present";
+  return outcome;
 }

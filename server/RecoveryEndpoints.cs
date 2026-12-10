@@ -10,6 +10,10 @@ internal static partial class RecoveryEndpoints
         });
         recovery.MapGet("/approvals/{id:guid}", async (string accountId, Guid id, RecoveryStore store, CancellationToken cancellation) =>
             Result(await store.ApprovalAsync(accountId, id, cancellation)));
+        recovery.MapGet("/batches/latest", async (string accountId, RecoveryStore store, CancellationToken cancellation) =>
+            Result(await store.BatchAsync(accountId, null, cancellation)));
+        recovery.MapGet("/batches/{id:guid}", async (string accountId, Guid id, RecoveryStore store, CancellationToken cancellation) =>
+            Result(await store.BatchAsync(accountId, id, cancellation)));
 
         var operations = recovery.MapGroup("");
         operations.AddEndpointFilter(BookingEndpoints.OperatorOnly);
@@ -23,6 +27,8 @@ internal static partial class RecoveryEndpoints
         });
         operations.MapPost("/approvals/{id:guid}/apply", async (string accountId, Guid id, RecoveryStore store,
             CancellationToken cancellation) => Result(await store.QueueAsync(accountId, id, cancellation)));
+        operations.MapPost("/batches", async (string accountId, ReviewBatch request, RecoveryStore store,
+            CancellationToken cancellation) => Result(await store.CreateBatchAsync(accountId, request, cancellation)));
     }
 
     private static async ValueTask<object?> TranslateRecoveryConflict(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

@@ -95,6 +95,8 @@ td:first-child { font-weight: 560; }
 .comparison-results time, .comparison-results code { white-space: nowrap; }
 .comparison-results td button { margin-top: 7px; }
 .recovery-review { margin-top: 20px; }
+.recovery-batch .panel-heading .actions { margin-top: 0; }
+.batch-review { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 
 @media (max-width: 810px) {
   .grid { grid-template-columns: 1fr; }

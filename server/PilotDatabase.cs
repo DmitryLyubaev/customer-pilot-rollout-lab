@@ -24,7 +24,8 @@ internal static class PilotDatabase
         await create.ExecuteNonQueryAsync();
         foreach (var resource in new[]
         {
-            "PilotRollout.Schema", "PilotRollout.BookingSchema", "PilotRollout.PartnerSnapshot", "PilotRollout.RecoveryApproval"
+            "PilotRollout.Schema", "PilotRollout.BookingSchema", "PilotRollout.PartnerSnapshot",
+            "PilotRollout.RecoveryApproval", "PilotRollout.RecoveryBatch"
         })
         {
             using var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)!);

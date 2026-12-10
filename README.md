@@ -59,6 +59,8 @@ Open **Callback recovery** and choose **Compare bookings**. The Juniper fixture 
 
 On an eligible row, choose **Review recovery**, **Approve repair**, then **Apply approved repair**. The approval stores the exact comparison and the apply command rechecks it before queuing. The worker rechecks again under the booking lock. Use **Refresh approval** and look up the booking in **Support timeline** to see the recovery attempt. If the review is stale, run the comparison again. [V4 verification](docs/verification-v4.md)
 
+To rehearse an interruption, compare the batch fixtures and choose **Review batch**, then **Approve batch and pause after first**. Refresh until the batch reports **Interrupted**. Stop the ASP.NET Core app and start it again in the same terminal with the same PostgreSQL schema. Open **Callback recovery** and choose **Load last batch**. The new worker resumes the queued booking. The duplicate stays skipped and the conflicting partner reference remains visible for investigation. [V5 verification](docs/verification-v5.md)
+
 ## Automated checks
 
 With PostgreSQL running, install Chromium and run the suite. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.

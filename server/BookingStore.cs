@@ -21,6 +21,7 @@ internal sealed class UnknownBooking : Exception;
 internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingStore> logger)
 {
     private const string Partner = "demo-dispatch";
+    private readonly Guid workerId = Guid.NewGuid();
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<CallbackReceipt> ReceiveAsync(PartnerCallback callback, CancellationToken cancellation = default)
@@ -153,11 +154,17 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
         await using var db = await dataSource.OpenConnectionAsync(cancellation);
         await using var tx = await db.BeginTransactionAsync(cancellation);
         var work = (await ReadAsync(db, tx, cancellation, """
-            SELECT a.id, e.id, e.account_id, e.booking_reference, e.payload->>'status', a.request_traceparent, a.kind
+            SELECT a.id, e.id, e.account_id, e.booking_reference, e.payload->>'status', a.request_traceparent, a.kind,
+                   b.id, b.checkpoint_worker_id IS NOT NULL
             FROM callback_attempt a JOIN callback_event e ON e.id = a.event_id
-            WHERE a.outcome = 'Queued' ORDER BY a.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED
+            LEFT JOIN recovery_approval r ON r.attempt_id = a.id
+            LEFT JOIN recovery_batch_item i ON i.approval_id = r.id
+            LEFT JOIN recovery_batch b ON b.id = i.batch_id
+            WHERE a.outcome = 'Queued' AND b.checkpoint_worker_id IS DISTINCT FROM $1
+            ORDER BY a.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED
             """, row => new Work(row.GetInt64(0), row.GetGuid(1), row.GetString(2), row.GetString(3),
-                row.GetString(4), Text(row, 5), row.GetString(6)))).SingleOrDefault();
+                row.GetString(4), Text(row, 5), row.GetString(6), row.IsDBNull(7) ? null : row.GetGuid(7),
+                row.GetBoolean(8)), workerId)).SingleOrDefault();
         if (work is null) return false;
 
         using var span = BookingTelemetry.StartProcessing(work.Traceparent);
@@ -169,6 +176,14 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
             UPDATE callback_attempt SET outcome = $1, error_code = $2, mapping_revision = $3, completed_at = clock_timestamp()
             WHERE id = $4
             """, outcome, error, mapping.Revision, work.AttemptId);
+        if (work.BatchId is Guid batchId)
+        {
+            var paused = await RecoveryStore.RecordBatchAttemptAsync(db, tx, batchId, work.EventId, workerId, cancellation);
+            span?.SetTag("pilot.batch_id", batchId.ToString());
+            span?.SetTag("pilot.worker_id", workerId.ToString());
+            span?.SetTag("pilot.resumed", work.Resumed);
+            span?.SetTag("pilot.checkpoint", paused);
+        }
         await tx.CommitAsync(cancellation);
 
         span?.SetTag("pilot.mapping_revision", mapping.Revision);
@@ -273,5 +288,5 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
     private static string? Text(NpgsqlDataReader row, int column) => row.IsDBNull(column) ? null : row.GetString(column);
 
     private sealed record Work(long AttemptId, Guid EventId, string AccountId, string Reference, string Status,
-        string? Traceparent, string Kind);
+        string? Traceparent, string Kind, Guid? BatchId, bool Resumed);
 }
