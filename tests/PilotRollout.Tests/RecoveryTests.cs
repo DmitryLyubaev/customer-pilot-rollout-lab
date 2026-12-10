@@ -1,13 +1,16 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
+[Collection("PostgreSQL")]
 public sealed partial class RecoveryTests : IAsyncLifetime
 {
     private const string Juniper = "juniper";
     private const string Missing = "JUN-201";
     private readonly string schema = "pilot_recovery_" + Guid.NewGuid().ToString("N");
     private NpgsqlDataSource dataSource = null!;
-    private string ConnectionString => PilotDatabase.ConnectionString(schema, Environment.GetEnvironmentVariable("PILOT_DB_CONNECTION"));
+    private string ConnectionString => new NpgsqlConnectionStringBuilder(
+        PilotDatabase.ConnectionString(schema, Environment.GetEnvironmentVariable("PILOT_DB_CONNECTION")))
+        { Pooling = false }.ConnectionString;
     private RecoveryStore Recovery => new(dataSource);
     private BookingStore Bookings => new(dataSource, NullLogger<BookingStore>.Instance);
 

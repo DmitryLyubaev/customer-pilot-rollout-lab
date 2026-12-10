@@ -5,10 +5,13 @@ internal static class BookingTelemetry
     public const string SourceName = "PilotRollout.Bookings";
     public static readonly ActivitySource Source = new(SourceName);
 
-    public static Activity? StartReplay(string? originalTraceparent)
+    public static Activity? StartReplay(string? originalTraceparent) =>
+        StartLinked("pilot.callback.replay", originalTraceparent);
+
+    public static Activity? StartLinked(string name, string? originalTraceparent)
     {
         var original = Parse(originalTraceparent);
-        return Source.StartActivity("pilot.callback.replay", ActivityKind.Internal, Activity.Current?.Context ?? default,
+        return Source.StartActivity(name, ActivityKind.Internal, Activity.Current?.Context ?? default,
             links: original == default ? null : [new ActivityLink(original)]);
     }
 

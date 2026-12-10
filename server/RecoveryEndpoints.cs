@@ -8,7 +8,30 @@ internal static partial class RecoveryEndpoints
             var comparison = await store.ComparisonAsync(accountId, cancellation);
             return comparison is null ? Unavailable() : Results.Ok(comparison);
         });
+        recovery.MapGet("/approvals/{id:guid}", async (string accountId, Guid id, RecoveryStore store, CancellationToken cancellation) =>
+            Result(await store.ApprovalAsync(accountId, id, cancellation)));
+
+        var operations = recovery.MapGroup("");
+        operations.AddEndpointFilter(BookingEndpoints.OperatorOnly);
+        operations.AddEndpointFilter(TranslateRecoveryConflict);
+        operations.MapPost("/approvals", async (string accountId, ApproveRecovery request, RecoveryStore store,
+            CancellationToken cancellation) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Reference) || string.IsNullOrWhiteSpace(request.ReviewToken))
+                return Results.BadRequest(new { error = "Provide the booking reference and comparison review token." });
+            return Result(await store.ApproveAsync(accountId, request, cancellation));
+        });
+        operations.MapPost("/approvals/{id:guid}/apply", async (string accountId, Guid id, RecoveryStore store,
+            CancellationToken cancellation) => Result(await store.QueueAsync(accountId, id, cancellation)));
     }
 
-    private static IResult Unavailable() => Results.NotFound(new { error = "Recovery comparison is available for Juniper." });
+    private static async ValueTask<object?> TranslateRecoveryConflict(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try { return await next(context); }
+        catch (RecoveryConflict error) { return Results.Conflict(new { error = error.Message }); }
+    }
+
+    private static IResult Result<T>(T? value) where T : class => value is null ? Unavailable() : Results.Ok(value);
+
+    private static IResult Unavailable() => Results.NotFound(new { error = "No matching recovery record for this account." });
 }

@@ -27,7 +27,8 @@ builder.Services.AddOpenTelemetry()
         tracing.AddSource(BookingTelemetry.SourceName)
             .AddAspNetCoreInstrumentation(options => options.Filter = context =>
                 context.Request.Path.StartsWithSegments("/api/partner") ||
-                context.Request.Path.StartsWithSegments("/api/support"));
+                context.Request.Path.StartsWithSegments("/api/support") ||
+                context.Request.Path.StartsWithSegments("/api/recovery"));
         if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);
     });
 if (exportTelemetry)

@@ -134,8 +134,9 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
         await using var db = await dataSource.OpenConnectionAsync(cancellation);
         await using var tx = await db.BeginTransactionAsync(cancellation);
         var original = (await ReadAsync(db, tx, cancellation, """
-            SELECT receipt_traceparent FROM callback_event WHERE account_id = $1 AND booking_reference = $2 AND id = $3
-            """, row => Text(row, 0), accountId, reference, eventId));
+            SELECT receipt_traceparent FROM callback_event
+            WHERE account_id = $1 AND booking_reference = $2 AND id = $3 AND partner = $4
+            """, row => Text(row, 0), accountId, reference, eventId, Partner));
         if (original.Count == 0) return null;
         using var span = BookingTelemetry.StartReplay(original[0]);
         var attemptId = await EnqueueAsync(db, tx, eventId, "Replay", span?.Id, cancellation);
@@ -187,9 +188,12 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
         NpgsqlConnection db, NpgsqlTransaction tx, Work work, bool bookedEnabled, CancellationToken cancellation)
     {
         // Report the business outcome of a replay even if the mapping is later edited.
-        if (await ScalarAsync(db, tx, cancellation, """
-            SELECT status FROM booking WHERE account_id = $1 AND reference = $2 FOR UPDATE
-            """, work.AccountId, work.Reference) is "Confirmed") return ("AlreadyApplied", null);
+        if (await LockBookingAsync(db, tx, work.AccountId, work.Reference, cancellation) is "Confirmed")
+            return ("AlreadyApplied", null);
+
+        if (work.Kind == "Recovery" && !await RecoveryStore.ReviewStillMatchesAsync(
+                db, tx, work.AccountId, work.Reference, work.EventId, cancellation))
+            return ("Failed", "STALE_REVIEW");
 
         if (work.Status != "CONFIRMED" && !(bookedEnabled && work.Status == "BOOKED"))
             return ("Failed", "UNMAPPED_STATUS");
@@ -204,7 +208,12 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
         return ("Applied", null);
     }
 
-    private static async Task<long> EnqueueAsync(NpgsqlConnection db, NpgsqlTransaction tx, Guid eventId,
+    internal static Task<object?> LockBookingAsync(NpgsqlConnection db, NpgsqlTransaction tx, string accountId,
+        string reference, CancellationToken cancellation) =>
+        ScalarAsync(db, tx, cancellation, "SELECT status FROM booking WHERE account_id = $1 AND reference = $2 FOR UPDATE",
+            accountId, reference);
+
+    internal static async Task<long> EnqueueAsync(NpgsqlConnection db, NpgsqlTransaction tx, Guid eventId,
         string kind, string? traceparent, CancellationToken cancellation) =>
         (long)(await ScalarAsync(db, tx, cancellation, """
             INSERT INTO callback_attempt (event_id, kind, request_traceparent) VALUES ($1, $2, $3) RETURNING id

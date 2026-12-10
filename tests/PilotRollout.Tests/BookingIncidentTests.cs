@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
+[Collection("PostgreSQL")]
 public sealed class BookingIncidentTests : IAsyncLifetime
 {
     private const string Juniper = "juniper";
@@ -137,14 +138,15 @@ public sealed class BookingIncidentTests : IAsyncLifetime
         await store.ReplayAsync(Juniper, Booking, receipt.EventId);
         Assert.True(await store.ProcessNextAsync());
 
-        var receive = Assert.Single(spans, span => span.OperationName == "pilot.callback.receive");
-        var replay = Assert.Single(spans, span => span.OperationName == "pilot.callback.replay");
+        var eventSpans = spans.Where(span => (string?)span.GetTagItem("pilot.event_id") == receipt.EventId.ToString()).ToArray();
+        var receive = Assert.Single(eventSpans, span => span.OperationName == "pilot.callback.receive");
+        var replay = Assert.Single(eventSpans, span => span.OperationName == "pilot.callback.replay");
         Assert.NotEqual(receive.TraceId, replay.TraceId);
         Assert.Contains(replay.Links, link => link.Context.SpanId == receive.SpanId && link.Context.TraceId == receive.TraceId);
-        var failed = Assert.Single(spans, span => span.OperationName == "pilot.callback.process" && span.ParentSpanId == receive.SpanId);
+        var failed = Assert.Single(eventSpans, span => span.OperationName == "pilot.callback.process" && span.ParentSpanId == receive.SpanId);
         Assert.Equal(ActivityStatusCode.Error, failed.Status);
         Assert.Equal("UNMAPPED_STATUS", failed.GetTagItem("error.type"));
-        Assert.Contains(spans, span => span.OperationName == "pilot.callback.process" && span.ParentSpanId == replay.SpanId);
+        Assert.Contains(eventSpans, span => span.OperationName == "pilot.callback.process" && span.ParentSpanId == replay.SpanId);
         var callback = Assert.Single((await ReadAsync(store)).Events);
         Assert.Equal(receive.TraceId.ToString(), callback.TraceId);
         Assert.Equal(replay.TraceId.ToString(), callback.Attempts[1].TraceId);

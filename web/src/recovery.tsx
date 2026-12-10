@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dateTime, errorMessage, request } from "./shared";
 
 type Discrepancy = "MissingCallback" | "AlreadyConfirmed" | "CallbackPresent" | "Conflict";
@@ -18,6 +18,20 @@ type ComparisonRow = {
   reviewToken: string;
 };
 type Comparison = { accountId: string; rows: ComparisonRow[] };
+type Approval = {
+  id: string;
+  reference: string;
+  status: "Approved" | "Queued" | "Stale";
+  eventId: string | null;
+  attemptId: number | null;
+  attemptOutcome: "Queued" | "Applied" | "AlreadyApplied" | "Failed" | null;
+  errorCode: string | null;
+  traceId: string | null;
+};
+type ReviewedApproval = { row: ComparisonRow; approval: Approval };
+
+const recoveryPath = "/api/recovery/juniper";
+const operator = { "X-Pilot-Role": "operator" };
 
 const discrepancies: Record<Discrepancy, { label: string; explanation: string }> = {
   MissingCallback: { label: "Missing callback", explanation: "The partner confirms the booking. The portal is still pending and has received no callback." },
@@ -30,22 +44,77 @@ function UtcTime({ value }: { value: string }) {
   return <time dateTime={value}>{dateTime.format(new Date(value))} UTC</time>;
 }
 
+function approvalFor(row: ComparisonRow, record: ReviewedApproval | undefined) {
+  if (!record) return undefined;
+  const stale = record.approval.status === "Stale" || record.approval.errorCode === "STALE_REVIEW";
+  return stale && row.discrepancy === "MissingCallback" && record.row.reviewToken !== row.reviewToken ? undefined : record;
+}
+
 export function CallbackRecoveryView() {
   const [comparison, setComparison] = useState<Comparison>();
+  const [review, setReview] = useState<ComparisonRow>();
+  const [approvals, setApprovals] = useState<Record<string, ReviewedApproval>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const approval = review && approvalFor(review, approvals[review.reference])?.approval;
 
-  async function compare() {
+  useEffect(() => {
+    if (review) reviewHeading.current?.focus();
+  }, [review]);
+
+  async function run(action: () => Promise<void>) {
     setBusy(true);
     setError("");
-    setComparison(undefined);
     try {
-      setComparison(await request<Comparison>("/api/recovery/juniper/comparison"));
+      await action();
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function loadComparison() {
+    setComparison(await request<Comparison>(`${recoveryPath}/comparison`));
+  }
+
+  function compare() {
+    setReview(undefined);
+    setComparison(undefined);
+    return run(loadComparison);
+  }
+
+  function storeApproval(row: ComparisonRow, result: Approval) {
+    setApprovals(current => ({ ...current, [row.reference]: { row, approval: result } }));
+  }
+
+  function approve(row: ComparisonRow) {
+    return run(async () => {
+      const { reference, reviewToken } = row;
+      storeApproval(row, await request<Approval>(`${recoveryPath}/approvals`, { reference, reviewToken }, operator));
+    });
+  }
+
+  function refreshApproval(row: ComparisonRow, id: string, updateComparison: boolean) {
+    return run(async () => {
+      const latest = await request<Approval>(`${recoveryPath}/approvals/${id}`);
+      storeApproval(row, latest);
+      if (updateComparison && latest.attemptOutcome && latest.attemptOutcome !== "Queued") await loadComparison();
+    });
+  }
+
+  function apply(row: ComparisonRow, id: string) {
+    return run(async () => {
+      const path = `${recoveryPath}/approvals/${id}`;
+      try {
+        storeApproval(row, await request<Approval>(`${path}/apply`, {}, operator));
+      } catch (reason) {
+        const latest = await request<Approval>(path).catch(() => undefined);
+        if (latest) storeApproval(row, latest);
+        throw reason;
+      }
+    });
   }
 
   return <main className="workspace">
@@ -57,8 +126,8 @@ export function CallbackRecoveryView() {
         </div>
         <button className="primary" disabled={busy} onClick={() => void compare()}>Compare bookings</button>
       </div>
-      {busy && <p className="feedback" role="status">Comparing bookings…</p>}
-      {error && <p className="feedback text-bad" role="alert">{error}</p>}
+      {busy && !review && <p className="feedback" role="status">Comparing bookings…</p>}
+      {error && !review && <p className="feedback text-bad" role="alert">{error}</p>}
       {comparison && (comparison.rows.length === 0 ? <p className="feedback" role="status">No bookings to compare.</p> :
         <div className="table-wrap comparison-results"><table aria-labelledby="comparison-title">
           <thead><tr>
@@ -67,6 +136,7 @@ export function CallbackRecoveryView() {
           </tr></thead>
           <tbody>{comparison.rows.map(row => {
             const discrepancy = discrepancies[row.discrepancy];
+            const existing = approvalFor(row, approvals[row.reference]);
             return <tr key={row.reference}>
               <th scope="row"><code>{row.reference}</code></th>
               <td>
@@ -89,10 +159,41 @@ export function CallbackRecoveryView() {
                   {discrepancy.label}
                 </span>
                 <span className="small">{discrepancy.explanation}</span>
+                {(row.discrepancy === "MissingCallback" || existing) && <button disabled={busy} onClick={() => {
+                  setError("");
+                  setReview(existing?.row ?? row);
+                }}>{existing ? "View approval" : "Review recovery"}</button>}
               </td>
             </tr>;
           })}</tbody>
         </table></div>)}
     </section>
+    {review && <section className="panel recovery-review" aria-labelledby="review-title">
+      <h2 id="review-title" ref={reviewHeading} tabIndex={-1}>Recovery review for {review.reference}</h2>
+      <dl className="incident-details summary-details">
+        <div><dt>Portal at review</dt><dd>{review.portalStatus}</dd></div>
+        <div><dt>Partner at review</dt><dd>{review.partnerStatus} · <code>{review.partnerReference}</code></dd></div>
+        <div><dt>Reviewed snapshot</dt><dd>v{review.snapshotVersion} · <UtcTime value={review.observedAt} /></dd></div>
+        <div><dt>Callbacks at review</dt><dd>{review.callbackCount}</dd></div>
+      </dl>
+      {!approval ? <p className="small">Approve the reviewed evidence before asking the worker to apply the repair.</p> :
+        <dl className="incident-details">
+          <div><dt>Approval status</dt><dd><span className={`status ${approval.status === "Stale" ? "bad" : ""}`}>{approval.status}</span></dd></div>
+          <div><dt>Approval ID</dt><dd><code>{approval.id}</code></dd></div>
+          {approval.eventId && <div><dt>Event ID</dt><dd><code>{approval.eventId}</code></dd></div>}
+          {approval.attemptId !== null && <div><dt>Processing attempt</dt><dd>#{approval.attemptId}</dd></div>}
+          {approval.attemptOutcome && <div><dt>Attempt outcome</dt><dd>{approval.attemptOutcome === "AlreadyApplied" ? "Already applied" : approval.attemptOutcome}</dd></div>}
+          {approval.errorCode && <div><dt>Error code</dt><dd><code>{approval.errorCode}</code></dd></div>}
+          {approval.traceId && <div><dt>Trace ID</dt><dd><code>{approval.traceId}</code></dd></div>}
+        </dl>}
+      <div className="actions">
+        {!approval && <button disabled={busy} className="primary" onClick={() => void approve(review)}>Approve repair</button>}
+        {approval?.status === "Approved" && <button disabled={busy} className="primary" onClick={() => void apply(review, approval.id)}>
+          Apply approved repair
+        </button>}
+        {approval && <button disabled={busy} onClick={() => void refreshApproval(review, approval.id, approval.status === "Queued")}>Refresh approval</button>}
+      </div>
+      {error && <p className="feedback text-bad" role="alert">{error}</p>}
+    </section>}
   </main>;
 }

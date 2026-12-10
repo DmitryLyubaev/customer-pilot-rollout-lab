@@ -22,7 +22,10 @@ internal static class PilotDatabase
 
         await using var create = new NpgsqlCommand($"CREATE SCHEMA IF NOT EXISTS \"{schema}\"", db, tx);
         await create.ExecuteNonQueryAsync();
-        foreach (var resource in new[] { "PilotRollout.Schema", "PilotRollout.BookingSchema", "PilotRollout.PartnerSnapshot" })
+        foreach (var resource in new[]
+        {
+            "PilotRollout.Schema", "PilotRollout.BookingSchema", "PilotRollout.PartnerSnapshot", "PilotRollout.RecoveryApproval"
+        })
         {
             using var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)!);
             await using var migrate = new NpgsqlCommand(await script.ReadToEndAsync(), db, tx);

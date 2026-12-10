@@ -57,6 +57,8 @@ The [recovery runbook](docs/booking-incident-runbook.md) includes the customer u
 
 Open **Callback recovery** and choose **Compare bookings**. The Juniper fixture `JUN-201` has a matching partner reference and a Confirmed snapshot, but the portal is Pending with no callback receipt. The comparison reads both records and the callback count in a read-only PostgreSQL transaction. [Implementation sequence](docs/recovery-implementation-sequence.md) · [V3 verification](docs/verification-v3.md)
 
+On an eligible row, choose **Review recovery**, **Approve repair**, then **Apply approved repair**. The approval stores the exact comparison and the apply command rechecks it before queuing. The worker rechecks again under the booking lock. Use **Refresh approval** and look up the booking in **Support timeline** to see the recovery attempt. If the review is stale, run the comparison again. [V4 verification](docs/verification-v4.md)
+
 ## Automated checks
 
 With PostgreSQL running, install Chromium and run the suite. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.
