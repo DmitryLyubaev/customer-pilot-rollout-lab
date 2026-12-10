@@ -25,7 +25,7 @@ internal static class PilotDatabase
         foreach (var resource in new[]
         {
             "PilotRollout.Schema", "PilotRollout.BookingSchema", "PilotRollout.PartnerSnapshot",
-            "PilotRollout.RecoveryApproval", "PilotRollout.RecoveryBatch"
+            "PilotRollout.RecoveryApproval", "PilotRollout.RecoveryBatch", "PilotRollout.RecoveryPilot"
         })
         {
             using var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)!);

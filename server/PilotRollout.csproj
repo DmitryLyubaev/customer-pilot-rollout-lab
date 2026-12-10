@@ -15,6 +15,7 @@
     <EmbeddedResource Include="migrations/003-partner-snapshot.sql" LogicalName="PilotRollout.PartnerSnapshot" />
     <EmbeddedResource Include="migrations/004-recovery-approval.sql" LogicalName="PilotRollout.RecoveryApproval" />
     <EmbeddedResource Include="migrations/005-recovery-batch.sql" LogicalName="PilotRollout.RecoveryBatch" />
+    <EmbeddedResource Include="migrations/006-recovery-pilot.sql" LogicalName="PilotRollout.RecoveryPilot" />
     <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>
 </Project>

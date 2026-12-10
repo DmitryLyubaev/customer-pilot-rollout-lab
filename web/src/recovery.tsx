@@ -45,9 +45,21 @@ type Batch = {
   traceId: string | null;
   items: BatchItem[];
 };
+type PilotCheck = { name: string; expected: Discrepancy; actual: Discrepancy; passed: boolean };
+type PilotRun = { id: number; passed: boolean; checkedAt: string; checks: PilotCheck[] };
+type RecoveryPilot = {
+  accountId: string;
+  state: "Disabled" | "Active" | "Paused";
+  activeUatRunId: number | null;
+  latestRun: PilotRun | null;
+  history: { action: "Activated" | "Paused"; uatRunId: number; recordedAt: string }[];
+};
+type PortalBooking = { reference: string; status: "Pending" | "Confirmed"; confirmedAt: string | null };
+type VerifiedBooking = { reference: string; confirmedAt: string };
 
 const recoveryPath = "/api/recovery/juniper";
 const batchesPath = `${recoveryPath}/batches`;
+const pilotPath = `${recoveryPath}/pilot`;
 const operator = { "X-Pilot-Role": "operator" };
 const batchReferences = ["JUN-301", "JUN-302", "JUN-303", "JUN-304"];
 
@@ -69,13 +81,17 @@ function approvalFor(row: ComparisonRow, record: ReviewedApproval | undefined) {
 }
 
 export function CallbackRecoveryView() {
+  const [pilot, setPilot] = useState<RecoveryPilot>();
   const [comparison, setComparison] = useState<Comparison>();
   const [review, setReview] = useState<ComparisonRow>();
   const [approvals, setApprovals] = useState<Record<string, ReviewedApproval>>({});
+  const [verified, setVerified] = useState<VerifiedBooking>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const approval = review && approvalFor(review, approvals[review.reference])?.approval;
+  const canVerify = approval?.attemptOutcome === "Applied" || approval?.attemptOutcome === "AlreadyApplied";
+  const recoveryActive = pilot?.state === "Active";
 
   useEffect(() => {
     if (review) reviewHeading.current?.focus();
@@ -135,7 +151,16 @@ export function CallbackRecoveryView() {
     });
   }
 
+  function verifyBooking(reference: string) {
+    return run(async () => {
+      const booking = await request<PortalBooking>(`/api/bookings/juniper/${encodeURIComponent(reference)}`);
+      if (booking.status !== "Confirmed" || !booking.confirmedAt) throw new Error("The customer portal still shows this booking as Pending.");
+      setVerified({ reference: booking.reference, confirmedAt: booking.confirmedAt });
+    });
+  }
+
   return <main className="workspace">
+    <RecoveryPilotPanel pilot={pilot} setPilot={setPilot} />
     <section className="panel" aria-labelledby="comparison-title">
       <div className="panel-heading comparison-heading">
         <div>
@@ -205,19 +230,85 @@ export function CallbackRecoveryView() {
           {approval.traceId && <div><dt>Trace ID</dt><dd><code>{approval.traceId}</code></dd></div>}
         </dl>}
       <div className="actions">
-        {!approval && <button disabled={busy} className="primary" onClick={() => void approve(review)}>Approve repair</button>}
-        {approval?.status === "Approved" && <button disabled={busy} className="primary" onClick={() => void apply(review, approval.id)}>
+        {!approval && <button disabled={busy || !recoveryActive} className="primary" onClick={() => void approve(review)}>Approve repair</button>}
+        {approval?.status === "Approved" && <button disabled={busy || !recoveryActive} className="primary" onClick={() => void apply(review, approval.id)}>
           Apply approved repair
         </button>}
         {approval && <button disabled={busy} onClick={() => void refreshApproval(review, approval.id, approval.status === "Queued")}>Refresh approval</button>}
+        {canVerify && <button disabled={busy} onClick={() => void verifyBooking(review.reference)}>Verify booking for handover</button>}
       </div>
       {error && <p className="feedback text-bad" role="alert">{error}</p>}
+      {canVerify && verified?.reference === review.reference && <section className="customer-handover" aria-labelledby="handover-title">
+        <h3 id="handover-title">Customer handover</h3>
+        <p className="feedback">Juniper booking <code>{verified.reference}</code> was Pending when the partner confirmation callback was missing.
+          {approval.attemptOutcome === "Applied" ? " The approved repair recorded the confirmation." : " The confirmation was already recorded when the approved repair ran."}
+        </p>
+        <p className="feedback">The customer portal shows <strong>Confirmed</strong> since <UtcTime value={verified.confirmedAt} />.</p>
+      </section>}
     </section>}
-    <RecoveryBatch rows={comparison?.rows} />
+    <RecoveryBatch rows={comparison?.rows} recoveryActive={recoveryActive} />
   </main>;
 }
 
-function RecoveryBatch({ rows }: { rows: ComparisonRow[] | undefined }) {
+function RecoveryPilotPanel({ pilot, setPilot }: { pilot: RecoveryPilot | undefined; setPilot: (value: RecoveryPilot) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const latest = pilot?.latestRun;
+
+  useEffect(() => {
+    void request<RecoveryPilot>(pilotPath).then(setPilot).catch(reason => setError(errorMessage(reason)));
+  }, [setPilot]);
+
+  async function change(action: "uat" | "activate" | "pause", body: object) {
+    setBusy(true);
+    setError("");
+    try {
+      setPilot(await request<RecoveryPilot>(`${pilotPath}/${action}`, body, operator));
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel recovery-pilot" aria-labelledby="recovery-pilot-title">
+    <div className="panel-heading comparison-heading">
+      <div>
+        <h2 id="recovery-pilot-title">Recovery pilot</h2>
+        <p className="small">Activate a passing recovery UAT run to approve and queue repairs for Juniper Field Services.</p>
+      </div>
+      {pilot && <span className={`status ${pilot.state === "Active" ? "good" : ""}`} role="status">{pilot.state}</span>}
+    </div>
+    <div className="actions">
+      <button disabled={busy || !pilot} onClick={() => void change("uat", {})}>Run recovery UAT</button>
+      <button className="primary" disabled={busy || !latest?.passed || (pilot?.state === "Active" && pilot.activeUatRunId === latest.id)}
+        onClick={() => { if (latest) void change("activate", { uatRunId: latest.id }); }}>Activate recovery for Juniper</button>
+      <button disabled={busy || pilot?.state !== "Active"} onClick={() => void change("pause", {})}>Pause recovery</button>
+    </div>
+    {!pilot && !error && <p className="feedback" role="status">Loading pilot…</p>}
+    {error && <p className="feedback text-bad" role="alert">{error}</p>}
+    {latest && <div className="pilot-results">
+      <p className="feedback">UAT run #{latest.id} · <span className={`status ${latest.passed ? "good" : "bad"}`}>
+        {latest.passed ? "Passed" : "Failed"}</span> · <UtcTime value={latest.checkedAt} />
+      </p>
+      <div className="table-wrap"><table aria-label="Recovery UAT results">
+        <thead><tr><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Actual</th><th scope="col">Result</th></tr></thead>
+        <tbody>{latest.checks.map(check => <tr key={check.name}>
+          <th scope="row">{check.name}</th><td>{discrepancies[check.expected].label}</td><td>{discrepancies[check.actual].label}</td>
+          <td className={check.passed ? "text-good" : "text-bad"}>{check.passed ? "Pass" : "Fail"}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </div>}
+    {!!pilot?.history.length && <div className="table-wrap pilot-results"><table aria-label="Recovery pilot history">
+      <thead><tr><th scope="col">Action</th><th scope="col">UAT run</th><th scope="col">When (UTC)</th></tr></thead>
+      <tbody>{pilot.history.map(event => <tr key={`${event.action}-${event.uatRunId}-${event.recordedAt}`}>
+        <th scope="row">{event.action}</th><td>#{event.uatRunId}</td><td><UtcTime value={event.recordedAt} /></td>
+      </tr>)}</tbody>
+    </table></div>}
+  </section>;
+}
+
+function RecoveryBatch({ rows, recoveryActive }: { rows: ComparisonRow[] | undefined; recoveryActive: boolean }) {
   const [review, setReview] = useState<ComparisonRow[]>();
   const [batch, setBatch] = useState<Batch>();
   const [busy, setBusy] = useState(false);
@@ -278,7 +369,7 @@ function RecoveryBatch({ rows }: { rows: ComparisonRow[] | undefined }) {
       </table></div>
       <p className="feedback">The worker saves a checkpoint after the first repair and resumes queued repairs when the app restarts.</p>
       <div className="actions">
-        <button className="primary" disabled={busy} onClick={() => void approve(review)}>Approve batch and pause after first</button>
+        <button className="primary" disabled={busy || !recoveryActive} onClick={() => void approve(review)}>Approve batch and pause after first</button>
         <button disabled={busy} onClick={() => { setReview(undefined); setError(""); }}>Cancel batch review</button>
       </div>
     </div>}

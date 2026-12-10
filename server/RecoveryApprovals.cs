@@ -19,6 +19,7 @@ internal sealed partial class RecoveryStore
         if (accountId != BookingRules.PilotId) return null;
         await using var db = await dataSource.OpenConnectionAsync(cancellation);
         await using var tx = await db.BeginTransactionAsync(cancellation);
+        await RequireActivePilotAsync(db, tx, accountId, cancellation);
         await LockBookingAsync(db, tx, accountId, request.Reference, cancellation);
         var evidence = await CurrentAsync(db, tx, accountId, request.Reference, cancellation);
         if (!Matches(evidence, request.ReviewToken)) throw new RecoveryConflict(StaleReview);
@@ -51,6 +52,7 @@ internal sealed partial class RecoveryStore
         if (request.State == "Stale") throw new RecoveryConflict(StaleReview);
         if (request.State == "Approved")
         {
+            await RequireActivePilotAsync(db, tx, accountId, cancellation);
             await LockBookingAsync(db, tx, accountId, request.Reference, cancellation);
             var evidence = await CurrentAsync(db, tx, accountId, request.Reference, cancellation);
             if (!Matches(evidence, request.Token))

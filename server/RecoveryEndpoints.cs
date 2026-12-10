@@ -14,6 +14,8 @@ internal static partial class RecoveryEndpoints
             Result(await store.BatchAsync(accountId, null, cancellation)));
         recovery.MapGet("/batches/{id:guid}", async (string accountId, Guid id, RecoveryStore store, CancellationToken cancellation) =>
             Result(await store.BatchAsync(accountId, id, cancellation)));
+        recovery.MapGet("/pilot", async (string accountId, RecoveryStore store, CancellationToken cancellation) =>
+            Result(await store.PilotAsync(accountId, cancellation)));
 
         var operations = recovery.MapGroup("");
         operations.AddEndpointFilter(BookingEndpoints.OperatorOnly);
@@ -29,6 +31,12 @@ internal static partial class RecoveryEndpoints
             CancellationToken cancellation) => Result(await store.QueueAsync(accountId, id, cancellation)));
         operations.MapPost("/batches", async (string accountId, ReviewBatch request, RecoveryStore store,
             CancellationToken cancellation) => Result(await store.CreateBatchAsync(accountId, request, cancellation)));
+        operations.MapPost("/pilot/uat", async (string accountId, RecoveryStore store, CancellationToken cancellation) =>
+            Result(await store.RunUatAsync(accountId, cancellation)));
+        operations.MapPost("/pilot/activate", async (string accountId, ActivateRecoveryPilot request, RecoveryStore store,
+            CancellationToken cancellation) => Result(await store.ActivatePilotAsync(accountId, request.UatRunId, cancellation)));
+        operations.MapPost("/pilot/pause", async (string accountId, RecoveryStore store, CancellationToken cancellation) =>
+            Result(await store.PausePilotAsync(accountId, cancellation)));
     }
 
     private static async ValueTask<object?> TranslateRecoveryConflict(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

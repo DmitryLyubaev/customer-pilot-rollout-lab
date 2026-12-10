@@ -6,6 +6,7 @@ public sealed partial class RecoveryTests
     [Fact]
     public async Task CheckpointAndRestartPreserveBatchOutcomesAndResumeOnlyQueuedWork()
     {
+        await EnablePilotAsync();
         var cedar = await Bookings.BookingAsync("cedar", "CED-204");
         var initial = Assert.IsType<RecoveryBatch>(await Recovery.CreateBatchAsync(Juniper, await ReviewBatchAsync()));
 
@@ -36,6 +37,7 @@ public sealed partial class RecoveryTests
     [Fact]
     public async Task AStaleBatchReviewQueuesNothing()
     {
+        await EnablePilotAsync();
         var reviewed = await ReviewBatchAsync();
         await ChangeSnapshotVersionAsync(SecondBatchBooking);
         await Assert.ThrowsAsync<RecoveryConflict>(() => Recovery.CreateBatchAsync(Juniper, reviewed));

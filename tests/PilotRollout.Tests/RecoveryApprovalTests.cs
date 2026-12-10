@@ -5,6 +5,7 @@ public sealed partial class RecoveryTests
     [Fact]
     public async Task EvidenceChangesInvalidateApprovalAtQueueTimeAndAgainAtProcessing()
     {
+        await EnablePilotAsync();
         var stale = await ApproveAsync(Missing);
         await ChangeSnapshotVersionAsync(Missing);
         await Assert.ThrowsAsync<RecoveryConflict>(() => Recovery.QueueAsync(Juniper, stale.Id));
@@ -27,6 +28,7 @@ public sealed partial class RecoveryTests
     [Fact]
     public async Task AnApprovedRepairAndALateCallbackShareOneConfirmation()
     {
+        await EnablePilotAsync();
         var cedar = await Bookings.BookingAsync("cedar", "CED-204");
         var approval = await ApproveAsync(Missing);
         Assert.Null(await Recovery.QueueAsync("cedar", approval.Id));
@@ -48,6 +50,7 @@ public sealed partial class RecoveryTests
     [Fact]
     public async Task ACallbackReceivedBeforeWorkerProcessingPreventsTheQueuedRepair()
     {
+        await EnablePilotAsync();
         var approval = await ApproveAsync(Missing);
         await Recovery.QueueAsync(Juniper, approval.Id);
         await Bookings.ReceiveAsync(new PartnerCallback(Juniper, Missing, "DEMO-ARRIVED-EARLY", "CONFIRMED"));

@@ -97,6 +97,9 @@ td:first-child { font-weight: 560; }
 .recovery-review { margin-top: 20px; }
 .recovery-batch .panel-heading .actions { margin-top: 0; }
 .batch-review { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.recovery-pilot { margin-bottom: 20px; }
+.pilot-results { margin-top: 14px; }
+.customer-handover { margin-top: 16px; padding: 12px; border-radius: 8px; background: #e1f3ec; }
 
 @media (max-width: 810px) {
   .grid { grid-template-columns: 1fr; }

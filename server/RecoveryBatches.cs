@@ -22,6 +22,7 @@ internal sealed partial class RecoveryStore
 
         await using var db = await dataSource.OpenConnectionAsync(cancellation);
         await using var tx = await db.BeginTransactionAsync(cancellation);
+        await RequireActivePilotAsync(db, tx, accountId, cancellation);
         var approved = new List<ComparisonRow>();
         foreach (var item in request.Items.OrderBy(item => item.Reference, StringComparer.Ordinal))
         {

@@ -1,11 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { LabServer } from "./backend.js";
+import { enableRecovery } from "./recovery-test-support.js";
 
 const approvalTest = test.extend<{ server: LabServer }>({
-  server: async ({}, use) => {
+  server: async ({ request }, use) => {
     const server = new LabServer();
     await server.start();
     try {
+      await enableRecovery(request, server);
       await use(server);
     } finally {
       await server.stop();
