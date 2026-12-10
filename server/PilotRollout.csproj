@@ -7,6 +7,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="10.0.4" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <EmbeddedResource Include="migrations/001-rollout.sql" LogicalName="PilotRollout.Schema" />
+    <EmbeddedResource Include="migrations/002-booking-incidents.sql" LogicalName="PilotRollout.BookingSchema" />
+    <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>
 </Project>

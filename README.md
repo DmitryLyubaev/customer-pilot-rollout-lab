@@ -2,6 +2,8 @@
 
 A fictional field-service team pilots a 2:00 pm local cutoff for same-day bookings. The lab shows how a failed acceptance case blocks rollout, how a passing revision is enabled for one account, and how the team verifies and rolls it back.
 
+V2 follows Juniper after go-live. A simulated partner callback is accepted, but the booking stays Pending because the adapter has no mapping for `BOOKED`. The support engineer traces the failure, corrects the mapping, replays the stored event and verifies the recovery with the customer.
+
 ## Run locally
 
 Install .NET 10 SDK, Node.js 24, and Docker with Compose v2. Run these commands from the checkout root.
@@ -13,7 +15,23 @@ npm run build
 npm start
 ```
 
-Open [the rollout screen](http://127.0.0.1:5080). On Windows, if Docker is installed in WSL, run `wsl.exe docker compose up -d --wait` from the checkout root. PostgreSQL listens on loopback port 15449. The demo uses disposable synthetic data and local database credentials.
+Open [the rollout screen](http://127.0.0.1:5080). PostgreSQL listens on loopback port 15449. The demo uses disposable synthetic data and local database credentials.
+
+On Windows with Docker running inside WSL, use the following command in place of the first line. Keep that terminal open while you start the app or run the tests from another terminal.
+
+```powershell
+wsl.exe sh -c 'docker compose up -d --wait && docker compose logs --follow --tail 2 postgres aspire'
+```
+
+For a fresh incident with telemetry, stop the app and start it from PowerShell with a new schema:
+
+```powershell
+$env:PILOT_DB_SCHEMA = 'pilot_demo_' + [guid]::NewGuid().ToString('N')
+$env:OTEL_EXPORTER_OTLP_ENDPOINT = 'http://127.0.0.1:14318'
+npm start
+```
+
+On Bash, use `export PILOT_DB_SCHEMA=pilot_demo_$(date +%s)` and `export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:14318` before starting the app. Open the [local Aspire dashboard](http://127.0.0.1:18888) for traces and structured logs.
 
 ## Walkthrough
 
@@ -25,17 +43,31 @@ Open [the rollout screen](http://127.0.0.1:5080). On Windows, if Docker is insta
 
 See the [customer rollout guide](docs/customer-rollout-guide.md) for the plain-English acceptance brief, rollout verification and rollback steps.
 
+## V2 incident walkthrough
+
+1. On **Pilot rollout**, set the time basis to **Account local time**, keep **14:00** and save a new revision. Run acceptance and activate the passing revision for Juniper. Verify Cedar's active revision is still r1.
+2. In **Booking status**, select Juniper, enter `JUN-104` and choose **Check booking status**. Keep this view open as the customer's original check.
+3. In a second tab, open **Support timeline** and search the same reference. Choose **Send BOOKED callback** and note the accepted event ID. Refresh the timeline to see **Failed** with `UNMAPPED_STATUS`. The booking is Pending and has zero recorded confirmations.
+4. Choose **Fix BOOKED mapping**, then **Replay original event**. Refresh until the replay shows **Applied**. Compare the original event ID and the two trace IDs. The support timeline shows one confirmation.
+5. Back on the customer tab, choose **Check booking status** again. Confirm **Confirmed** for the same reference. Verify Cedar's `CED-204` is still Confirmed with active rollout revision r1.
+
+The [recovery runbook](docs/booking-incident-runbook.md) includes the customer update, reconciliation checks and how to inspect both traces in Aspire.
+
 ## Automated checks
 
 With PostgreSQL running, install Chromium and run the suite. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.
 
 ```sh
 npx playwright install chromium
+dotnet restore tests/PilotRollout.Tests/PilotRollout.Tests.csproj --locked-mode
+dotnet test tests/PilotRollout.Tests/PilotRollout.Tests.csproj --configuration Release --no-restore
 npm test
 ```
 
-The two Chromium tests use the real ASP.NET Core app and PostgreSQL, with a new database schema per test. They check the failed candidate in the UI and through a direct activation request, then cover stale acceptance after an edit, exact revision activation, account isolation, server restart, and rollback history. GitHub Actions runs the same build and suite.
+The two v1 Chromium tests cover failed and stale UAT, activation, account isolation, restart and rollback. The v2 Chromium test follows the same booking through the customer and support views and verifies replay again after a real server restart. The xUnit suite runs against PostgreSQL and checks receipt deduplication, mapping failure, concurrent replay, one confirmation and trace relationships. The GitHub Actions workflow runs both suites with PostgreSQL.
 
 ASP.NET Core evaluates the same booking rule for the eligibility API and UAT. PostgreSQL stores immutable revisions, the current candidate, acceptance results, active revisions and rollout events. Activation checks the current candidate and its latest passing run in the same transaction that changes the active revision and writes history. Rollback restores the previous revision from the activation record.
+
+The callback API commits the event and a queued attempt before returning 202. The ASP.NET Core hosted worker claims attempts from PostgreSQL. It commits the outcome, booking update and unique confirmation together. The support API uses local demo personas, with an operator marker required on mapping and replay requests. Run the app, database and Aspire dashboard on loopback with synthetic data.
 
 Use `docker compose down` to stop PostgreSQL and keep the demo state. Use `docker compose down --volumes` to discard the local demo data and start again with the seeded candidate. Prefix either command with `wsl.exe` when running Docker through WSL.
