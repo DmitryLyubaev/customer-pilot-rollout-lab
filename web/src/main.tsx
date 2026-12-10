@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { BookingStatusView, SupportTimelineView } from "./booking-incident";
+import { dateTime, errorMessage, request } from "./shared";
 import "./style.css";
 
 type TimeBasis = "UTC" | "Local";
@@ -34,24 +36,51 @@ type BookingResult = {
   timeZone: string;
 };
 
-async function request<T>(path: string, body?: object): Promise<T> {
-  const response = await fetch(path, body === undefined ? undefined : {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const result = await response.json().catch(() => null);
-    throw new Error(result?.error ?? `Request failed (${response.status}).`);
-  }
-  return await response.json() as T;
+const decision = (eligible: boolean) => eligible ? "Eligible" : "Closed";
+
+const views = [
+  { hash: "#rollout", link: "Pilot rollout", title: "Same-day booking cutoff", subtitle: "Pilot rollout for Juniper Field Services", View: RolloutView },
+  { hash: "#booking", link: "Booking status", title: "Booking status", subtitle: "Customer view", View: BookingStatusView },
+  { hash: "#support", link: "Support timeline", title: "Support timeline", subtitle: "Local demo operator", View: SupportTimelineView },
+];
+
+function currentView() {
+  return views.find(view => view.hash === window.location.hash) ?? views[0]!;
 }
 
-const decision = (eligible: boolean) => eligible ? "Eligible" : "Closed";
-const errorMessage = (error: unknown) => error instanceof Error ? error.message : "The request failed.";
-const dateTime = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" });
-
 function App() {
+  const [view, setView] = useState(currentView);
+  const { View } = view;
+
+  useEffect(() => {
+    function onHashChange() {
+      setView(currentView());
+    }
+    window.addEventListener("hashchange", onHashChange);
+    onHashChange();
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  return <>
+    <header className="masthead">
+      <div className="workspace header-content">
+        <span className="brand">Fieldwork</span>
+        <div className="title">
+          <h1>{view.title}</h1>
+          <p>{view.subtitle}</p>
+        </div>
+      </div>
+    </header>
+    <nav className="view-navigation" aria-label="Lab views">
+      <div className="workspace">
+        {views.map(item => <a key={item.hash} href={item.hash} aria-current={view === item ? "page" : undefined}>{item.link}</a>)}
+      </div>
+    </nav>
+    <View />
+  </>;
+}
+
+function RolloutView() {
   const [state, setState] = useState<RolloutState>();
   const [basis, setBasis] = useState<TimeBasis>("UTC");
   const [cutoff, setCutoff] = useState("14:00");
@@ -119,17 +148,7 @@ function App() {
     });
   }
 
-  return <>
-    <header className="masthead">
-      <div className="workspace header-content">
-        <span className="brand">Fieldwork</span>
-        <div className="title">
-          <h1>Same-day booking cutoff</h1>
-          <p>Pilot rollout for Juniper Field Services</p>
-        </div>
-      </div>
-    </header>
-    <main className="workspace">
+  return <main className="workspace">
       <section className="brief" aria-labelledby="brief-title">
         <div>
           <h2 id="brief-title">Pilot brief</h2>
@@ -237,8 +256,7 @@ function App() {
             </tr>)}</tbody>
         </table></div>
       </section>
-    </main>
-  </>;
+  </main>;
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

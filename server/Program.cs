@@ -1,7 +1,9 @@
 using System.Globalization;
-using System.Reflection;
-using System.Text.RegularExpressions;
 using Npgsql;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -9,20 +11,35 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     WebRootPath = Path.Combine(Directory.GetCurrentDirectory(), "web", "dist")
 });
 var schema = Environment.GetEnvironmentVariable("PILOT_DB_SCHEMA") ?? "pilot";
-if (!Regex.IsMatch(schema, @"\A[a-z][a-z0-9_]{0,62}\z", RegexOptions.CultureInvariant))
-    throw new InvalidOperationException("PILOT_DB_SCHEMA must be a simple lowercase identifier.");
-
-var connectionString = new NpgsqlConnectionStringBuilder(
-    Environment.GetEnvironmentVariable("PILOT_DB_CONNECTION") ??
-    "Host=127.0.0.1;Port=15449;Database=pilot_lab;Username=pilot_lab;Password=local-pilot-demo")
-{
-    SearchPath = schema
-};
-builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString.ConnectionString));
+var connectionString = PilotDatabase.ConnectionString(schema, Environment.GetEnvironmentVariable("PILOT_DB_CONNECTION"));
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<RolloutStore>();
+builder.Services.AddSingleton<BookingStore>();
+builder.Services.AddHostedService<BookingWorker>();
+
+const string serviceName = "customer-pilot-rollout-lab";
+var exportTelemetry = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService(serviceName))
+    .WithTracing(tracing =>
+    {
+        tracing.AddSource(BookingTelemetry.SourceName)
+            .AddAspNetCoreInstrumentation(options => options.Filter = context =>
+                context.Request.Path.StartsWithSegments("/api/partner") ||
+                context.Request.Path.StartsWithSegments("/api/support"));
+        if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);
+    });
+if (exportTelemetry)
+{
+    builder.Logging.AddOpenTelemetry(options =>
+    {
+        options.SetResourceBuilder(ResourceBuilder.CreateDefault().AddService(serviceName));
+        options.AddOtlpExporter(exporter => exporter.Protocol = OtlpExportProtocol.HttpProtobuf);
+    });
+}
 
 var app = builder.Build();
-await InitializeAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), schema);
+await PilotDatabase.InitializeAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), schema);
 app.Use(async (context, next) =>
 {
     try
@@ -62,21 +79,6 @@ rollout.MapPost("/activate", async (ActivateRequest request, RolloutStore store)
 rollout.MapPost("/rollback", async (RollbackRequest request, RolloutStore store) =>
     Results.Ok(new { eventId = await store.RollbackAsync(request) }));
 
+app.MapBookingIncident();
+
 app.Run();
-
-static async Task InitializeAsync(NpgsqlDataSource dataSource, string schema)
-{
-    await using var db = await dataSource.OpenConnectionAsync();
-    await using var tx = await db.BeginTransactionAsync();
-    await using var lockCommand = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtext($1))", db, tx);
-    lockCommand.Parameters.Add(new NpgsqlParameter { Value = "pilot-rollout:" + schema });
-    await lockCommand.ExecuteNonQueryAsync();
-
-    // The configured identifier has already passed the restrictive validation above.
-    await using var create = new NpgsqlCommand($"CREATE SCHEMA IF NOT EXISTS \"{schema}\"", db, tx);
-    await create.ExecuteNonQueryAsync();
-    using var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("PilotRollout.Schema")!);
-    await using var migrate = new NpgsqlCommand(await script.ReadToEndAsync(), db, tx);
-    await migrate.ExecuteNonQueryAsync();
-    await tx.CommitAsync();
-}

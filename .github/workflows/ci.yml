@@ -21,9 +21,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: dotnet restore server/PilotRollout.csproj --locked-mode
+      - run: dotnet restore tests/PilotRollout.Tests/PilotRollout.Tests.csproj --locked-mode
       - run: npx playwright install --with-deps chromium
-      - run: docker compose up -d --wait
+      - run: docker compose up -d --wait postgres
+      - run: dotnet test tests/PilotRollout.Tests/PilotRollout.Tests.csproj --configuration Release --no-restore
       - run: npm test
       - run: docker compose down --volumes
         if: always()

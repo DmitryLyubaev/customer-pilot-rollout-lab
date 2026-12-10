@@ -61,6 +61,35 @@ td:first-child { font-weight: 560; }
 .history { margin-top: 20px; }
 .history table { margin-top: 6px; }
 
+.view-navigation { background: #fff; border-bottom: 1px solid var(--line); }
+.view-navigation .workspace { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.view-navigation a {
+  padding: 11px 0 9px;
+  color: #335b52;
+  border-bottom: 3px solid transparent;
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.view-navigation a:hover { color: var(--green); text-decoration: underline; }
+.view-navigation a[aria-current="page"] { border-bottom-color: var(--green); color: var(--green); }
+.lookup-panel { max-width: 690px; }
+.booking-search { margin: 0; }
+.booking-search input, .booking-search select { max-width: 100%; }
+.booking-result, .timeline { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.timeline-heading, .event-heading { flex-wrap: wrap; }
+.incident-details { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 12px 0; }
+.incident-details > div { min-width: 0; }
+.incident-details dt { color: #49635d; font-size: .77rem; font-weight: 650; }
+.incident-details dd { margin: 4px 0 0; font-size: .88rem; }
+.incident-details code { overflow-wrap: anywhere; }
+.summary-details { background: #f1f5f3; border-radius: 8px; padding: 12px; }
+.timeline-events { margin-top: 20px; }
+.event-card { margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.event-card th, .event-card time, .event-card table code { white-space: nowrap; }
+.event-card table td:last-child code { white-space: normal; overflow-wrap: anywhere; }
+.timeline-events > .table-wrap { margin-top: 6px; }
+
 @media (max-width: 810px) {
   .grid { grid-template-columns: 1fr; }
 }
