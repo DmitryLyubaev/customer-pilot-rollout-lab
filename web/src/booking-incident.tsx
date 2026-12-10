@@ -9,7 +9,7 @@ type Booking = BookingKey & {
 };
 type Attempt = {
   id: number;
-  kind: "Delivery" | "Replay";
+  kind: "Delivery" | "Replay" | "Recovery";
   outcome: "Queued" | "Failed" | "Applied" | "AlreadyApplied";
   errorCode: string | null;
   queuedAt: string;
@@ -258,7 +258,8 @@ export function SupportTimelineView() {
         <div className="timeline-events">
           <h3>Partner events</h3>
           {timeline.events.length ? timeline.events.map(event => <EventCard key={event.id} event={event}
-            canReplay={!busy && timeline.bookedMappingEnabled && event.attempts.some(attempt => attempt.outcome === "Failed")
+            canReplay={!busy && timeline.bookedMappingEnabled && event.attempts.some(attempt => attempt.kind === "Delivery")
+              && event.attempts.some(attempt => attempt.outcome === "Failed")
               && !event.attempts.some(attempt => attempt.outcome === "Queued")}
             onReplay={() => replay(timeline.booking, event.id)} />) : <p className="small">No partner events for this booking.</p>}
         </div>

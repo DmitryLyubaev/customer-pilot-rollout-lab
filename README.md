@@ -53,6 +53,16 @@ See the [customer rollout guide](docs/customer-rollout-guide.md) for the plain-E
 
 The [recovery runbook](docs/booking-incident-runbook.md) includes the customer update, reconciliation checks and how to inspect both traces in Aspire.
 
+## Missing callback recovery
+
+Open **Callback recovery** and choose **Compare bookings**. The Juniper fixture `JUN-201` has a matching partner reference and a Confirmed snapshot, but the portal is Pending with no callback receipt. The comparison reads both records and the callback count in a read-only PostgreSQL transaction. [Implementation sequence](docs/recovery-implementation-sequence.md) · [V3 verification](docs/verification-v3.md)
+
+Run recovery UAT and activate Juniper before approving work. On an eligible row, choose **Review recovery**, **Approve repair**, then **Apply approved repair**. The approval stores the exact comparison and the apply command rechecks it before queuing. The worker rechecks again under the booking lock. Use **Refresh approval** and look up the booking in **Support timeline** to see the recovery attempt. If the review is stale, run the comparison again. [V4 verification](docs/verification-v4.md)
+
+To rehearse an interruption, compare the batch fixtures and choose **Review batch**, then **Approve batch and pause after first**. Refresh until the batch reports **Interrupted** and wait for the `JUN-301` checkpoint span in Aspire. Stop the ASP.NET Core app and start it again in the same terminal with the same PostgreSQL schema. Open **Callback recovery** and choose **Load last batch**. The new worker resumes the queued booking. The duplicate stays skipped and the conflicting partner reference remains visible for investigation. [V5 verification](docs/verification-v5.md)
+
+Pause recovery from the pilot panel after verifying the result. The pause blocks new work for Juniper and leaves completed and queued attempts in PostgreSQL. The [end-to-end runbook](docs/recovery-pilot-runbook.md) covers the pilot gate, incident, recovery, customer retest and handover. [V6 verification](docs/verification-v6.md)
+
 ## Automated checks
 
 With PostgreSQL running, install Chromium and run the suite. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.
@@ -65,6 +75,8 @@ npm test
 ```
 
 The two v1 Chromium tests cover failed and stale UAT, activation, account isolation, restart and rollback. The v2 Chromium test follows the same booking through the customer and support views and verifies replay again after a real server restart. The xUnit suite runs against PostgreSQL and checks receipt deduplication, mapping failure, concurrent replay, one confirmation and trace relationships. The GitHub Actions workflow runs both suites with PostgreSQL.
+
+The recovery checks add read-only comparison, stale and late callback handling, batch restart, and the UAT and pause gate. Each browser test uses an isolated database schema.
 
 ASP.NET Core evaluates the same booking rule for the eligibility API and UAT. PostgreSQL stores immutable revisions, the current candidate, acceptance results, active revisions and rollout events. Activation checks the current candidate and its latest passing run in the same transaction that changes the active revision and writes history. Rollback restores the previous revision from the activation record.
 

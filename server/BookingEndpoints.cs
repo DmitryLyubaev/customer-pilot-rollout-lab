@@ -36,11 +36,7 @@ internal static class BookingEndpoints
         });
 
         var operations = app.MapGroup("/api/support/{accountId}/{reference}");
-        // This header is a local demo persona marker.
-        operations.AddEndpointFilter((context, next) =>
-            context.HttpContext.Request.Headers["X-Pilot-Role"] == "operator"
-                ? next(context)
-                : ValueTask.FromResult<object?>(Results.Json(new { error = "Select the demo operator role." }, statusCode: 403)));
+        operations.AddEndpointFilter(OperatorOnly);
         operations.MapPost("/mapping", async (string accountId, string reference, BookingStore store,
             CancellationToken cancellation) =>
         {
@@ -57,6 +53,12 @@ internal static class BookingEndpoints
 
     private static bool Identifier(string? value) =>
         value is { Length: > 0 and <= 48 } && value.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-');
+
+    // This header is a local demo persona marker.
+    internal static ValueTask<object?> OperatorOnly(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+        context.HttpContext.Request.Headers["X-Pilot-Role"] == "operator"
+            ? next(context)
+            : ValueTask.FromResult<object?>(Results.Json(new { error = "Select the demo operator role." }, statusCode: 403));
 
     private static IResult NotFound() => Results.NotFound(new { error = "No matching demo booking or event in this account." });
 }

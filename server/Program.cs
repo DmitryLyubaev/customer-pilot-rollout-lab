@@ -15,6 +15,7 @@ var connectionString = PilotDatabase.ConnectionString(schema, Environment.GetEnv
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<RolloutStore>();
 builder.Services.AddSingleton<BookingStore>();
+builder.Services.AddSingleton<RecoveryStore>();
 builder.Services.AddHostedService<BookingWorker>();
 
 const string serviceName = "customer-pilot-rollout-lab";
@@ -26,7 +27,8 @@ builder.Services.AddOpenTelemetry()
         tracing.AddSource(BookingTelemetry.SourceName)
             .AddAspNetCoreInstrumentation(options => options.Filter = context =>
                 context.Request.Path.StartsWithSegments("/api/partner") ||
-                context.Request.Path.StartsWithSegments("/api/support"));
+                context.Request.Path.StartsWithSegments("/api/support") ||
+                context.Request.Path.StartsWithSegments("/api/recovery"));
         if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);
     });
 if (exportTelemetry)
@@ -80,5 +82,6 @@ rollout.MapPost("/rollback", async (RollbackRequest request, RolloutStore store)
     Results.Ok(new { eventId = await store.RollbackAsync(request) }));
 
 app.MapBookingIncident();
+app.MapRecovery();
 
 app.Run();
