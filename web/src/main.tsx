@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { BookingStatusView, SupportTimelineView } from "./booking-incident";
+import { CallbackRecoveryView } from "./recovery";
 import { dateTime, errorMessage, request } from "./shared";
 import "./style.css";
 
@@ -42,6 +43,7 @@ const views = [
   { hash: "#rollout", link: "Pilot rollout", title: "Same-day booking cutoff", subtitle: "Pilot rollout for Juniper Field Services", View: RolloutView },
   { hash: "#booking", link: "Booking status", title: "Booking status", subtitle: "Customer view", View: BookingStatusView },
   { hash: "#support", link: "Support timeline", title: "Support timeline", subtitle: "Local demo operator", View: SupportTimelineView },
+  { hash: "#recovery", link: "Callback recovery", title: "Callback recovery", subtitle: "Juniper Field Services", View: CallbackRecoveryView },
 ];
 
 function currentView() {

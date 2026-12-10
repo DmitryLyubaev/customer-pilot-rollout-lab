@@ -53,6 +53,10 @@ See the [customer rollout guide](docs/customer-rollout-guide.md) for the plain-E
 
 The [recovery runbook](docs/booking-incident-runbook.md) includes the customer update, reconciliation checks and how to inspect both traces in Aspire.
 
+## Missing callback recovery
+
+Open **Callback recovery** and choose **Compare bookings**. The Juniper fixture `JUN-201` has a matching partner reference and a Confirmed snapshot, but the portal is Pending with no callback receipt. The comparison reads both records and the callback count in a read-only PostgreSQL transaction. [Implementation sequence](docs/recovery-implementation-sequence.md) · [V3 verification](docs/verification-v3.md)
+
 ## Automated checks
 
 With PostgreSQL running, install Chromium and run the suite. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.

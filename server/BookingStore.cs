@@ -225,7 +225,7 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
             ORDER BY revision DESC LIMIT 1
             """, row => (row.GetInt32(0), row.GetBoolean(1)), accountId)).Single();
 
-    private static async Task<List<T>> ReadAsync<T>(NpgsqlConnection db, NpgsqlTransaction? tx, CancellationToken cancellation,
+    internal static async Task<List<T>> ReadAsync<T>(NpgsqlConnection db, NpgsqlTransaction? tx, CancellationToken cancellation,
         string sql, Func<NpgsqlDataReader, T> read, params object?[] values)
     {
         await using var command = Command(db, tx, sql, values);
@@ -235,14 +235,14 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
         return result;
     }
 
-    private static async Task<object?> ScalarAsync(NpgsqlConnection db, NpgsqlTransaction tx, CancellationToken cancellation,
+    internal static async Task<object?> ScalarAsync(NpgsqlConnection db, NpgsqlTransaction tx, CancellationToken cancellation,
         string sql, params object?[] values)
     {
         await using var command = Command(db, tx, sql, values);
         return await command.ExecuteScalarAsync(cancellation);
     }
 
-    private static async Task ExecuteAsync(NpgsqlConnection db, NpgsqlTransaction tx, CancellationToken cancellation,
+    internal static async Task ExecuteAsync(NpgsqlConnection db, NpgsqlTransaction tx, CancellationToken cancellation,
         string sql, params object?[] values)
     {
         await using var command = Command(db, tx, sql, values);

@@ -89,6 +89,10 @@ td:first-child { font-weight: 560; }
 .event-card th, .event-card time, .event-card table code { white-space: nowrap; }
 .event-card table td:last-child code { white-space: normal; overflow-wrap: anywhere; }
 .timeline-events > .table-wrap { margin-top: 6px; }
+.comparison-heading { flex-wrap: wrap; }
+.comparison-results { margin-top: 14px; }
+.comparison-results th[scope="row"] { color: inherit; font-size: inherit; }
+.comparison-results time, .comparison-results code { white-space: nowrap; }
 
 @media (max-width: 810px) {
   .grid { grid-template-columns: 1fr; }

@@ -12,6 +12,7 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <EmbeddedResource Include="migrations/001-rollout.sql" LogicalName="PilotRollout.Schema" />
     <EmbeddedResource Include="migrations/002-booking-incidents.sql" LogicalName="PilotRollout.BookingSchema" />
+    <EmbeddedResource Include="migrations/003-partner-snapshot.sql" LogicalName="PilotRollout.PartnerSnapshot" />
     <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>
 </Project>
