@@ -13,9 +13,11 @@ function run(program, args) {
   if (result.status !== 0) throw result.error ?? Error("Setup failed during " + args.join(" "));
 }
 
+const south = process.argv.includes("--south");
 const env = {
   ...Object.fromEntries(Object.entries(process.env).filter(([key]) =>
     !/^(OTEL_|PILOT_DB_|ASPNETCORE_URLS$)/i.test(key))),
+  PILOT_SOUTH: south ? "1" : "0",
   PILOT_DB_SCHEMA: "pilot_demo_" + randomBytes(10).toString("hex"),
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:14318",
   OTEL_BSP_SCHEDULE_DELAY: "250",
@@ -29,7 +31,8 @@ let child;
 let closing = false;
 const input = createInterface({ input: process.stdin });
 function start() {
-  console.log("Open http://127.0.0.1:5080/#dispatch after startup. Type restart to keep this pilot or quit to stop.");
+  console.log("Open http://127.0.0.1:5080/#" + (south ? "south" : "dispatch") +
+    " after startup. Type restart to keep this pilot or quit to stop.");
   const app = spawn("dotnet", ["server/bin/Release/net10.0/PilotRollout.dll", "--urls", "http://127.0.0.1:5080"],
     { env, windowsHide: true, stdio: ["ignore", "inherit", "inherit"] });
   child = app;

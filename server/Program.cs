@@ -18,6 +18,7 @@ builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<RecoveryStore>();
 builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddSingleton<DispatcherClient>();
+builder.Services.AddSingleton<SouthService>();
 builder.Services.AddHostedService<BookingWorker>();
 builder.Services.AddHostedService<DispatchWorker>();
 
@@ -94,5 +95,9 @@ using (var file = new StreamReader(typeof(Program).Assembly.GetManifestResourceS
 app.MapBookingIncident();
 app.MapRecovery();
 app.MapDispatch();
+if (Environment.GetEnvironmentVariable("PILOT_SOUTH") == "1" && schema != "pilot")
+    app.MapSouth();
+else
+    app.MapGet("/api/south", () => new { enabled = false });
 
 app.Run();

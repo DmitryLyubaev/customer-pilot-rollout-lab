@@ -6,12 +6,15 @@ Run `npm run demo` from this checkout with Node.js 24, .NET 10 and Docker Compos
 
 [Five-minute walkthrough](docs/rivergum-walkthrough.md) · [Support and retest guide](docs/rivergum-support.md) · [Verification report](docs/rivergum-verification.md) · [Before CSV](docs/evidence/before.csv) · [After CSV](docs/evidence/after.csv)
 
+For an isolated South field rehearsal run `npm run south`, open [South field pilot](http://127.0.0.1:5080/#south) and choose **Prepare rehearsal**. Type `restart` in the same terminal to resume. [Customer brief](docs/south-brief.md)
+
 ## Release index
 
 The root `VERSION` tracks the product. npm package metadata, business revisions and UAT identifiers have separate lifecycles. [Rivergum brief and acceptance sequence](docs/rivergum-brief.md)
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.17 | Prepare an isolated South rehearsal through the North pilot |
 | v1.0.0.16 | Export North reconciliation and hand the pilot back to the supervisor |
 | v1.0.0.15 | Gate South on fresh North reconciliation and hold paused dispatches |
 | v1.0.0.14 | Require fresh field evidence before resolving a conflicting job |

@@ -1,0 +1,117 @@
+using Npgsql;
+using System.Text.Json;
+using static BookingStore;
+
+internal sealed partial class SouthState
+{
+    public bool Ready { get; set; }
+}
+
+// One three-visit pilot per schema. Lock its local document for short, serial decisions.
+// The dispatcher owns a separate transaction and never acquires the portal lock.
+internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStore dispatch,
+    BookingStore bookings, DispatcherClient partner)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly SemaphoreSlim setup = new(1);
+
+    internal async Task<SouthState> Read()
+    {
+        await using var command = source.CreateCommand("SELECT document FROM south_pilot");
+        return await command.ExecuteScalarAsync() is string json
+            ? JsonSerializer.Deserialize<SouthState>(json, Json)! : new SouthState();
+    }
+
+    private async Task<T> Change<T>(Func<SouthState,Task<T>> run)
+    {
+        await using var db = await source.OpenConnectionAsync();
+        await using var tx = await db.BeginTransactionAsync();
+        var raw = await ScalarAsync(db, tx, default, "SELECT document FROM south_pilot FOR UPDATE");
+        if (raw is not string json) throw new RolloutConflict("Prepare the South scenario first.");
+        var state = JsonSerializer.Deserialize<SouthState>(json, Json)!;
+        var result = await run(state);
+        await ExecuteAsync(db, tx, default, "UPDATE south_pilot SET document=$1::jsonb",
+            JsonSerializer.Serialize(state, Json));
+        await tx.CommitAsync();
+        return result;
+    }
+
+    internal async Task<bool> Prepare()
+    {
+        await setup.WaitAsync();
+        try
+        {
+            if ((await Read()).Ready) return true;
+            await using var initialize = source.CreateCommand("""
+                INSERT INTO south_pilot DEFAULT VALUES ON CONFLICT DO NOTHING
+                """);
+            await initialize.ExecuteNonQueryAsync();
+            if (!(await dispatch.Pilot()).Active.Contains("North"))
+            {
+                var draft = await dispatch.DraftAsync() ?? await dispatch.ImportAsync([
+                    new("North","BNE-N","Australia/Brisbane"), new("South","BNE-S","Australia/Brisbane")]);
+                await dispatch.Check(draft.Id, partner);
+                var preview = await dispatch.Preview();
+                var signed = await dispatch.Decide(new("North", preview.Evidence, true, "Rehearsal examples verified"), partner);
+                await dispatch.Activate(new("North", signed.Id), partner);
+            }
+            await Confirm("RG-S-201", "Manual");
+            foreach (var id in new[] { "RG-N-101","RG-N-102","RG-N-103" }) await Confirm(id, "Linked");
+            if (!(await dispatch.GateAsync(partner)).Eligible) throw new RolloutConflict("Recheck North first.");
+            return await Change(s => Task.FromResult(s.Ready = true));
+        }
+        finally { setup.Release(); }
+    }
+
+    private async Task<VisitStatus> Confirm(string reference, string target)
+    {
+        if ((await bookings.BookingAsync("rivergum",reference))?.Status == "Pending")
+            await bookings.ReceiveAsync(new("rivergum",reference,"visit-" + reference,"CONFIRMED"));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        for (var i=0; i<120; i++)
+        {
+            var row = (await dispatch.Bookings()).Single(v => v.Reference == reference);
+            if (row.State == target) return row;
+            if (reference == "RG-N-102" && row.State == "Checking")
+                await dispatch.Lookup(reference, partner);
+            if (reference == "RG-N-103" && row.State == "Conflict")
+            {
+                var evidence = await dispatch.Review(reference, partner);
+                if (!evidence.Matches)
+                {
+                    await dispatch.Correct(reference);
+                    evidence = await dispatch.Review(reference, partner);
+                }
+                await dispatch.Review(reference, partner, new(reference, evidence.Evidence,"Verified North route"));
+            }
+            await timer.WaitForNextTickAsync();
+        }
+        throw new RolloutConflict("Check dispatch for " + reference + " before resuming.");
+    }
+
+    internal async Task<object> Board()
+    {
+        var state = await Read();
+        var north = state.Ready ? await dispatch.GateAsync(partner) : null;
+        return new { enabled = true, state, north };
+    }
+}
+
+internal static partial class SouthApi
+{
+    public static void MapSouth(this WebApplication app)
+    {
+        var lab = app.MapGroup("/api/south");
+        lab.MapGet("", (SouthService service) => service.Board());
+        Role(lab, "supervisor").MapPost("/prepare", (SouthService service) => service.Prepare());
+    }
+
+    private static RouteGroupBuilder Role(RouteGroupBuilder lab, string role)
+    {
+        var group = lab.MapGroup("");
+        group.AddEndpointFilter((context, next) =>
+            context.HttpContext.Request.Headers["X-Pilot-Role"] == role
+                ? next(context) : ValueTask.FromResult<object?>(Results.StatusCode(403)));
+        return group;
+    }
+}
