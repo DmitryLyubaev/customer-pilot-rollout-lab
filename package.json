@@ -5,6 +5,7 @@
   "type": "module",
   "engines": { "node": "24.x" },
   "scripts": {
+    "demo": "node scripts/demo.mjs",
     "build": "tsc --noEmit && vite build web && dotnet build server/PilotRollout.csproj --configuration Release --nologo",
     "start": "dotnet server/bin/Release/net10.0/PilotRollout.dll --urls http://127.0.0.1:5080",
     "test": "npm run build && playwright test"

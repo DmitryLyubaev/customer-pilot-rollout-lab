@@ -8,7 +8,7 @@ using OpenTelemetry.Trace;
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
-    WebRootPath = Path.Combine(Directory.GetCurrentDirectory(), "web", "dist")
+    WebRootPath = Path.GetFullPath("../../../../web/dist", AppContext.BaseDirectory)
 });
 var schema = Environment.GetEnvironmentVariable("PILOT_DB_SCHEMA") ?? "pilot";
 var connectionString = PilotDatabase.ConnectionString(schema, Environment.GetEnvironmentVariable("PILOT_DB_CONNECTION"));
@@ -16,7 +16,10 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<RolloutStore>();
 builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<RecoveryStore>();
+builder.Services.AddSingleton<DispatchStore>();
+builder.Services.AddSingleton<DispatcherClient>();
 builder.Services.AddHostedService<BookingWorker>();
+builder.Services.AddHostedService<DispatchWorker>();
 
 const string serviceName = "customer-pilot-rollout-lab";
 var exportTelemetry = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
@@ -28,6 +31,7 @@ builder.Services.AddOpenTelemetry()
             .AddAspNetCoreInstrumentation(options => options.Filter = context =>
                 context.Request.Path.StartsWithSegments("/api/partner") ||
                 context.Request.Path.StartsWithSegments("/api/support") ||
+                context.Request.Path.StartsWithSegments("/api/rivergum") ||
                 context.Request.Path.StartsWithSegments("/api/recovery"));
         if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);
     });
@@ -81,7 +85,14 @@ rollout.MapPost("/activate", async (ActivateRequest request, RolloutStore store)
 rollout.MapPost("/rollback", async (RollbackRequest request, RolloutStore store) =>
     Results.Ok(new { eventId = await store.RollbackAsync(request) }));
 
+using (var file = new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("PilotRollout.Version")!))
+{
+    var version = file.ReadToEnd().Trim();
+    app.MapGet("/api/version", () => new { version });
+}
+
 app.MapBookingIncident();
 app.MapRecovery();
+app.MapDispatch();
 
 app.Run();

@@ -16,6 +16,14 @@
     <EmbeddedResource Include="migrations/004-recovery-approval.sql" LogicalName="PilotRollout.RecoveryApproval" />
     <EmbeddedResource Include="migrations/005-recovery-batch.sql" LogicalName="PilotRollout.RecoveryBatch" />
     <EmbeddedResource Include="migrations/006-recovery-pilot.sql" LogicalName="PilotRollout.RecoveryPilot" />
+    <EmbeddedResource Include="migrations/007-dispatch-depots.sql" LogicalName="PilotRollout.Dispatch7" />
+    <EmbeddedResource Include="migrations/008-dispatcher.sql" LogicalName="PilotRollout.Dispatch8" />
+    <EmbeddedResource Include="migrations/010-dispatch-approval.sql" LogicalName="PilotRollout.Dispatch10" />
+    <EmbeddedResource Include="migrations/011-dispatch-outbox.sql" LogicalName="PilotRollout.Dispatch11" />
+    <EmbeddedResource Include="migrations/013-dispatch-alerts.sql" LogicalName="PilotRollout.Dispatch13" />
+    <EmbeddedResource Include="migrations/014-dispatch-conflict.sql" LogicalName="PilotRollout.Dispatch14" />
+    <EmbeddedResource Include="migrations/016-partner-original.sql" LogicalName="PilotRollout.Dispatch16" />
+    <EmbeddedResource Include="../VERSION" LogicalName="PilotRollout.Version" />
     <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>
 </Project>

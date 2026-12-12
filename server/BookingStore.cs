@@ -213,6 +213,8 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
         if (work.Status != "CONFIRMED" && !(bookedEnabled && work.Status == "BOOKED"))
             return ("Failed", "UNMAPPED_STATUS");
 
+        if (work.AccountId == "rivergum")
+            await DispatchStore.LockPilot(db, tx);
         await ExecuteAsync(db, tx, cancellation, """
             UPDATE booking SET status = 'Confirmed', confirmed_at = clock_timestamp()
             WHERE account_id = $1 AND reference = $2
@@ -220,6 +222,8 @@ internal sealed class BookingStore(NpgsqlDataSource dataSource, ILogger<BookingS
         await ExecuteAsync(db, tx, cancellation, """
             INSERT INTO booking_confirmation (account_id, booking_reference, event_id) VALUES ($1, $2, $3)
             """, work.AccountId, work.Reference, work.EventId);
+        if (work.AccountId == "rivergum")
+            await DispatchStore.Enqueue(db, tx, work.Reference, cancellation);
         return ("Applied", null);
     }
 

@@ -1,0 +1,15 @@
+.dispatch { display: grid; gap: 18px; }
+.dispatch textarea { font: 0.9rem/1.5 monospace; padding: 10px; border: 1px solid #aebfb9; border-radius: 8px; }
+.dispatch .actions { align-items: end; margin-bottom: 12px; }
+.dispatch h3, .dispatch p, .dispatch table { margin-top: 12px; }
+.dispatch label { max-width: 100%; }
+.dispatch input { min-width: 0; }
+.dispatch .panel { overflow-x: auto; }
+.dispatch .report { border-top: 1px solid var(--line); }
+.dispatch .report a { display: inline-block; color: var(--green); font-weight: 650; margin-top: 14px; }
+.dispatch details { margin-top: 12px; font-size: .88rem; }
+.dispatch summary { color: var(--green); cursor: pointer; }
+.dispatch td button { margin-left: 6px; }
+.dispatch button:disabled { cursor: default; }
+.dispatch .settings { margin-bottom: 8px; }
+.dispatch .small { overflow-wrap: anywhere; }
