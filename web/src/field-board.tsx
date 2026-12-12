@@ -32,6 +32,8 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
         {job.quarantined && <><p>Held event {job.quarantined}</p>
           <button onClick={() => run("replay", { reference: job.reference })}>Replay reviewed event</button></>}
         {job.lastCheck && <p>Last check · {job.lastCheck} {job.target > 0 && "r" + job.target}</p>}
+        {job.target > job.current.revision && !job.quarantined &&
+          <button className="primary" onClick={() => run("repair",{ reference:job.reference })}>Recover history</button>}
       </article>;
     })}
   </section>;

@@ -14,6 +14,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.26 | Resume bounded history repair from a durable checkpoint |
 | v1.0.0.25 | Detect silent loss at the ten-minute comparison |
 | v1.0.0.24 | Quarantine unfamiliar codes and replay after reviewed correction |
 | v1.0.0.23 | Buffer gaps until earlier revisions arrive |

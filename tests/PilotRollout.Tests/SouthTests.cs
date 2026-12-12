@@ -221,6 +221,45 @@ public sealed partial class DispatchTests
         }
     }
 
+    [Fact]
+    public async Task South26OverlappingRepairUsesFixedUpperBound()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-202";
+        foreach (var code in new[] { "GO","SITE","DONE" }) await desk.Move(new(id,code,false));
+        await desk.Check(new(600,"Healthy"));
+        await desk.Repair(new(id,false,true));
+        Assert.Contains("Incomplete",(await desk.Read()).Visit(id).Issue);
+        await desk.Repair(new(id,false,false));
+        var progress = (await desk.Read()).Visit(id);
+        Assert.Equal(3,progress.Current.Revision);
+        Assert.Equal(4,progress.Target);
+        await desk.Repair(new(id,true,false));
+        var final = (await desk.Read()).Visit(id);
+        Assert.Equal("Completed",final.Status);
+        Assert.Null(final.Issue);
+        Assert.Equal(3,final.Applied.Distinct().Count());
+        Assert.Equal(6L,await Sql("SELECT count(*) FROM partner_job"));
+    }
+
+    [Fact]
+    public async Task South26SingleMissingDepartureKeepsItsJob()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-202";
+        var original = await desk.Move(new(id,"GO",false));
+        await desk.Check(new(600,"Healthy"));
+        Assert.Equal(1,await desk.Repair(new(id)));
+        var job = (await desk.Read()).Visit(id);
+        Assert.Equal("En route",job.Status);
+        Assert.Equal(original,job.Current);
+        Assert.Single(job.Applied);
+        Assert.Equal("Duplicate",await desk.Notify(original));
+        Assert.Equal(6L,await Sql("SELECT count(*) FROM partner_job"));
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

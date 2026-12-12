@@ -1,6 +1,27 @@
 import { test, expect } from "@playwright/test";
 import { LabServer } from "./backend.js";
 
+test("South repair resumes after a real restart with an overlapping page", async ({ page }) => {
+  const server = new LabServer(true);
+  await server.start();
+  try {
+    await prepare(server);
+    const reference = "RG-S-202";
+    for (const code of ["GO","SITE","DONE"]) await post(server,"move",{ reference,code,notify:false },"partner");
+    await post(server,"check",{ seconds:600, fault:"Healthy" });
+    await post(server,"repair",{ reference,overlap:false,omit:false });
+    await server.stop();
+    await server.start();
+    await page.goto(server.origin + "/#south");
+    await expect(page.getByText("Ari · On site")).toBeVisible();
+    await post(server,"repair",{ reference,overlap:true,omit:false });
+    await page.getByRole("button",{name:"Refresh desk"}).click();
+    await expect(page.getByText("Ari · Completed")).toBeVisible();
+    const desk = await (await page.request.get(server.origin + "/api/south")).json();
+    expect(desk.state.jobs[0].applied).toHaveLength(3);
+  } finally { await server.stop(); }
+});
+
 async function post(server: LabServer, path: string, body: object, role = "operator") {
   const response = await fetch(server.origin + "/api/south/" + path, {
     headers: { "X-Pilot-Role": role, "Content-Type": "application/json" },

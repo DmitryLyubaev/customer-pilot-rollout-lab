@@ -31,7 +31,8 @@ internal sealed partial class FieldVisit
     {
         if (Conflicts.Count != 0) return 0;
         var initial = Current.Revision;
-        while (Inbox.SingleOrDefault(e => e.Revision == Current.Revision + 1) is { } next)
+        while (Current.Revision < (RepairThrough?.Revision ?? int.MaxValue) &&
+            Inbox.SingleOrDefault(e => e.Revision == Current.Revision + 1) is { } next)
         {
             var status = state.Active!.Translate(next.Code);
             if (status == null || Quarantined == next.Id)
