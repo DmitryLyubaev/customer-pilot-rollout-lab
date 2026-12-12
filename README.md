@@ -14,6 +14,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.22 | Commit status events and detect conflicting redelivery |
 | v1.0.0.21 | Show the three South visits with separate booking and field states |
 | v1.0.0.20 | Bind South activation to the accepted field contract |
 | v1.0.0.19 | Compare partner codes with the supervisor log |

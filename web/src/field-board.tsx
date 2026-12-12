@@ -15,6 +15,14 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
         <h3>{job.current.technician} · {job.status}</h3>
         <p>{job.source} · {now - job.verifiedAt}s ago</p>
         <p className={job.issue ? "text-bad" : "text-good"}>{job.issue ?? "Verify before sending someone else."}</p>
+        <details>
+          <summary>Simulate technician</summary>
+          {["GO","SITE","DONE"].map((code,i) => <button key={code}
+            disabled={job.status !== ["Assigned","En route","On site"][i]}
+            onClick={() => run("move", { reference: job.reference, code, notify: true }, "partner")}>
+            {["Depart","Arrive","Complete"][i]}
+          </button>)}
+        </details>
       </article>;
     })}
   </section>;

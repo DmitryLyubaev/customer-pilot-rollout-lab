@@ -49,7 +49,7 @@ internal sealed partial class SouthService
             if (first == null || first.JobId != visit.JobId || first.Reference != reference || first.Depot != "South" ||
                 first.Revision != 1 || s.Active.Translate(first.Code) != "Assigned")
                 throw new RolloutConflict("The partner assignment needs review.");
-            s.Jobs.Add(new FieldVisit { Current = first, VerifiedAt = s.Seconds });
+            s.Jobs.Add(new FieldVisit { Current = first, Inbox = [first], VerifiedAt = s.Seconds });
         }
         return true;
     });

@@ -106,6 +106,13 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"partner").MapPost("/move", (Movement input, SouthService service) => service.Move(input));
+        Role(lab,"partner").MapPost("/notify", async (FieldEvent input, SouthService service) =>
+        {
+            var result = await service.Notify(input);
+            return result == "Conflict" ? Results.Conflict(new { error = "Event conflict retained for review." })
+                : Results.Accepted(value: new { result });
+        });
         Role(lab,"operator").MapPost("/launch", (SouthService service) => service.Launch());
         Role(lab,"supervisor").MapPost("/accept", (FieldAcceptance input, SouthService service) => service.Accept(input));
         Role(lab,"operator").MapPost("/enable", (FieldActivation input, SouthService service) => service.Enable(input.MapId));

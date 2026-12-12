@@ -141,6 +141,26 @@ public sealed partial class DispatchTests
         finally { await Sql($"DROP SCHEMA IF EXISTS {old} CASCADE"); }
     }
 
+    [Fact]
+    public async Task South22ConcurrentStatusAndConflictingRedelivery()
+    {
+        await using var host = await SouthHost();
+        var service = await StartVisits(host);
+        var reference = "RG-S-202";
+        var departure = await service.Move(new(reference,"GO",false));
+        var received = await Task.WhenAll(service.Notify(departure),service.Notify(departure));
+        Assert.Single(received, x => x == "Applied");
+        Assert.Single(received, x => x == "Duplicate");
+        var stored = (await service.Read()).Visit(reference);
+        Assert.Equal("En route",stored.Status);
+        Assert.Single(stored.Applied);
+        Assert.Equal("Conflict",await service.Notify(departure with { Code = "DONE" }));
+        stored = (await service.Read()).Visit(reference);
+        Assert.Equal(departure,stored.Inbox.Single(item => item.Revision == 2));
+        Assert.Contains("Conflict",stored.Issue);
+        Assert.Single(stored.Conflicts);
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();
