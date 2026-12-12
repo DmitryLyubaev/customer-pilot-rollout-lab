@@ -23,6 +23,9 @@
     <EmbeddedResource Include="migrations/013-dispatch-alerts.sql" LogicalName="PilotRollout.Dispatch13" />
     <EmbeddedResource Include="migrations/014-dispatch-conflict.sql" LogicalName="PilotRollout.Dispatch14" />
     <EmbeddedResource Include="migrations/016-partner-original.sql" LogicalName="PilotRollout.Dispatch16" />
+    <EmbeddedResource Include="migrations/017-south.sql" LogicalName="PilotRollout.South17" />
+    <EmbeddedResource Include="migrations/018-south.sql" LogicalName="PilotRollout.South18" />
+    <EmbeddedResource Include="migrations/030-south.sql" LogicalName="PilotRollout.South30" />
     <EmbeddedResource Include="../VERSION" LogicalName="PilotRollout.Version" />
     <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>

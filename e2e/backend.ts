@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { resolve } from "node:path";
 
 export class LabServer {
+  constructor(private readonly south = false) {}
   private readonly schema = "pilot_test_" + randomBytes(8).toString("hex");
   private child: ChildProcessWithoutNullStreams | undefined;
   origin = "";
@@ -11,7 +12,7 @@ export class LabServer {
   async start(cwd = process.cwd()) {
     const child = spawn("dotnet", [resolve("server/bin/Release/net10.0/PilotRollout.dll"), "--urls", "http://127.0.0.1:0"], {
       cwd,
-      env: { ...process.env, PILOT_DB_SCHEMA: this.schema },
+      env: { ...process.env, PILOT_DB_SCHEMA: this.schema, PILOT_SOUTH: this.south ? "1" : "0" },
       windowsHide: true,
     });
     this.child = child;

@@ -17,7 +17,9 @@ internal sealed class DispatcherClient(IServer server) : IDisposable
         { Timeout = TimeSpan.FromSeconds(4) };
     internal readonly string Marker = Guid.NewGuid().ToString("N");
 
-    public async Task<HttpResponseMessage> SendAsync(string path, JobFields? job = null)
+    public Task<HttpResponseMessage> SendAsync(string path, JobFields? job = null) => Send(path, job);
+
+    private async Task<HttpResponseMessage> Send(string path, object? job)
     {
         var origin = server.Features.Get<IServerAddressesFeature>()!.Addresses.Select(value => new Uri(value))
             .First(value => value.IsLoopback);
@@ -26,6 +28,14 @@ internal sealed class DispatcherClient(IServer server) : IDisposable
         request.Headers.Add("X-Local-Simulator", Marker);
         if (job != null) request.Content = JsonContent.Create(job);
         return await http.SendAsync(request);
+    }
+
+    public async Task<T> Field<T>(string path, object? body = null)
+    {
+        using var response = await Send(path, body);
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            throw new RolloutConflict("The dispatcher rejected that transition.");
+        return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<T>())!;
     }
 
     public async Task<Capability> Capabilities()
@@ -62,6 +72,7 @@ internal static partial class DispatchEndpoints
             context.HttpContext.Request.Headers["X-Local-Simulator"] ==
                 context.HttpContext.RequestServices.GetRequiredService<DispatcherClient>().Marker
                 ? next(context) : ValueTask.FromResult<object?>(Results.StatusCode(403)));
+        TechnicianLog.Map(partner);
         partner.MapGet("/book", async (NpgsqlDataSource source) =>
         {
             await using var db = await source.OpenConnectionAsync();
@@ -137,6 +148,8 @@ internal static class PartnerBook
             INSERT INTO partner_job(external_key,payload,original_request)
             VALUES ($1,$2::jsonb,$3::jsonb) ON CONFLICT DO NOTHING RETURNING id
             """, key, json, System.Text.Json.JsonSerializer.Serialize(fields, DispatchStore.Json));
+        if (inserted is long id && fields.Depot == "South" && fields.Booking is "RG-S-202" or "RG-S-203" or "RG-S-204")
+            await TechnicianLog.Assign(db, tx, id, fields.Booking);
         var identical = await ScalarAsync(db, tx, default,
             "SELECT original_request=$2::jsonb FROM partner_job WHERE external_key=$1", key,
             System.Text.Json.JsonSerializer.Serialize(fields, DispatchStore.Json));

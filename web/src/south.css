@@ -1,0 +1,10 @@
+.south-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.south-grid article {border-top:4px solid #147968;overflow-wrap:anywhere}
+.south-grid h3 {margin:1rem 0 .35rem;color:#133e3b}
+.south-grid p {font-size:.9rem;line-height:1.5;margin:.6rem 0}
+.south-grid summary {cursor:pointer;font-weight:600;margin-top:1rem}
+.south-grid button {margin:.25rem .25rem .25rem 0}
+.south-grid input,.south-grid select {max-width:100%}
+.dispatch details {margin-block:.75rem;overflow-wrap:anywhere}
+.dispatch summary {cursor:pointer;font-weight:600}
+.dispatch li {line-height:1.6;margin-bottom:.5rem}

@@ -1,5 +1,23 @@
 # Customer Pilot Rollout Lab
 
+## Supervisor | Can I send another technician?
+
+Rivergum South still shows Assigned. A technician might already be on the road. Use the [five-minute rehearsal](docs/south-walkthrough.md) to recover a missing departure, see a stale change refused and verify a lost receipt on the original job. All people, depots, devices and roles are fictional.
+
+Run `npm run south` with Node.js 24, .NET 10 and Docker Compose v2. Open [South](http://127.0.0.1:5080/#south) and [Aspire](http://127.0.0.1:18888) in separate tabs. Choose **Prepare rehearsal** for the full story or **Open prepared incident** to start at the missing update. Type `restart` in the same terminal to keep the pilot. Type `quit` to stop.
+
+[Acceptance brief](docs/south-brief.md) · [Blocked shift](docs/evidence/south/before.json) · [Reconciled shift](docs/evidence/south/after.json) · [Customer retest](docs/south-walkthrough.md#customer-retest-message)
+
+## Engineering | How the decision is verified
+
+The dispatcher owns field progress. The portal stores an ordered projection, approvals and durable intent in PostgreSQL. A fresh comparison identifies missing events. The dispatcher checks the reviewed revision again when it changes an assignment. Receipt lookup resolves a lost response without resending.
+
+[Support runbook](docs/south-support.md) · [Verification and limits](docs/south-verification.md) · [Example case](docs/evidence/south/case.json) · [Linked Aspire spans](docs/evidence/south/aspire.json) · [Automated checks](#automated-checks)
+
+Once South visits are linked, use a second terminal in the checkout to run `npm run support -- RG-S-203`. A local stdio client lists and calls two read-only tools. Only South visits 202 through 204 are accepted. `npm test` includes this real client check in the same Chromium suite used by CI.
+
+## Original North dispatch demo
+
 Rivergum Mobile Repairs needs to know whether a dispatcher already created a job before staff send another technician. This local simulation follows a depot file through supervisor approval, a lost HTTP response, conflict review and a decision about expanding to South.
 
 Run `npm run demo` from this checkout with Node.js 24, .NET 10 and Docker Compose v2. It starts PostgreSQL and Aspire, installs the locked npm dependencies, builds the app and starts a fresh synthetic pilot. Open [Dispatch pilot](http://127.0.0.1:5080/#dispatch). Type `restart` in the running terminal to keep the same pilot or `quit` to stop the app. Starting the command again creates a new schema.
@@ -12,6 +30,26 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.36 | Require fresh evidence for continuation and support supervised rollback |
+| v1.0.0.35 | Reconcile individual assignments and receipts at shift end |
+| v1.0.0.34 | Export a scoped case bundle with offline integrity checks |
+| v1.0.0.33 | Link field decisions and recovery traces across restart |
+| v1.0.0.32 | Hold South changes after three failed checks |
+| v1.0.0.31 | Recover a committed change by its original operation ID |
+| v1.0.0.30 | Check assignment changes against the locked partner revision |
+| v1.0.0.29 | Require current assignment evidence and exact approval |
+| v1.0.0.28 | Expose two scoped read-only MCP support tools |
+| v1.0.0.27 | Group evidence and claim one incident per job |
+| v1.0.0.26 | Resume bounded history repair from a durable checkpoint |
+| v1.0.0.25 | Detect silent loss at the ten-minute comparison |
+| v1.0.0.24 | Quarantine unfamiliar codes and replay after reviewed correction |
+| v1.0.0.23 | Buffer gaps until earlier revisions arrive |
+| v1.0.0.22 | Commit status events and detect conflicting redelivery |
+| v1.0.0.21 | Show the three South visits with separate booking and field states |
+| v1.0.0.20 | Bind South activation to the accepted field contract |
+| v1.0.0.19 | Compare partner codes with the supervisor log |
+| v1.0.0.18 | Record ordered technician progress on the original dispatch job |
+| v1.0.0.17 | Prepare an isolated South rehearsal through the North pilot |
 | v1.0.0.16 | Export North reconciliation and hand the pilot back to the supervisor |
 | v1.0.0.15 | Gate South on fresh North reconciliation and hold paused dispatches |
 | v1.0.0.14 | Require fresh field evidence before resolving a conflicting job |
@@ -91,9 +129,10 @@ Pause recovery from the pilot panel after verifying the result. The pause blocks
 
 ## Automated checks
 
-With PostgreSQL running, install Chromium and run the suite. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.
+With PostgreSQL running, stop the demo launcher and run the suites in sequence. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.
 
 ```sh
+npm ci
 npx playwright install chromium
 dotnet restore tests/PilotRollout.Tests/PilotRollout.Tests.csproj --locked-mode
 dotnet test tests/PilotRollout.Tests/PilotRollout.Tests.csproj --configuration Release --no-restore

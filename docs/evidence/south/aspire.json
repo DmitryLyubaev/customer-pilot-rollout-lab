@@ -1,0 +1,37 @@
+{
+  "source": "Local Aspire OTLP dashboard",
+  "visit": "RG-S-204",
+  "operation": "e04c4a1e-b8c1-4b70-a02d-7c1a8a08f3cc",
+  "outcome": "Applied",
+  "sendStatus": 2,
+  "spans": [
+    {
+      "name": "south.assignment.send",
+      "traceId": "515be07f1920bda8b96b30de9e113609",
+      "spanId": "115815d6b7790754",
+      "parentSpanId": "d9ce84f0ba9246fe"
+    },
+    {
+      "name": "south.partner.decision",
+      "traceId": "515be07f1920bda8b96b30de9e113609",
+      "spanId": "87d72634c2accaf9",
+      "parentSpanId": "9f474c412b3f53a2"
+    },
+    {
+      "name": "south.assignment.lookup",
+      "traceId": "265bfe5feea604cd138311a52221b28d",
+      "spanId": "31b68b21fb20c4fb",
+      "parentSpanId": "af66a3caf349fdce"
+    },
+    {
+      "name": "south.assignment.recovered",
+      "traceId": "265bfe5feea604cd138311a52221b28d",
+      "spanId": "d72289606ebc50b4",
+      "parentSpanId": "31b68b21fb20c4fb"
+    }
+  ],
+  "lookupLinksTo": {
+    "traceId": "515be07f1920bda8b96b30de9e113609",
+    "spanId": "115815d6b7790754"
+  }
+}
