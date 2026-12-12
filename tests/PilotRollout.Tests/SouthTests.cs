@@ -479,6 +479,29 @@ public sealed partial class DispatchTests
         await Assert.ThrowsAsync<RolloutConflict>(() => service.Bundle("RG-S-203",issue.Id));
     }
 
+    [Fact]
+    public async Task South35EqualCountSwapAndPartialReadBlockACompleteShift()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var clean = await desk.Shift("Healthy");
+        Assert.Equal(3,clean.Expected);
+        Assert.DoesNotContain(clean.Rows,r => r.Reference == "RG-S-201");
+        Assert.True(clean.Clear);
+        var swapped = await desk.Shift("Swap");
+        Assert.Equal(clean.DistinctJobs,swapped.DistinctJobs);
+        Assert.Equal(2,swapped.Exceptions);
+        Assert.False(swapped.Clear);
+        Assert.False((await desk.Shift("Partial")).Complete);
+        var review = await ApprovedChange(desk,"RG-S-204");
+        var op = await desk.Send(new("RG-S-204",review.Id));
+        Assert.False((await desk.Shift("Healthy")).Clear);
+        await desk.Recover(new("RG-S-204",op));
+        Assert.True((await desk.Shift("Healthy")).Clear);
+        await Sql("DELETE FROM technician_receipt");
+        Assert.False((await desk.Shift("Healthy")).Clear);
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

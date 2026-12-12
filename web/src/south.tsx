@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { request, errorMessage } from "./shared";
 import "./south.css";
+import { Shift } from "./shift";
 import { FieldBoard, type Job, type Visit } from "./field-board";
 
 type State = {
@@ -91,6 +92,7 @@ export function South() {
           <button onClick={() => run("check",{ seconds:0, fault:"Offline", force:true })}>Simulate failed check</button>
         </div>
       </section>}
+      {s && s.jobs.length > 0 && <Shift/>}
     </fieldset>
     {busy && <p role="status">Checking the pilot…</p>}
   </main>;

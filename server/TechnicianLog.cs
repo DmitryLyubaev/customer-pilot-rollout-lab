@@ -10,6 +10,7 @@ internal static partial class TechnicianLog
     internal static void Map(RouteGroupBuilder partner)
     {
         partner.MapGet("/field/contract", () => new FieldContract("field-1"));
+        partner.MapGet("/field/shift", Shift);
         partner.MapPost("/field/change", Decide);
         partner.MapGet("/field/receipt/{id:guid}", ReadReceipt);
         partner.MapGet("/field/{id:long}", Snapshot);

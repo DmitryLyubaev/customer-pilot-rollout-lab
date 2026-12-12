@@ -3,6 +3,7 @@ internal sealed record HistoryRequest(string Reference, bool Overlap = false, bo
 internal sealed partial class FieldVisit
 {
     public FieldEvent? RepairThrough { get; set; }
+    public bool RecoveredHistory { get; set; }
 }
 
 internal sealed partial class SouthService
@@ -38,6 +39,7 @@ internal sealed partial class SouthService
         if (job.Current == end && job.Issue == null)
         {
             job.RepairThrough = null;
+            job.RecoveredHistory = true;
             job.LastCheck = "Recovered";
             job.VerifiedAt = s.Seconds;
         }
