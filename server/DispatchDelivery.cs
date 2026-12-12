@@ -63,6 +63,7 @@ internal sealed partial class DispatchStore
         var work = await Claim();
         if (work == null) return false;
         using var response = await partner.SendAsync("jobs/" + work.Key, work.Fields);
+        if (response.Headers.Contains("X-Pause-Before-Save")) return true;
         if (response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.Conflict)
         {
             var job = (await response.Content.ReadFromJsonAsync<PartnerJob>())!;

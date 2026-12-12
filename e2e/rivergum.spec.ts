@@ -138,3 +138,41 @@ test("concurrent confirmations create one job and keep earlier and South booking
   expect((await support.json()).confirmationCount).toBe(1);
   expect(await call("counts")).toMatchObject({ creates: 1, jobs: 1 });
 });
+
+test("lost reply survives restart and unavailable lookup without another send", async ({ server, request }) => {
+  const call = api(server, request);
+  await launch(call);
+  const reference = "RG-N-102";
+  await confirm(server, request, reference);
+  await dispatch(call, reference, "Checking");
+  const original = (await call("book")).jobs[0];
+  await server.stop();
+  await server.start();
+  await call("fixture", { fault: "Offline" }, partner);
+  await call("lookup", { reference }, operator, 409);
+  await dispatch(call, reference, "Checking");
+  await call("fixture", { fault: "Ready" }, partner);
+  await call("lookup", { reference });
+  expect((await dispatch(call, reference, "Linked")).jobId).toBe(original.id);
+  expect(await call("counts")).toEqual({ jobs: 1, creates: 1, lookups: 2 });
+});
+
+test("crash after remote commit and bounded retry only after definite absence", async ({ server, request }) => {
+  const call = api(server, request);
+  await launch(call);
+  await call("fixture", { fault: "StopBeforeSave" }, partner);
+  await confirm(server, request, "RG-N-101");
+  await expect.poll(async () => (await call("counts")).jobs).toBe(1);
+  await server.stop();
+  await server.start();
+  await call("lookup", { reference: "RG-N-101" });
+  await dispatch(call, "RG-N-101", "Linked");
+  await call("fixture", { fault: "Absent" }, partner);
+  await confirm(server, request, "RG-N-102");
+  await dispatch(call, "RG-N-102", "Checking");
+  await call("lookup", { reference: "RG-N-102" });
+  expect((await dispatch(call, "RG-N-102", "Checking")).attempts).toBe(2);
+  await call("lookup", { reference: "RG-N-102" });
+  await dispatch(call, "RG-N-102", "Review");
+  expect((await call("counts")).creates).toBe(3);
+});

@@ -34,6 +34,19 @@ internal sealed class DispatcherClient(IServer server) : IDisposable
         return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Capability>())!;
     }
 
+    public async Task<PartnerJob[]?> Book()
+    {
+        try
+        {
+            using var response = await SendAsync("book");
+            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<PartnerJob[]>() : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     public void Dispose() => http.Dispose();
 }
 
@@ -49,6 +62,16 @@ internal static partial class DispatchEndpoints
             context.HttpContext.Request.Headers["X-Local-Simulator"] ==
                 context.HttpContext.RequestServices.GetRequiredService<DispatcherClient>().Marker
                 ? next(context) : ValueTask.FromResult<object?>(Results.StatusCode(403)));
+        partner.MapGet("/book", async (NpgsqlDataSource source) =>
+        {
+            await using var db = await source.OpenConnectionAsync();
+            await using var tx = await db.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead);
+            if (await ScalarAsync(db, tx, default, "SELECT fault FROM partner_fixture") is "Offline")
+                return Results.StatusCode(503);
+            return Results.Ok(await ReadAsync(db, tx, default,
+                "SELECT id,external_key,payload,version FROM partner_job ORDER BY id", PartnerBook.Read));
+        });
+        lab.MapGet("/book", async (DispatcherClient partner) => new { jobs = await partner.Book() });
         partner.MapGet("/capabilities", async (NpgsqlDataSource source) =>
         {
             await using var db = await source.OpenConnectionAsync();
@@ -69,7 +92,7 @@ internal static partial class DispatchEndpoints
         lab.MapPost("/fixture", async (FixtureRequest input, HttpContext context, NpgsqlDataSource source) =>
         {
             if (!Persona(context, "partner")) return Results.StatusCode(403);
-            if (input.Fault is not ("Ready" or "Incompatible" or "NoLookup" or "MissingRoute"))
+            if (input.Fault is not ("Ready" or "Incompatible" or "NoLookup" or "MissingRoute" or "Offline" or "StopBeforeSave" or "Absent"))
                 return Results.BadRequest();
             await using var db = await source.OpenConnectionAsync();
             await using var tx = await db.BeginTransactionAsync();
@@ -103,6 +126,12 @@ internal static class PartnerBook
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
         await ExecuteAsync(db, tx, default, "INSERT INTO partner_request VALUES ($1, 'create')", key);
+        var fault = await ScalarAsync(db, tx, default, "SELECT fault FROM partner_fixture");
+        if (fault is "Absent")
+        {
+            await tx.CommitAsync();
+            return Results.StatusCode(503);
+        }
         var json = System.Text.Json.JsonSerializer.Serialize(fields, DispatchStore.Json);
         await ExecuteAsync(db, tx, default, """
             INSERT INTO partner_job(external_key,payload) VALUES ($1,$2::jsonb) ON CONFLICT DO NOTHING
@@ -110,6 +139,12 @@ internal static class PartnerBook
         var job = (await ReadAsync(db, tx, default,
             "SELECT id,external_key,payload,version FROM partner_job WHERE external_key=$1", Read, key)).Single();
         await tx.CommitAsync();
+        if (fields.Booking == "RG-N-102" && job.Fields == fields)
+        {
+            context.Abort();
+            return Results.Empty;
+        }
+        if (fault is "StopBeforeSave") context.Response.Headers["X-Pause-Before-Save"] = "1";
         return job.Fields == fields ? Results.Ok(job) : Results.Conflict(job);
     }
 
@@ -118,6 +153,11 @@ internal static class PartnerBook
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
         await ExecuteAsync(db, tx, default, "INSERT INTO partner_request VALUES ($1, 'lookup')", key);
+        if (await ScalarAsync(db, tx, default, "SELECT fault FROM partner_fixture") is "Offline" or "NoLookup")
+        {
+            await tx.CommitAsync();
+            return Results.StatusCode(503);
+        }
         var job = (await ReadAsync(db, tx, default,
             "SELECT id,external_key,payload,version FROM partner_job WHERE external_key=$1", Read, key)).SingleOrDefault();
         await tx.CommitAsync();

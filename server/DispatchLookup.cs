@@ -1,0 +1,42 @@
+using System.Net;
+using Npgsql;
+using static BookingStore;
+
+internal sealed record LookupRequest(string Reference);
+
+internal sealed partial class DispatchStore
+{
+    public async Task<LookupRequest> Lookup(string reference, DispatcherClient partner)
+    {
+        await using var db = await source.OpenConnectionAsync();
+        await using var tx = await db.BeginTransactionAsync();
+        var work = (await ReadAsync(db, tx, default, """
+            SELECT reference,external_key,payload,traceparent FROM dispatch_intent
+            WHERE reference=$1 AND state='Checking' FOR UPDATE
+            """, ReadIntent, reference)).SingleOrDefault();
+        if (work == null) throw new RolloutConflict("Only a dispatch awaiting acknowledgement can be checked.");
+        try
+        {
+            using var response = await partner.SendAsync("jobs/" + work.Key);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                await ExecuteAsync(db, tx, default, """
+                    UPDATE dispatch_intent SET state=CASE WHEN attempts<2 THEN 'Queued' ELSE 'Review' END
+                    WHERE reference=$1
+                    """, reference);
+            }
+            else
+            {
+                var job = await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<PartnerJob>();
+                if (job == null) throw new RolloutConflict("No valid partner response. Check again later.");
+                await Match(db, tx, work, job);
+            }
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            throw new RolloutConflict("Lookup unavailable. Leave this job pending and check again later.");
+        }
+        await tx.CommitAsync();
+        return new(reference);
+    }
+}
