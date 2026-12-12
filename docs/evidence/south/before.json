@@ -1,0 +1,46 @@
+{
+  "id": "8AFD40E88937CC885562413F2964CF4F898630C6088D2491B00EB3B0362272D3",
+  "cutoff": 600,
+  "mode": "Pilot",
+  "drill": "Healthy",
+  "complete": true,
+  "clear": false,
+  "expected": 3,
+  "distinctJobs": 3,
+  "duplicates": 0,
+  "exceptions": 1,
+  "recovered": 1,
+  "refused": 1,
+  "applied": 0,
+  "rows": [
+    {
+      "reference": "RG-S-202",
+      "jobId": 4,
+      "portal": "Ari · En route r2",
+      "partner": "Ari · En route r2",
+      "operation": null,
+      "outcome": null,
+      "issue": null
+    },
+    {
+      "reference": "RG-S-203",
+      "jobId": 5,
+      "portal": "Bea · En route r2",
+      "partner": "Bea · En route r2",
+      "operation": "f55836c8-b51d-49b8-a8d0-2e377e696dd7",
+      "outcome": "Refused",
+      "issue": null
+    },
+    {
+      "reference": "RG-S-204",
+      "jobId": 6,
+      "portal": "Cam · Assigned r1",
+      "partner": "Dee · Assigned r2",
+      "operation": "e04c4a1e-b8c1-4b70-a02d-7c1a8a08f3cc",
+      "outcome": "Checking",
+      "issue": "Look up the original operation"
+    }
+  ],
+  "retest": "Keep the current technicians. Resolve the listed exceptions and repeat the full comparison.",
+  "handover": "South at 600 simulated seconds, mode Pilot. 3 eligible visits, 3 jobs, 0 duplicates, 1 exception. 1 history repair. 1 change refused, 0 applied. Hold for review. RG-S-204 · Look up the original operation."
+}

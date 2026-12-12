@@ -1,0 +1,46 @@
+{
+  "id": "F08E9F90412648EBFFDD98CE20D3E9B251E21F28697A76C0DCB10A43660BCD58",
+  "cutoff": 600,
+  "mode": "Pilot",
+  "drill": "Healthy",
+  "complete": true,
+  "clear": true,
+  "expected": 3,
+  "distinctJobs": 3,
+  "duplicates": 0,
+  "exceptions": 0,
+  "recovered": 1,
+  "refused": 1,
+  "applied": 1,
+  "rows": [
+    {
+      "reference": "RG-S-202",
+      "jobId": 4,
+      "portal": "Ari · En route r2",
+      "partner": "Ari · En route r2",
+      "operation": null,
+      "outcome": null,
+      "issue": null
+    },
+    {
+      "reference": "RG-S-203",
+      "jobId": 5,
+      "portal": "Bea · En route r2",
+      "partner": "Bea · En route r2",
+      "operation": "f55836c8-b51d-49b8-a8d0-2e377e696dd7",
+      "outcome": "Refused",
+      "issue": null
+    },
+    {
+      "reference": "RG-S-204",
+      "jobId": 6,
+      "portal": "Dee · Assigned r2",
+      "partner": "Dee · Assigned r2",
+      "operation": "e04c4a1e-b8c1-4b70-a02d-7c1a8a08f3cc",
+      "outcome": "Applied",
+      "issue": null
+    }
+  ],
+  "retest": "Refresh the original bookings and check the same job numbers. RG-S-202 job 4 should show Ari · En route r2. RG-S-203 job 5 should show Bea · En route r2. RG-S-204 job 6 should show Dee · Assigned r2. Stop and contact support if any technician or job differs.",
+  "handover": "South at 600 simulated seconds, mode Pilot. 3 eligible visits, 3 jobs, 0 duplicates, 0 exceptions. 1 history repair. 1 change refused, 1 applied. Ask the supervisor to confirm this shift. Do not expand the pilot."
+}
