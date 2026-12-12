@@ -14,23 +14,26 @@ export function Visits() {
   const [alerts, setAlerts] = useState<Alerts>();
   const [visits, setVisits] = useState<Visit[]>([]);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
   async function refresh() {
     setVisits(await request<Visit[]>(root + "bookings"));
     setAlerts(await request<Alerts>(root + "alerts"));
     setCounts(await request(root + "counts"));
     setHistory(await request(root + "history"));
   }
-  async function action(send: () => Promise<unknown>) {
+  async function action(send?: () => Promise<unknown>) {
+    setBusy(true);
     setError("");
     try {
-      await send();
+      if (send) await send();
       await refresh();
     } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
   }
-  useEffect(() => { void refresh().catch(reason => setError(errorMessage(reason))); }, []);
+  useEffect(() => { void action(); }, []);
   return <section className="panel">
     <div className="panel-heading"><h2>Customer bookings</h2>
-      <button onClick={() => action(refresh)}>Refresh bookings</button>
+      <button disabled={busy} onClick={() => action()}>Refresh bookings</button>
     </div>
     {error && <p role="alert" className="text-bad">{error}</p>}
     <p className="small">The simulation drops the reply for RG-N-102 after creating the job. Restart the app and look up that booking.</p>
@@ -41,10 +44,10 @@ export function Visits() {
         <td>{visit.jobId ? "Job " + visit.jobId : visit.state === "Checking" ? "Booking confirmed - checking dispatch" :
           visit.state === "Conflict" ? "Booking confirmed. Contact support before arranging a second visit." :
           visit.state === "Held" ? "Held for manual review. Check with the depot before assigning." : visit.state}
-          {visit.state === "Checking" && <button onClick={() => action(() => request(root + "lookup",
+          {visit.state === "Checking" && <button disabled={busy} onClick={() => action(() => request(root + "lookup",
             { reference: visit.reference }, { "X-Pilot-Role": "operator" }))}>Look up job</button>}
         </td>
-        <td><button onClick={() => action(() => request("/api/partner/callback", {
+        <td><button disabled={busy} onClick={() => action(() => request("/api/partner/callback", {
           accountId: "rivergum", bookingReference: visit.reference, partnerEventId: "visit-" + visit.reference, status: "CONFIRMED"
         }))}>{visit.booking === "Pending" ? "Confirm visit" : "Redeliver callback"}</button></td>
       </tr>)}</tbody>
@@ -59,7 +62,7 @@ export function Visits() {
     {alerts && <p>{alerts.open} open · {alerts.total - alerts.open} resolved</p>}
     {alerts?.oldest && <p>{alerts.oldest.depot} · {alerts.oldest.reference} · {alerts.oldest.seconds}s elapsed.
       {" "}{alerts.oldest.action} <code>{alerts.oldest.traceId}</code></p>}
-    <div className="actions">{[299, 1, 0].map(seconds => <button key={seconds} onClick={() =>
+    <div className="actions">{[299, 1, 0].map(seconds => <button key={seconds} disabled={busy} onClick={() =>
       action(() => request(root + "observe", { seconds }, { "X-Pilot-Role": "operator" }))}>
       {seconds ? "Advance " + seconds + "s" : "Check alerts"}</button>)}</div>
   </section>;

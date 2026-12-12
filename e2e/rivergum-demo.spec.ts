@@ -7,14 +7,19 @@ test("Rivergum customer walkthrough from broken CSV to two exported North report
   const server = new LabServer();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const visit = (name: string) => page.getByRole("table", { name: "Customer bookings" }).getByRole("row", { name });
-  async function book(reference: string, status: string) {
-    await visit(reference).getByRole("button", { name: "Confirm visit" }).click();
+  async function book(reference: string, status: string, dispatchText: string) {
+    const row = visit(reference);
+    await row.getByRole("button", { name: "Confirm visit" }).click();
+    // Wait for the worker independently of the screen's automatic post-confirmation refresh.
     await expect.poll(async () => {
-      const fetched = page.waitForResponse(res => res.url().endsWith("/bookings") && res.request().method() === "GET");
-      await button("Refresh bookings").click();
-      const rows = await (await fetched).json();
-      return rows.find((r: { reference: string }) => r.reference === reference).state;
-    }).toBe(status);
+      const response = await page.request.get(server.origin + "/api/rivergum/bookings");
+      expect(response.ok()).toBeTruthy();
+      const rows: { reference: string; state: string }[] = await response.json();
+      return rows.find(item => item.reference === reference)?.state;
+    }, { timeout: 10_000, message: reference + " dispatch state" }).toBe(status);
+    await button("Refresh bookings").click();
+    await expect(row.getByRole("cell", { name: "Confirmed", exact: true })).toBeVisible();
+    await expect(row).toContainText(dispatchText);
   }
   async function exportReport(phase: string, matches: number) {
     const result = page.waitForResponse(res => res.url().endsWith("/report"));
@@ -53,10 +58,10 @@ test("Rivergum customer walkthrough from broken CSV to two exported North report
     await button("Approve North").click();
     await button("Activate North").click();
     await expect(button("Pause North")).toBeVisible();
-    await book("RG-N-101", "Linked");
+    await book("RG-N-101", "Linked", "Job 1");
     await visit("RG-N-101").getByRole("button", { name: "Redeliver callback" }).click();
-    await book("RG-S-201", "Manual");
-    await book("RG-N-102", "Checking");
+    await book("RG-S-201", "Manual", "Manual");
+    await book("RG-N-102", "Checking", "Booking confirmed - checking dispatch");
     await expect.poll(async () => (await (await page.request.get(server.origin + "/api/rivergum/counts")).json()).jobs).toBe(2);
     await button("Advance 299s").click();
     await expect(page.getByText(/299s elapsed/)).toBeVisible();
@@ -67,7 +72,7 @@ test("Rivergum customer walkthrough from broken CSV to two exported North report
     await page.goto(server.origin + "/#dispatch");
     await button("Look up job").click();
     await expect(visit("RG-N-102")).toContainText("Job 2");
-    await book("RG-N-103", "Conflict");
+    await book("RG-N-103", "Conflict", "Contact support");
     await exportReport("before", 2);
     await button("Refresh evidence").click();
     await button("Partner corrects route").click();

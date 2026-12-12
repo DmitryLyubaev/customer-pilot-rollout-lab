@@ -127,6 +127,29 @@ async function dispatch(call: Call, ref: string, state: string) {
   return item!;
 }
 
+test("one manual refresh reads bookings once and displays the completed visit", async ({ server, request, page }) => {
+  const reference = "RG-S-201";
+  const refresh = page.getByRole("button", { name: "Refresh bookings" });
+  const row = page.getByRole("row", { name: reference });
+  await page.goto(server.origin + "/#dispatch");
+  // Finish the initial load before measuring requests from the manual refresh.
+  await expect(refresh).toBeEnabled({ timeout: 30_000 });
+  await expect(row).toContainText("Pending");
+  await confirm(server, request, reference);
+  await dispatch(api(server, request), reference, "Manual");
+
+  let reads = 0;
+  page.on("request", req => {
+    if (req.url() === server.origin + "/api/rivergum/bookings" && req.method() === "GET") reads++;
+  });
+  const history = page.waitForResponse(server.origin + "/api/rivergum/history");
+  await refresh.click();
+  await history;
+  await expect(row).toContainText("Manual");
+  await expect(refresh).toBeEnabled();
+  expect(reads).toBe(1);
+});
+
 test("concurrent confirmations create one job and keep earlier and South bookings manual", async ({ server, request }) => {
   const call = api(server, request);
   await confirm(server, request, "RG-N-100");

@@ -7,10 +7,12 @@ Reviewed baseline `d2002fb` and product v1.0.0.16 on `feature/rivergum-dispatch-
 | Check | Baseline | Rivergum build |
 | --- | --- | --- |
 | PostgreSQL xUnit | 12 passed | 21 passed |
-| Playwright Chromium | 8 passed | 21 passed |
+| Playwright Chromium | 8 passed | 22 passed |
 | .NET Release build | Passed | Passed with zero warnings and errors |
 
-The original suite ran before implementation. The final suite retains the baseline tests. Locked restore and TypeScript checks passed. The [README](../README.md#automated-checks) lists the local regression commands. Hosted CI awaits publication approval.
+The original suite ran before implementation. The final suite retains the baseline tests. Locked restore and TypeScript checks passed. The [README](../README.md#automated-checks) lists the local regression commands. The [CI workflow](../.github/workflows/ci.yml) runs both suites on pushes and pull requests.
+
+The original walkthrough sometimes read a queued response while the worker was still processing the visit. The updated test waits for that booking’s dispatch state, refreshes once and checks the visible row. A separate browser test detected two booking reads per click before the fix and one after it. Both tests passed five consecutive runs with retries disabled.
 
 | Area | Observed result |
 | --- | --- |
