@@ -3,6 +3,9 @@ import { request, errorMessage } from "./shared";
 
 type State = {
   ready: boolean;
+  candidate?: { id: string; name: string; passed: boolean; contract: string;
+    rows: { code: string; expected: string; proposed: string; impact: string }[] };
+  previews: { name: string; passed: boolean }[];
 };
 type Board = { enabled: boolean; state: State; north?: { matched: number; expected: number } };
 export type Run = (path?: string, input?: object, role?: string) => Promise<void>;
@@ -34,6 +37,22 @@ export function South() {
       {s?.ready && <section className="panel panel-heading">
         <strong>North {board?.north?.matched}/{board?.north?.expected} · RG-S-201 manual</strong>
         <button onClick={() => run()}>Refresh desk</button>
+      </section>}
+      {s?.ready && <section className="panel">
+        <h2>Shadow check | South</h2>
+        <p>Compare the dispatcher's codes with the supervisor's independent log.</p>
+        <div className="actions">
+          <button onClick={() => run("preview", { name: "Swapped" })}>Test swapped codes</button>
+          <button onClick={() => run("preview", { name: "Standard" })}>Test corrected codes</button>
+        </div>
+        {s.candidate && <>
+          <h3>{s.candidate.contract} · {s.candidate.passed ? "Examples passed" : "Mapping blocked"}</h3>
+          <table aria-label="Supervisor log"><thead><tr><th>Code</th><th>Expected</th><th>Proposed</th><th>Impact</th></tr></thead>
+            <tbody>{s.candidate.rows.map(r => <tr key={r.code} className={r.expected !== r.proposed ? "failed-row" : ""}>
+              <th>{r.code}</th><td>{r.expected}</td><td>{r.proposed}</td><td>{r.impact}</td>
+            </tr>)}</tbody>
+          </table>
+        </>}
       </section>}
     </fieldset>
     {busy && <p role="status">Checking the pilot…</p>}

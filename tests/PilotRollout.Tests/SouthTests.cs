@@ -39,6 +39,21 @@ public sealed partial class DispatchTests
         Assert.Equal(4, log.Select(e => e.Id).Distinct().Count());
     }
 
+    [Fact]
+    public async Task South19SwappedStatusFailsWithoutAFieldAction()
+    {
+        await using var host = await SouthHost();
+        var desk = host.Services.GetRequiredService<SouthService>();
+        await desk.Prepare();
+        var wrong = await desk.PreviewMap("Swapped");
+        Assert.False(wrong.Passed);
+        Assert.Contains(wrong.Rows, r => r.Code=="GO" && r.Proposed=="Assigned" && r.Impact.Contains("second"));
+        var fixedMap = await desk.PreviewMap("Standard");
+        Assert.True(fixedMap.Passed);
+        Assert.NotEqual(wrong.Id, fixedMap.Id);
+        Assert.Equal(0L,await Sql("SELECT count(*) FROM technician_history"));
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

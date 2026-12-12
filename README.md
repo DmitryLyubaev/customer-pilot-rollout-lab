@@ -14,6 +14,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.19 | Compare partner codes with the supervisor log |
 | v1.0.0.18 | Record ordered technician progress on the original dispatch job |
 | v1.0.0.17 | Prepare an isolated South rehearsal through the North pilot |
 | v1.0.0.16 | Export North reconciliation and hand the pilot back to the supervisor |
