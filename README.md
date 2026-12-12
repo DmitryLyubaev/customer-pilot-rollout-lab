@@ -1,5 +1,15 @@
 # Customer Pilot Rollout Lab
 
+## Release index
+
+The root `VERSION` tracks the product. npm package metadata, business revisions and UAT identifiers have separate lifecycles. [Rivergum brief and acceptance sequence](docs/rivergum-brief.md)
+
+| Product | Delivered |
+| --- | --- |
+| v1.0.0.6 | V6 compatibility at `d2002fb79bb459c26d2095d3f22ce04fbc6d352b` with an embedded release number |
+
+## Original pilot
+
 A fictional field-service team pilots a 2:00 pm local cutoff for same-day bookings. The lab shows how a failed acceptance case blocks rollout, how a passing revision is enabled for one account, and how the team verifies and rolls it back.
 
 V2 follows Juniper after go-live. A simulated partner callback is accepted, but the booking stays Pending because the adapter has no mapping for `BOOKED`. The support engineer traces the failure, corrects the mapping, replays the stored event and verifies the recovery with the customer.

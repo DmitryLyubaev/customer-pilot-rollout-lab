@@ -1,0 +1,20 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { LabServer } from "./backend.js";
+
+test("the embedded product release agrees with the root file and browser outside the checkout", async ({ page }) => {
+  const server = new LabServer();
+  await server.start(tmpdir());
+  try {
+    const response = await page.request.get(server.origin + "/api/version");
+    expect(response.status()).toBe(200);
+    const version = (await readFile("VERSION", "utf8")).trim();
+    expect(version).toMatch(/^1\.0\.0\.[1-9]\d*$/);
+    expect(await response.json()).toEqual({ version });
+    await page.goto(server.origin);
+    await expect(page.getByLabel("Product version")).toHaveText("v" + version);
+  } finally {
+    await server.stop();
+  }
+});

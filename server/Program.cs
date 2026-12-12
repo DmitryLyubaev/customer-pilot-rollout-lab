@@ -8,7 +8,7 @@ using OpenTelemetry.Trace;
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
-    WebRootPath = Path.Combine(Directory.GetCurrentDirectory(), "web", "dist")
+    WebRootPath = Path.GetFullPath("../../../../web/dist", AppContext.BaseDirectory)
 });
 var schema = Environment.GetEnvironmentVariable("PILOT_DB_SCHEMA") ?? "pilot";
 var connectionString = PilotDatabase.ConnectionString(schema, Environment.GetEnvironmentVariable("PILOT_DB_CONNECTION"));
@@ -80,6 +80,12 @@ rollout.MapPost("/activate", async (ActivateRequest request, RolloutStore store)
     Results.Ok(new { eventId = await store.ActivateAsync(request) }));
 rollout.MapPost("/rollback", async (RollbackRequest request, RolloutStore store) =>
     Results.Ok(new { eventId = await store.RollbackAsync(request) }));
+
+using (var file = new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("PilotRollout.Version")!))
+{
+    var version = file.ReadToEnd().Trim();
+    app.MapGet("/api/version", () => new { version });
+}
 
 app.MapBookingIncident();
 app.MapRecovery();

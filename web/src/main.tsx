@@ -53,6 +53,10 @@ function currentView() {
 function App() {
   const [view, setView] = useState(currentView);
   const { View } = view;
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    void request<{ version: string }>("/api/version").then(result => setVersion(result.version)).catch(() => setVersion(""));
+  }, []);
 
   useEffect(() => {
     function onHashChange() {
@@ -67,6 +71,7 @@ function App() {
     <header className="masthead">
       <div className="workspace header-content">
         <span className="brand">Fieldwork</span>
+        {version && <span aria-label="Product version"> v{version}</span>}
         <div className="title">
           <h1>{view.title}</h1>
           <p>{view.subtitle}</p>
