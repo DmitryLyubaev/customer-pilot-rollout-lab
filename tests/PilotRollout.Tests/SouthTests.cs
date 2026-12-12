@@ -161,6 +161,25 @@ public sealed partial class DispatchTests
         Assert.Single(stored.Conflicts);
     }
 
+    [Fact]
+    public async Task South23LaterRevisionWaitsForEarlierEvidence()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var first = await desk.Move(new("RG-S-202","GO",false));
+        var next = await desk.Move(new("RG-S-202","SITE",true));
+        var job = (await desk.Read()).Visit(first.Reference);
+        Assert.Equal("Assigned", job.Status);
+        Assert.False(job.CanReview);
+        Assert.Contains("Gap",job.Issue);
+        await desk.Notify(first);
+        await desk.Notify(first);
+        job = (await desk.Read()).Visit(first.Reference);
+        Assert.Equal("On site",job.Status);
+        Assert.Equal([first.Id,next.Id],job.Applied);
+        Assert.Null(job.Issue);
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

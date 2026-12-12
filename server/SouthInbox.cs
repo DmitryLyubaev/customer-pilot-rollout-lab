@@ -5,6 +5,7 @@ internal sealed partial class FieldVisit
     public List<FieldEvent> Inbox { get; set; } = [];
     public List<FieldEvent> Conflicts { get; set; } = [];
     public List<Guid> Applied { get; set; } = [];
+    public bool CanReview => Issue == null && Status == "Assigned" && Conflicts.Count == 0;
 
     internal string Receive(FieldEvent e, SouthState state, string source)
     {
@@ -22,18 +23,30 @@ internal sealed partial class FieldVisit
         }
         Inbox.Add(e);
         if (Conflicts.Count > 0) return "Conflict";
-        return ApplyNext(state, source);
+        return Drain(state, source) > 0 ? "Applied" : "Buffered";
     }
 
-    internal string ApplyNext(SouthState state, string source)
+    internal int Drain(SouthState state, string source)
     {
-        var next = Inbox.SingleOrDefault(e => e.Revision == Current.Revision + 1);
-        if (next == null) return "Buffered";
-        Status = state.Active!.Translate(next.Code) ?? throw new RolloutConflict("Review the notification code.");
-        Current = next;
-        Source = source;
-        Applied.Add(next.Id);
-        return "Applied";
+        if (Conflicts.Count != 0) return 0;
+        var initial = Current.Revision;
+        while (Inbox.SingleOrDefault(e => e.Revision == Current.Revision + 1) is { } next)
+        {
+            var status = state.Active!.Translate(next.Code);
+            if (next.Technician != Current.Technician ||
+                (Status,status) is not (("Assigned","En route") or ("En route","On site") or ("On site","Completed")))
+            {
+                Issue = "Contradictory field transition. Check partner history.";
+                return Current.Revision - initial;
+            }
+            Status = status;
+            Current = next;
+            Source = source;
+            Applied.Add(next.Id);
+        }
+        Issue = Inbox.Any(e => e.Revision > Current.Revision)
+            ? $"Gap at revision {Current.Revision + 1}. Do not reassign." : null;
+        return Current.Revision - initial;
     }
 }
 
