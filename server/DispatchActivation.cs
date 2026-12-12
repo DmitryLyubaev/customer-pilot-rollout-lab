@@ -6,11 +6,13 @@ internal sealed record DecisionRequest(string Depot, string Evidence, bool Appro
 internal sealed record ActivationRequest(string Depot, long DecisionId);
 internal sealed record Decision(long Id, string Depot, long DraftId, string Evidence, bool Approved, string Reason,
     string Supervisor, DateTime DecidedAt, string Contract);
-internal sealed record DispatchPilot(List<string> Active, List<Decision> Decisions, bool DeliveryEnabled);
+internal sealed record DispatchPilot(List<string> Active, List<Decision> Decisions, bool DeliveryEnabled,
+    Dictionary<string, long> ActiveDrafts);
 
 internal sealed partial class DispatchStore
 {
-    private static bool DeliveryEnabled => true;
+    private bool DeliveryEnabled => lifetime == null ||
+        (lifetime.ApplicationStarted.IsCancellationRequested && !lifetime.ApplicationStopping.IsCancellationRequested);
 
     private static async Task RequireDepot(NpgsqlConnection db, NpgsqlTransaction tx, string depot, DispatcherClient? client)
     {
@@ -33,9 +35,12 @@ internal sealed partial class DispatchStore
     public async Task<DispatchPilot> Pilot()
     {
         await using var db = await source.OpenConnectionAsync();
-        var active = await ReadAsync(db, null, default,
-            "SELECT depot FROM dispatch_activation WHERE ended_at IS NULL ORDER BY depot", r => r.GetString(0));
-        return new(active, await Decisions(db, null), DeliveryEnabled);
+        var active = await ReadAsync(db, null, default, """
+            SELECT a.depot,d.draft_id FROM dispatch_activation a JOIN dispatch_decision d ON d.id=a.decision_id
+            WHERE ended_at IS NULL ORDER BY a.depot
+            """, r => (Depot: r.GetString(0), Draft: r.GetInt64(1)));
+        return new(active.Select(a => a.Depot).ToList(), await Decisions(db, null), DeliveryEnabled,
+            active.ToDictionary(a => a.Depot, a => a.Draft));
     }
 
     public async Task<Decision> Decide(DecisionRequest input, DispatcherClient? client = null)
@@ -64,6 +69,9 @@ internal sealed partial class DispatchStore
         await RequireDepot(db, tx, input.Depot, client);
         var latest = (await Decisions(db, tx)).FirstOrDefault(d => d.Depot == input.Depot);
         var current = await Preview(db, tx);
+        if (client != null && (await client.Capabilities() is not { Lookup: true, CanDeliver: true, Contract: "dispatch-1" } ||
+            await client.Book() == null))
+            throw new RolloutConflict("Restore partner lookup and rerun preflight before activation.");
         if (latest is not { Approved: true } || latest.Id != input.DecisionId || latest.Evidence != current.Evidence ||
             await ScalarAsync(db, tx, default, "SELECT 1 FROM dispatch_activation WHERE decision_id=$1", input.DecisionId) != null)
             throw new RolloutConflict("Obtain fresh approval for this depot and configuration.");

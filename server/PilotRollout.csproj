@@ -22,6 +22,7 @@
     <EmbeddedResource Include="migrations/011-dispatch-outbox.sql" LogicalName="PilotRollout.Dispatch11" />
     <EmbeddedResource Include="migrations/013-dispatch-alerts.sql" LogicalName="PilotRollout.Dispatch13" />
     <EmbeddedResource Include="migrations/014-dispatch-conflict.sql" LogicalName="PilotRollout.Dispatch14" />
+    <EmbeddedResource Include="migrations/016-partner-original.sql" LogicalName="PilotRollout.Dispatch16" />
     <EmbeddedResource Include="../VERSION" LogicalName="PilotRollout.Version" />
     <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>

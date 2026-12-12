@@ -5,7 +5,7 @@ using static BookingStore;
 
 internal sealed record JobFields(string Booking, string Depot, string Route, string Visit);
 internal sealed record PartnerJob(long Id, string Key, JobFields Fields, int Version);
-internal sealed record Capability(string Contract, bool Lookup, int Generation);
+internal sealed record Capability(string Contract, bool Lookup, int Generation, bool CanDeliver);
 internal sealed record FixtureRequest(string Fault);
 internal sealed record DraftRequest(long DraftId);
 internal sealed record Preflight(long Id, long DraftId, string Contract, bool Passed, string Action);
@@ -77,7 +77,8 @@ internal static partial class DispatchEndpoints
             await using var db = await source.OpenConnectionAsync();
             return (await ReadAsync(db, null, default, "SELECT fault, generation FROM partner_fixture",
                 r => new Capability(r.GetString(0) == "Incompatible" ? "dispatch-2" : "dispatch-1",
-                    r.GetString(0) != "NoLookup", r.GetInt32(1)))).Single();
+                    r.GetString(0) is not ("NoLookup" or "Offline"), r.GetInt32(1),
+                    r.GetString(0) is not ("Absent" or "StopBeforeSave" or "DelaySouth" or "Offline")))).Single();
         });
         partner.MapGet("/routes/{route}", async (string route, NpgsqlDataSource source) =>
         {
@@ -96,7 +97,7 @@ internal static partial class DispatchEndpoints
                 return Results.BadRequest();
             await using var db = await source.OpenConnectionAsync();
             await using var tx = await db.BeginTransactionAsync();
-            await LockRivergum(db, tx);
+            await DispatchStore.LockPilot(db, tx);
             await ExecuteAsync(db, tx, default, """
                 UPDATE partner_fixture SET fault = $1, generation = generation + 1 WHERE fault <> $1
                 """, input.Fault);
@@ -112,8 +113,6 @@ internal static partial class DispatchEndpoints
                 """, r => new { creates = r.GetInt64(0), lookups = r.GetInt64(1), jobs = r.GetInt64(2) })).Single();
         });
     }
-    private static Task<object?> LockRivergum(NpgsqlConnection db, NpgsqlTransaction tx) =>
-        ScalarAsync(db, tx, default, "SELECT id FROM customer_account WHERE id='rivergum' FOR UPDATE");
 }
 
 internal static class PartnerBook
@@ -134,19 +133,23 @@ internal static class PartnerBook
         }
         var recorded = fields.Booking == "RG-N-103" ? fields with { Route = "BNE-S" } : fields;
         var json = System.Text.Json.JsonSerializer.Serialize(recorded, DispatchStore.Json);
-        await ExecuteAsync(db, tx, default, """
-            INSERT INTO partner_job(external_key,payload) VALUES ($1,$2::jsonb) ON CONFLICT DO NOTHING
-            """, key, json);
+        var inserted = await ScalarAsync(db, tx, default, """
+            INSERT INTO partner_job(external_key,payload,original_request)
+            VALUES ($1,$2::jsonb,$3::jsonb) ON CONFLICT DO NOTHING RETURNING id
+            """, key, json, System.Text.Json.JsonSerializer.Serialize(fields, DispatchStore.Json));
+        var identical = await ScalarAsync(db, tx, default,
+            "SELECT original_request=$2::jsonb FROM partner_job WHERE external_key=$1", key,
+            System.Text.Json.JsonSerializer.Serialize(fields, DispatchStore.Json));
         var job = (await ReadAsync(db, tx, default,
             "SELECT id,external_key,payload,version FROM partner_job WHERE external_key=$1", Read, key)).Single();
         await tx.CommitAsync();
-        if (fields.Booking == "RG-N-102" && job.Fields == fields)
+        if (inserted != null && fields.Booking == "RG-N-102" && job.Fields == fields)
         {
             context.Abort();
             return Results.Empty;
         }
         if (fault is "StopBeforeSave") context.Response.Headers["X-Pause-Before-Save"] = "1";
-        return job.Fields == fields ? Results.Ok(job) : Results.Conflict(job);
+        return identical is true ? Results.Ok(job) : Results.Conflict(job);
     }
 
     internal static async Task<IResult> Lookup(string key, NpgsqlDataSource source)

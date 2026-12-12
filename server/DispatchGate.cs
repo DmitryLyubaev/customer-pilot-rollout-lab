@@ -49,7 +49,8 @@ internal sealed partial class DispatchStore
     internal static Gate CompareBook(List<ExpectedVisit> cohort, PartnerJob[]? book, bool south)
     {
         var rows = new List<ReportRow>();
-        var jobs = (book ?? []).Where(job => job.Fields.Depot == "North" ||
+        var references = cohort.Select(visit => visit.Reference).ToHashSet();
+        var jobs = (book ?? []).Where(job => job.Fields.Depot == "North" || references.Contains(job.Fields.Booking) ||
             job.Key.StartsWith("rivergum-RG-N-", StringComparison.Ordinal)).ToArray();
         var seen = new HashSet<long>();
         foreach (var expected in cohort)

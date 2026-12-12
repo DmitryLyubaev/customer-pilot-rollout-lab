@@ -23,7 +23,8 @@ internal sealed partial class DispatchStore
         if (draft == null || draft.Id != draftId) throw new RolloutConflict("Reload the current draft.");
         var capability = await partner.Capabilities();
         var action = capability.Contract != "dispatch-1" ? "Select dispatcher contract dispatch-1."
-            : !capability.Lookup ? "Enable job lookup by external reference." : "";
+            : !capability.Lookup ? "Enable job lookup by external reference."
+            : !capability.CanDeliver ? "Return the simulated dispatcher to Ready before launching." : "";
         foreach (var depot in draft.Rows)
         {
             if (action.Length != 0) break;

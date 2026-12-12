@@ -31,7 +31,8 @@ internal static class PilotDatabase
             "PilotRollout.Dispatch10",
             "PilotRollout.Dispatch11",
             "PilotRollout.Dispatch13",
-            "PilotRollout.Dispatch14"
+            "PilotRollout.Dispatch14",
+            "PilotRollout.Dispatch16"
         })
         {
             using var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)!);

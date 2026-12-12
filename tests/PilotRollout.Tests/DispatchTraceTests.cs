@@ -19,6 +19,50 @@ public sealed partial class DispatchTests
     }
 
     [Fact]
+    public async Task LookupCannotRequeueAnInFlightSendEvenWhenTheDepotPauses()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddSingleton(source);
+        builder.Services.AddSingleton<DispatchStore>();
+        builder.Services.AddSingleton<DispatcherClient>();
+        await using var host = builder.Build();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Use(async (context, next) =>
+        {
+            if (context.Request.Method == "POST")
+            {
+                started.SetResult();
+                await resume.Task;
+            }
+            await next();
+        });
+        host.MapDispatch();
+        await host.StartAsync();
+        var client = host.Services.GetRequiredService<DispatcherClient>();
+        await ActivateNorth();
+        var store = new DispatchStore(source);
+        await Bookings.ReceiveAsync(new("rivergum","RG-N-101","race","CONFIRMED"));
+        await Bookings.ProcessNextAsync();
+        var sending = store.Deliver(client);
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.Equal("Sending", (await store.Bookings()).Single(row => row.Reference == "RG-N-101").State);
+            await store.Pause(new("North"));
+            await Assert.ThrowsAsync<RolloutConflict>(() => store.Lookup("RG-N-101",client));
+        }
+        finally
+        {
+            resume.SetResult();
+            await sending;
+        }
+        Assert.Equal("Linked", await Sql("SELECT state FROM dispatch_intent"));
+        Assert.Equal(1L,await Sql("SELECT count(*) FROM partner_request"));
+    }
+
+    [Fact]
     public async Task ExportedDispatchSpansConnectReceiptToPartnerAndLookup()
     {
         var collector = new Collector();
@@ -40,6 +84,10 @@ public sealed partial class DispatchTests
         await booking.ProcessNextAsync();
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => dispatch.Deliver(client));
         await new DispatchStore(source).Lookup("RG-N-102", client);
+        using var retry = await client.SendAsync("jobs/" + DispatchStore.ExternalKey("RG-N-102"),
+            new("RG-N-102","North","BNE-N","2026-12-08 14:00"));
+        Assert.True(retry.IsSuccessStatusCode);
+        Assert.Equal(1L, await Sql("SELECT count(*) FROM partner_job"));
         var spans = collector.Spans.ToArray();
         Activity Span(string name) => Assert.Single(spans, a => a.OperationName == name);
         var receipt = Span("pilot.callback.receive");

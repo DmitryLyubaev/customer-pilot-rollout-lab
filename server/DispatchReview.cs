@@ -50,10 +50,11 @@ internal sealed partial class DispatchStore
         if (work == null) throw new RolloutConflict("This case is no longer awaiting a decision.");
         using var span = BookingTelemetry.StartLinked("pilot.dispatch.review", work.Traceparent);
         var book = await client.Book();
-        var jobs = book?.Where(job => job.Key == work.Key).ToArray();
+        span?.SetTag("pilot.booking_reference", reference);
+        var jobs = book?.Where(job => job.Key == work.Key || job.Fields.Booking == reference).ToArray();
         if (jobs is not { Length: 1 }) throw new RolloutConflict("Support needs exactly one verifiable job.");
         var job = jobs.Single();
-        var matches = job.Fields == work.Fields;
+        var matches = job.Key == work.Key && job.Fields == work.Fields;
         var evidence = resolution?.Evidence ?? Guid.NewGuid();
         var json = JsonSerializer.Serialize(job, Json);
         if (resolution == null)

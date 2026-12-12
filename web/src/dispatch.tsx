@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorMessage, request } from "./shared";
 import "./dispatch.css";
 import { Visits } from "./visits";
+import { NorthReport, type Report } from "./report";
 
 export type Depot = { depot: string; route: string; zone: string };
 export type Draft = { id: number; rows: Depot[] };
@@ -15,11 +16,11 @@ type Examples = { passed: boolean; evidence: string; rows: { expected: Visit; ac
 
 type Decision = { id: number; depot: string; approved: boolean; supervisor: string; reason: string; decidedAt: string;
   draftId: number; evidence: string; contract: string };
-type Pilot = { active: string[]; decisions: Decision[]; deliveryEnabled: boolean };
+type Pilot = { active: string[]; activeDrafts: Record<string, number>; decisions: Decision[]; deliveryEnabled: boolean };
 
 export function DispatchView() {
   const [pilot, setPilot] = useState<Pilot>();
-  const [gate, setGate] = useState<{ matched: number; expected: number; eligible: boolean; complete: boolean; conflicts: number }>();
+  const [gate, setGate] = useState<Report>();
   const [reason, setReason] = useState("");
   const [depot, setDepot] = useState("North");
   const last = pilot?.decisions.find(item => item.depot === depot);
@@ -80,7 +81,7 @@ export function DispatchView() {
         <table><thead><tr><th>Depot</th><th>Route</th><th>Zone</th><th>Dispatch</th></tr></thead>
           <tbody>{draft.rows.map(row => <tr key={row.depot}>
             <th>{row.depot}</th><td>{row.route}</td><td>{row.zone}</td>
-            <td>{pilot?.active.includes(row.depot) ? "Active" : "Manual"}</td>
+            <td>{pilot?.active.includes(row.depot) ? "Active draft " + pilot.activeDrafts[row.depot] : "Manual"}</td>
           </tr>)}</tbody>
         </table>
       </>}
@@ -99,7 +100,7 @@ export function DispatchView() {
             await load();
           });
         }}><option value="" disabled>Choose fixture</option>
-          {["Ready", "MissingRoute", "NoLookup", "Incompatible"].map(name => <option key={name}>{name}</option>)}
+          {["Ready", "MissingRoute", "NoLookup", "Incompatible", "Offline", "DelaySouth"].map(name => <option key={name}>{name}</option>)}
         </select></label>
       </div>
       <p>{check?.passed ? "Preflight passed · " + check.contract : check?.action}</p>
@@ -142,7 +143,7 @@ export function DispatchView() {
         {decision.supervisor} {decision.approved ? "approved" : "declined"} {decision.depot} · draft {decision.draftId} · {decision.contract} · {new Date(decision.decidedAt).toLocaleString()} · {decision.reason}
       </p>)}
     </section>}
-    <Visits/>
+    <Visits key={pilot?.active.join("-")}/>
     <section className="panel">
       <h2>Depot controls</h2>
       <p>Pause holds unsent visits for manual review. Accepted sends can finish. Reactivation covers new confirmations only.</p>
@@ -151,10 +152,12 @@ export function DispatchView() {
           await request(path + "pause", { depot: name }, operator);
           await load();
         })}>Pause {name}</button>)}
-        <button onClick={() => run(async () => setGate(await request(path + "gate")))}>Reconcile North</button>
+        <button className="primary" disabled={busy} onClick={() => run(async () => {
+          setGate(undefined);
+          setGate(await request<Report>(path + "report"));
+        })}>Reconcile North</button>
       </div>
-      {gate && <p role="status">{gate.complete ? gate.matched + " of " + gate.expected + " North bookings matched · " +
-        gate.conflicts + " conflicts" : "Incomplete partner read"} · {gate.eligible ? "South eligible for its own UAT" : "South blocked"}</p>}
+      {gate && <NorthReport report={gate}/>}
     </section>
   </main>;
 }

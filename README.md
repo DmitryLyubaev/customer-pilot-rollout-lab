@@ -1,11 +1,18 @@
 # Customer Pilot Rollout Lab
 
+Rivergum Mobile Repairs needs to know whether a dispatcher already created a job before staff send another technician. This local simulation follows a depot file through supervisor approval, a lost HTTP response, conflict review and a decision about expanding to South.
+
+Run `npm run demo` from this checkout with Node.js 24, .NET 10 and Docker Compose v2. It starts PostgreSQL and Aspire, installs the locked npm dependencies, builds the app and starts a fresh synthetic pilot. Open [Dispatch pilot](http://127.0.0.1:5080/#dispatch). Type `restart` in the running terminal to keep the same pilot or `quit` to stop the app. Starting the command again creates a new schema.
+
+[Five-minute walkthrough](docs/rivergum-walkthrough.md) · [Support and retest guide](docs/rivergum-support.md) · [Verification report](docs/rivergum-verification.md) · [Before CSV](docs/evidence/before.csv) · [After CSV](docs/evidence/after.csv)
+
 ## Release index
 
 The root `VERSION` tracks the product. npm package metadata, business revisions and UAT identifiers have separate lifecycles. [Rivergum brief and acceptance sequence](docs/rivergum-brief.md)
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.16 | Export North reconciliation and hand the pilot back to the supervisor |
 | v1.0.0.15 | Gate South on fresh North reconciliation and hold paused dispatches |
 | v1.0.0.14 | Require fresh field evidence before resolving a conflicting job |
 | v1.0.0.13 | Group dispatch alerts and correlate delivery and recovery traces |

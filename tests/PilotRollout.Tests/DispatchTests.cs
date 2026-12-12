@@ -62,6 +62,34 @@ public sealed partial class DispatchTests : IAsyncLifetime
         Assert.Equal(3L, await Sql("SELECT count(*) FROM partner_request"));
     }
 
+    [Fact]
+    public async Task PartnerDeduplicationUsesTheOriginalRequestEvenWhenTheRecordedRouteDiffers()
+    {
+        var fields = new JobFields("RG-N-103","North","BNE-N","2026-12-08 15:00");
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        var key = DispatchStore.ExternalKey(fields.Booking);
+        await PartnerBook.Create(key, fields, source, context);
+        var retry = await PartnerBook.Create(key, fields, source, context);
+        var job = Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.Ok<PartnerJob>>(retry).Value!;
+        Assert.Equal("BNE-S", job.Fields.Route);
+        var changed = await PartnerBook.Create(key, job.Fields, source, context);
+        Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.Conflict<PartnerJob>>(changed);
+        Assert.Equal(1L, await Sql("SELECT count(*) FROM partner_job"));
+    }
+
+    [Fact]
+    public async Task EarlierAccountsNeverGenerateRivergumIntents()
+    {
+        await ActivateNorth();
+        var bookings = Bookings;
+        await bookings.ReceiveAsync(new("juniper","JUN-104","control","CONFIRMED"));
+        await bookings.ReceiveAsync(new("cedar","CED-204","control","CONFIRMED"));
+        Assert.True(await bookings.ProcessNextAsync());
+        Assert.True(await bookings.ProcessNextAsync());
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM dispatch_intent"));
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM partner_request"));
+    }
+
     public async Task DisposeAsync()
     {
         await Sql($"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE");

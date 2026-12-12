@@ -45,7 +45,7 @@ test("depot CSV rejects all bad rows and keeps both depots manual across restart
 test("preflight verifies capabilities and routes over HTTP with zero job requests", async ({ server, request }) => {
   const call = api(server, request);
   const draft = await call("draft", { csv: mapping });
-  for (const fault of ["MissingRoute", "Incompatible", "NoLookup"]) {
+  for (const fault of ["MissingRoute", "Incompatible", "NoLookup", "Offline", "Absent", "DelaySouth", "StopBeforeSave"]) {
     await call("fixture", { fault }, partner);
     const check = await call("preflight", { draftId: draft.id });
     expect(check.passed).toBe(false);
@@ -98,10 +98,15 @@ test("supervisor sign-off binds exact evidence and depot to operator activation"
   const activate = { decisionId: original.id, depot: "North" };
   await call("activate", activate, supervisor, 403);
   await call("activate", { ...activate, depot: "South" }, operator, 409);
+  await call("fixture", { fault: "Offline" }, partner);
+  await call("activate", activate, operator, 409);
+  await call("fixture", { fault: "Ready" }, partner);
   await prepare(call);
   await call("activate", activate, operator, 409);
   await launch(call);
   expect((await call("pilot")).active).toEqual(["North"]);
+  const next = await call("draft", { csv: mapping.replace("Brisbane", "Sydney") });
+  expect((await call("pilot")).activeDrafts.North).toBeLessThan(next.id);
   expect((await call("counts")).creates).toBe(0);
 });
 
@@ -145,6 +150,7 @@ test("lost reply survives restart and unavailable lookup without another send", 
   const reference = "RG-N-102";
   await confirm(server, request, reference);
   await dispatch(call, reference, "Checking");
+  await expect.poll(async () => (await call("counts")).jobs).toBe(1);
   const original = (await call("book")).jobs[0];
   await server.stop();
   await server.start();
@@ -183,6 +189,7 @@ test("warning opens once at five minutes and closes on recovery", async ({ serve
   const reference = "RG-N-102";
   await confirm(server, request, reference);
   await dispatch(call, reference, "Checking");
+  await expect.poll(async () => (await call("counts")).jobs).toBe(1);
   const before = await call("observe", { seconds: 299 });
   expect(before).toMatchObject({ oldest: { reference, depot: "North", seconds: 299 }, open: 0 });
   await server.stop();
@@ -266,4 +273,19 @@ test("South needs a fresh North gate and separate approval, pause holds unsent w
   await server.start();
   await dispatch(call, "RG-S-201", "Held");
   expect((await call("counts")).jobs).toBe(4);
+});
+
+test("report is read only and an incomplete partner read blocks expansion", async ({ server, request }) => {
+  const call = api(server, request);
+  await northIncident(server, request, call);
+  await resolveNorth(call);
+  const before = await call("counts");
+  const snapshot = await call("report");
+  expect(snapshot).toMatchObject({ matched: 3, expected: 3, distinctJobs: 3, duplicates: 0,
+    complete: true, exceptions: 0, southActive: false });
+  expect(await call("report")).toEqual(snapshot);
+  expect((await call("counts"))).toEqual(before);
+  await call("fixture", { fault: "Offline" }, partner);
+  expect(await call("report")).toMatchObject({ complete: false, eligible: false });
+  expect((await call("gate")).eligible).toBe(false);
 });

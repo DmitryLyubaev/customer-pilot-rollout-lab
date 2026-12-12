@@ -6,7 +6,7 @@ internal sealed record DepotMapping(string Depot, string Route, string Zone);
 internal sealed record Draft(long Id, DepotMapping[] Rows);
 internal sealed record DepotFile(string Csv);
 
-internal sealed partial class DispatchStore(NpgsqlDataSource source)
+internal sealed partial class DispatchStore(NpgsqlDataSource source, IHostApplicationLifetime? lifetime = null)
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

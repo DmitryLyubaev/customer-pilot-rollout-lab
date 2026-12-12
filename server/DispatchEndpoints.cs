@@ -5,6 +5,7 @@ internal static partial class DispatchEndpoints
         var lab = app.MapGroup("/api/rivergum");
         var operations = lab.MapGroup("");
         operations.AddEndpointFilter(BookingEndpoints.OperatorOnly);
+        lab.MapGet("/report", (DispatchStore store, DispatcherClient client) => store.GateAsync(client));
         lab.MapGet("/history", (DispatchStore store) => store.History());
         operations.MapPost("/inspect", (LookupRequest input, DispatchStore store, DispatcherClient client) =>
             store.Review(input.Reference, client));

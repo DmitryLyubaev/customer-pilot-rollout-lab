@@ -9,12 +9,16 @@ type Alerts = { oldest: { reference: string; depot: string; seconds: number; act
   open: number; total: number };
 
 export function Visits() {
+  const [history, setHistory] = useState<{ actor: string; action: string; reference: string; reason: string; recordedAt: string }[]>([]);
+  const [counts, setCounts] = useState<{ creates: number; lookups: number; jobs: number }>();
   const [alerts, setAlerts] = useState<Alerts>();
   const [visits, setVisits] = useState<Visit[]>([]);
   const [error, setError] = useState("");
   async function refresh() {
     setVisits(await request<Visit[]>(root + "bookings"));
     setAlerts(await request<Alerts>(root + "alerts"));
+    setCounts(await request(root + "counts"));
+    setHistory(await request(root + "history"));
   }
   async function action(send: () => Promise<unknown>) {
     setError("");
@@ -47,6 +51,10 @@ export function Visits() {
     </table>
     {visits.map(visit => visit.state === "Conflict" && <ConflictReview key={visit.reference}
       reference={visit.reference} refresh={refresh}/>)}
+    {counts && <p className="small">Partner requests · {counts.creates} create · {counts.lookups} lookup · {counts.jobs} resulting jobs</p>}
+    {history.length > 0 && <details><summary>Review history</summary>
+      {history.map(item => <p key={item.recordedAt}>{item.reference} · {item.action} · {item.actor} · {item.reason} · {new Date(item.recordedAt).toLocaleString()}</p>)}
+    </details>}
     <h3>Support watch · five-minute warning</h3>
     {alerts && <p>{alerts.open} open · {alerts.total - alerts.open} resolved</p>}
     {alerts?.oldest && <p>{alerts.oldest.depot} · {alerts.oldest.reference} · {alerts.oldest.seconds}s elapsed.

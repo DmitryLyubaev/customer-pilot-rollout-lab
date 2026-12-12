@@ -34,7 +34,10 @@ internal sealed partial class DispatchStore
     {
         await using var db = await source.OpenConnectionAsync();
         return await ReadAsync(db, null, default, """
-            SELECT v.reference,v.depot,b.status,COALESCE(i.state,CASE WHEN b.status='Pending' THEN 'Pending' ELSE 'Manual' END),
+            SELECT v.reference,v.depot,b.status,
+                CASE WHEN i.state='Checking' AND NOT pg_try_advisory_xact_lock_shared(
+                    hashtextextended(current_schema() || ':' || i.external_key,0)) THEN 'Sending'
+                ELSE COALESCE(i.state,CASE WHEN b.status='Pending' THEN 'Pending' ELSE 'Manual' END) END,
                 i.job_id,COALESCE(i.attempts,0)
             FROM dispatch_visit v JOIN booking b ON b.account_id='rivergum' AND b.reference=v.reference
             LEFT JOIN dispatch_intent i ON i.reference=v.reference ORDER BY v.reference
@@ -45,9 +48,8 @@ internal sealed partial class DispatchStore
     private static Intent ReadIntent(NpgsqlDataReader row) => new(row.GetString(0),row.GetString(1),
         JsonSerializer.Deserialize<JobFields>(row.GetString(2), Json)!, row.IsDBNull(3) ? null : row.GetString(3));
 
-    private async Task<Intent?> Claim()
+    private static async Task<Intent?> Claim(NpgsqlConnection db)
     {
-        await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
         // Once claimed, a crash must be treated like a lost acknowledgement.
         var work = (await ReadAsync(db, tx, default, """
@@ -59,14 +61,35 @@ internal sealed partial class DispatchStore
                 LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING reference,external_key,payload,traceparent
             """, ReadIntent)).SingleOrDefault();
+        // Keep the session lock across the commit and HTTP request. PostgreSQL releases it on process loss.
+        if (work != null)
+            await ExecuteAsync(db, tx, default,
+                "SELECT pg_advisory_lock(hashtextextended(current_schema() || ':' || $1,0))", work.Key);
         await tx.CommitAsync();
         return work;
     }
 
     public async Task<bool> Deliver(DispatcherClient partner)
     {
-        var work = await Claim();
+        await using var session = await source.OpenConnectionAsync();
+        var work = await Claim(session);
         if (work == null) return false;
+        try
+        {
+            await Send(work, partner);
+            return true;
+        }
+        finally
+        {
+            await using var release = new NpgsqlCommand(
+                "SELECT pg_advisory_unlock(hashtextextended(current_schema() || ':' || $1,0))", session);
+            release.Parameters.AddWithValue(work.Key);
+            await release.ExecuteNonQueryAsync();
+        }
+    }
+
+    private async Task Send(Intent work, DispatcherClient partner)
+    {
         using var send = BookingTelemetry.Source.StartActivity("pilot.dispatch.send", ActivityKind.Producer, work.Traceparent);
         send?.SetTag("pilot.booking_reference", work.Reference);
         if (send != null)
@@ -77,7 +100,7 @@ internal sealed partial class DispatchStore
             await save.ExecuteNonQueryAsync();
         }
         using var response = await partner.SendAsync("jobs/" + work.Key, work.Fields);
-        if (response.Headers.Contains("X-Pause-Before-Save")) return true;
+        if (response.Headers.Contains("X-Pause-Before-Save")) return;
         if (response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.Conflict)
         {
             var job = (await response.Content.ReadFromJsonAsync<PartnerJob>())!;
@@ -86,7 +109,6 @@ internal sealed partial class DispatchStore
             await Match(db, tx, work, job);
             await tx.CommitAsync();
         }
-        return true;
     }
 
     private static async Task Match(NpgsqlConnection db, NpgsqlTransaction tx, Intent work, PartnerJob job)

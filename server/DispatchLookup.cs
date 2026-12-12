@@ -16,6 +16,9 @@ internal sealed partial class DispatchStore
             WHERE reference=$1 AND state='Checking' FOR UPDATE
             """, ReadIntent, reference)).SingleOrDefault();
         if (work == null) throw new RolloutConflict("Only a dispatch awaiting acknowledgement can be checked.");
+        if (await ScalarAsync(db, tx, default,
+            "SELECT pg_try_advisory_xact_lock_shared(hashtextextended(current_schema() || ':' || $1,0))", work.Key) is not true)
+            throw new RolloutConflict("The dispatcher is still receiving this visit. Refresh the booking before lookup.");
         using var lookup = BookingTelemetry.StartLinked("pilot.dispatch.lookup", work.Traceparent);
         lookup?.SetTag("pilot.booking_reference", reference);
         try
@@ -38,6 +41,7 @@ internal sealed partial class DispatchStore
                 await Match(db, tx, work, job);
                 if (job.Key == work.Key && job.Fields == work.Fields)
                 {
+                    await Record(db, tx, reference, "Linked", "Operator", "Recovered by lookup");
                     using var linked = BookingTelemetry.Source.StartActivity("pilot.dispatch.recovered");
                     linked?.SetTag("pilot.booking_reference", reference);
                     linked?.SetTag("pilot.job_id", job.Id);
