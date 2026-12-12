@@ -21,10 +21,12 @@ internal sealed partial class DispatchStore
             reference)).SingleOrDefault();
         if (scope == null) return;
         var mapping = JsonSerializer.Deserialize<DepotMapping[]>(scope.Rows, Json)!.Single(d => d.Depot == scope.Depot);
+        using var confirmation = BookingTelemetry.Source.StartActivity("pilot.dispatch.confirm");
+        confirmation?.SetTag("pilot.booking_reference", reference);
         var fields = Transform(mapping, reference, scope.Time);
         await ExecuteAsync(db, tx, cancellation, """
-            INSERT INTO dispatch_intent(reference,external_key,decision_id,payload,traceparent)
-            VALUES ($1,$2,$3,$4::jsonb,$5)
+            INSERT INTO dispatch_intent(reference,external_key,decision_id,payload,traceparent,opened_at)
+            SELECT $1,$2,$3,$4::jsonb,$5,seconds FROM dispatch_clock
             """, reference, ExternalKey(reference), scope.Id, JsonSerializer.Serialize(fields, Json), Activity.Current?.Id);
     }
 
@@ -62,6 +64,15 @@ internal sealed partial class DispatchStore
     {
         var work = await Claim();
         if (work == null) return false;
+        using var send = BookingTelemetry.Source.StartActivity("pilot.dispatch.send", ActivityKind.Producer, work.Traceparent);
+        send?.SetTag("pilot.booking_reference", work.Reference);
+        if (send != null)
+        {
+            await using var save = source.CreateCommand("UPDATE dispatch_intent SET send_trace=$1 WHERE reference=$2");
+            save.Parameters.AddWithValue(send.Id!);
+            save.Parameters.AddWithValue(work.Reference);
+            await save.ExecuteNonQueryAsync();
+        }
         using var response = await partner.SendAsync("jobs/" + work.Key, work.Fields);
         if (response.Headers.Contains("X-Pause-Before-Save")) return true;
         if (response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.Conflict)

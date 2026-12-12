@@ -4,11 +4,16 @@ import { request, errorMessage } from "./shared";
 type Visit = { reference: string; depot: string; booking: string; state: string; jobId: number | null; attempts: number };
 const root = "/api/rivergum/";
 
+type Alerts = { oldest: { reference: string; depot: string; seconds: number; action: string; traceId: string } | null;
+  open: number; total: number };
+
 export function Visits() {
+  const [alerts, setAlerts] = useState<Alerts>();
   const [visits, setVisits] = useState<Visit[]>([]);
   const [error, setError] = useState("");
   async function refresh() {
     setVisits(await request<Visit[]>(root + "bookings"));
+    setAlerts(await request<Alerts>(root + "alerts"));
   }
   async function action(send: () => Promise<unknown>) {
     setError("");
@@ -37,5 +42,12 @@ export function Visits() {
         }))}>{visit.booking === "Pending" ? "Confirm visit" : "Redeliver callback"}</button></td>
       </tr>)}</tbody>
     </table>
+    <h3>Support watch · five-minute warning</h3>
+    {alerts && <p>{alerts.open} open · {alerts.total - alerts.open} resolved</p>}
+    {alerts?.oldest && <p>{alerts.oldest.depot} · {alerts.oldest.reference} · {alerts.oldest.seconds}s elapsed.
+      {" "}{alerts.oldest.action} <code>{alerts.oldest.traceId}</code></p>}
+    <div className="actions">{[299, 1, 0].map(seconds => <button key={seconds} onClick={() =>
+      action(() => request(root + "observe", { seconds }, { "X-Pilot-Role": "operator" }))}>
+      {seconds ? "Advance " + seconds + "s" : "Check alerts"}</button>)}</div>
   </section>;
 }

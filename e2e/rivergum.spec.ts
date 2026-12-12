@@ -176,3 +176,19 @@ test("crash after remote commit and bounded retry only after definite absence", 
   await dispatch(call, "RG-N-102", "Review");
   expect((await call("counts")).creates).toBe(3);
 });
+
+test("warning opens once at five minutes and closes on recovery", async ({ server, request }) => {
+  const call = api(server, request);
+  await launch(call);
+  const reference = "RG-N-102";
+  await confirm(server, request, reference);
+  await dispatch(call, reference, "Checking");
+  const before = await call("observe", { seconds: 299 });
+  expect(before).toMatchObject({ oldest: { reference, depot: "North", seconds: 299 }, open: 0 });
+  await server.stop();
+  await server.start();
+  expect(await call("observe", { seconds: 1 })).toMatchObject({ open: 1, total: 1 });
+  expect(await call("observe", { seconds: 0 })).toMatchObject({ open: 1, total: 1 });
+  await call("lookup", { reference });
+  expect(await call("alerts")).toMatchObject({ open: 0, total: 1, oldest: null });
+});

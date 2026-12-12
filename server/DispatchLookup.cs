@@ -11,10 +11,12 @@ internal sealed partial class DispatchStore
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
         var work = (await ReadAsync(db, tx, default, """
-            SELECT reference,external_key,payload,traceparent FROM dispatch_intent
+            SELECT reference,external_key,payload,COALESCE(send_trace,traceparent) FROM dispatch_intent
             WHERE reference=$1 AND state='Checking' FOR UPDATE
             """, ReadIntent, reference)).SingleOrDefault();
         if (work == null) throw new RolloutConflict("Only a dispatch awaiting acknowledgement can be checked.");
+        using var lookup = BookingTelemetry.StartLinked("pilot.dispatch.lookup", work.Traceparent);
+        lookup?.SetTag("pilot.booking_reference", reference);
         try
         {
             using var response = await partner.SendAsync("jobs/" + work.Key);
@@ -30,6 +32,12 @@ internal sealed partial class DispatchStore
                 var job = await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<PartnerJob>();
                 if (job == null) throw new RolloutConflict("No valid partner response. Check again later.");
                 await Match(db, tx, work, job);
+                if (job.Key == work.Key && job.Fields == work.Fields)
+                {
+                    using var linked = BookingTelemetry.Source.StartActivity("pilot.dispatch.recovered");
+                    linked?.SetTag("pilot.booking_reference", reference);
+                    linked?.SetTag("pilot.job_id", job.Id);
+                }
             }
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
