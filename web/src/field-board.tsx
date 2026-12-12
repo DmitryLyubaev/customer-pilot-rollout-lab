@@ -1,7 +1,9 @@
 import type { Run } from "./south";
+import { Assignment, type Proposal } from "./assignment";
 import { CaseQueue, type CaseFacts } from "./case-queue";
 export type Visit = { reference: string; booking: string; state: string; jobId: number };
 export type Job = CaseFacts & {
+  canReview: boolean; review?: Proposal; approval?: string;
   target: number; lastCheck?: string;
   quarantined?: string;
   reference: string; jobId: number; status: string; source: string; verifiedAt: number; issue?: string;
@@ -35,6 +37,7 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
         {job.lastCheck && <p>Last check · {job.lastCheck} {job.target > 0 && "r" + job.target}</p>}
         {job.target > job.current.revision && !job.quarantined &&
           <button className="primary" onClick={() => run("repair",{ reference:job.reference })}>Recover history</button>}
+        {job.canReview && <Assignment job={job} now={now} run={run}/>}
       </article>;
     })}
   </section><CaseQueue jobs={jobs} run={run} now={now}/></>;

@@ -16,6 +16,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.29 | Require current assignment evidence and exact approval |
 | v1.0.0.28 | Expose two scoped read-only MCP support tools |
 | v1.0.0.27 | Group evidence and claim one incident per job |
 | v1.0.0.26 | Resume bounded history repair from a durable checkpoint |

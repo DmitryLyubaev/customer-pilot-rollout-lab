@@ -300,6 +300,30 @@ public sealed partial class DispatchTests
         Assert.Equal(original,await Sql("SELECT document::text FROM south_pilot"));
     }
 
+    [Fact]
+    public async Task South29ChangedProposalAndExpiredOrMovingVisitsNeedFreshReview()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-203";
+        var review = await desk.Propose(new(id,"Dee","Shift relief"));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Approve(review with { Proposed = "Cam" }));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Approve(review with { Reason = "Other" }));
+        await desk.Check(new(600,"Healthy"));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Approve(review));
+        review = await desk.Propose(new(id,"Dee","Fresh evidence"));
+        await desk.Move(new(id,"GO",false));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Approve(review));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Propose(new(id,"Dee","Repeat")));
+    }
+
+    private async Task<Proposal> ApprovedChange(SouthService desk, string id)
+    {
+        var proposal = await desk.Propose(new(id,"Dee","Shift relief"));
+        await desk.Approve(proposal);
+        return proposal;
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();
