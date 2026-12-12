@@ -359,6 +359,30 @@ public sealed partial class DispatchTests
         Assert.Equal(6L,await Sql("SELECT count(*) FROM partner_job"));
     }
 
+    [Fact]
+    public async Task South31LostReplyRequiresTheExactReceipt()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-204";
+        var request = await ApprovedChange(desk,id);
+        var op = await desk.Send(new(id,request.Id));
+        Assert.Equal("Checking",(await desk.Read()).Visit(id).Change!.Outcome);
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Recover(new(id,Guid.NewGuid())));
+        await Sql("UPDATE partner_fixture SET fault='Offline'");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Recover(new(id,op)));
+        Assert.Equal("Cam",(await desk.Read()).Visit(id).Current.Technician);
+        await Sql("UPDATE partner_fixture SET fault='Ready'");
+        await desk.Recover(new(id,op));
+        await desk.Recover(new(id,op));
+        var job = (await desk.Read()).Visit(id);
+        Assert.Equal("Dee",job.Current.Technician);
+        Assert.Equal(request.JobId,job.JobId);
+        Assert.Single(job.Applied);
+        Assert.Equal(1L,await Sql("SELECT count(*) FROM technician_receipt"));
+        Assert.Equal(1L,await Sql("SELECT count(*) FROM technician_history WHERE operation_id IS NOT NULL"));
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

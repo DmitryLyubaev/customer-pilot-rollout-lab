@@ -16,6 +16,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.31 | Recover a committed change by its original operation ID |
 | v1.0.0.30 | Check assignment changes against the locked partner revision |
 | v1.0.0.29 | Require current assignment evidence and exact approval |
 | v1.0.0.28 | Expose two scoped read-only MCP support tools |

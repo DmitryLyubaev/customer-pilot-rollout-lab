@@ -13,6 +13,16 @@ internal static partial class TechnicianLog
         return value is string json ? JsonSerializer.Deserialize<AssignmentReceipt>(json,DispatchStore.Json) : null;
     }
 
+    private static async Task<IResult> ReadReceipt(Guid id, NpgsqlDataSource source)
+    {
+        await using var db = await source.OpenConnectionAsync();
+        await using var tx = await db.BeginTransactionAsync();
+        if (await ScalarAsync(db,tx,default,"SELECT fault FROM partner_fixture") is "Offline")
+            return Results.StatusCode(503);
+        var receipt = await Receipt(db,tx,id);
+        return receipt == null ? Results.NotFound() : Results.Ok(receipt);
+    }
+
     private static async Task<IResult> Decide(AssignmentOrder order, NpgsqlDataSource source, HttpContext context)
     {
         var requested = order.Review;
@@ -38,6 +48,11 @@ internal static partial class TechnicianLog
         await ExecuteAsync(db,tx,default,"INSERT INTO technician_receipt(operation_id,result) VALUES ($1,$2::jsonb)",
             order.Id,JsonSerializer.Serialize(receipt,DispatchStore.Json));
         await tx.CommitAsync();
+        if (allowed && requested.Reference == "RG-S-204")
+        {
+            context.Abort();
+            return Results.Empty;
+        }
         return Results.Ok(receipt);
     }
 }

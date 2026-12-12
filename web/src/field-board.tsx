@@ -41,6 +41,8 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
         {job.canReview && <Assignment job={job} now={now} run={run}/>}
         {job.change && <p><strong>{job.change.outcome}</strong> · {job.change.outcome === "Refused"
           ? "Partner revision changed. Keep the original technician." : "Check the original operation."}</p>}
+        {job.change?.outcome === "Checking" && <button className="primary"
+          onClick={() => run("receipt",{ reference:job.reference, id:job.change!.order.id })}>Look up change</button>}
       </article>;
     })}
   </section><CaseQueue jobs={jobs} run={run} now={now}/></>;

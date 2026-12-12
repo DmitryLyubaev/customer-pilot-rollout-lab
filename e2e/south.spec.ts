@@ -55,6 +55,39 @@ test("South repair resumes after a real restart with an overlapping page", async
   } finally { await server.stop(); }
 });
 
+test("South stale tab cannot approve and lost assignment survives process restart", async ({ page, context }) => {
+  const server = new LabServer(true);
+  await server.start();
+  try {
+    await prepare(server);
+    const reference = "RG-S-204";
+    const input = { reference, proposed: "Dee", reason:"Cover shift" };
+    const first = await post(server,"propose",input);
+    const stale = await context.newPage();
+    await stale.goto(server.origin + "/#south");
+    const tile = stale.getByRole("article").filter({ hasText: reference });
+    await tile.getByText("Review assignment").click();
+    await expect(tile.getByText(/Cover shift/)).toBeVisible();
+    const next = await post(server,"propose",{...input,reason:"Revised cover"});
+    await tile.getByText("Approve exact change").click();
+    await expect(stale.getByRole("alert")).toContainText("fresh review");
+    expect((await page.request.post(server.origin + "/api/south/approve",{
+      data: next,headers:{"X-Pilot-Role":"operator"}
+    })).status()).toBe(403);
+    await post(server,"approve",next,"supervisor");
+    const op = await post(server,"send",{reference,reviewId:next.id});
+    await server.stop();
+    await server.start();
+    await page.goto(server.origin + "/#south");
+    await page.getByRole("button",{name:"Look up change"}).click();
+    await expect(page.getByText("Dee · Assigned")).toBeVisible();
+    const after = (await (await page.request.get(server.origin + "/api/south")).json()).state.jobs[2];
+    expect(after.jobId).toBe(first.jobId);
+    expect(after.change.order.id).toBe(op);
+    expect(after.change.outcome).toBe("Applied");
+  } finally { await server.stop(); }
+});
+
 async function post(server: LabServer, path: string, body: object, role = "operator") {
   const response = await fetch(server.origin + "/api/south/" + path, {
     headers: { "X-Pilot-Role": role, "Content-Type": "application/json" },
@@ -81,9 +114,15 @@ test("revision gap survives restart and concurrent duplicate notifications drain
     const delayed = await post(server,"move",{reference,code:"GO",notify:false},"partner");
     await post(server,"move",{reference,code:"SITE",notify:true},"partner");
     await page.goto(server.origin + "/#south");
-    await expect(page.getByText(/Gap/)).toBeVisible();
+    await expect(page.getByRole("region",{name:"Field visits"}).getByText(/Gap at revision 2/)).toBeVisible();
+    await page.getByRole("button",{name:"Claim RG-S-202"}).click();
+    await page.getByLabel("Handover for RG-S-202").fill("Waiting on the departure");
+    await page.getByRole("button",{name:"Save note"}).click();
+    await expect(page.getByText("Waiting on the departure",{exact:true})).toBeVisible();
     await server.stop();
     await server.start();
+    await page.goto(server.origin + "/#south");
+    await expect(page.getByText("Waiting on the departure",{exact:true})).toBeVisible();
     const outcomes = await Promise.all([1,2].map(() => post(server,"notify",delayed,"partner")));
     expect(outcomes.map(x => x.result).sort()).toEqual(["Applied","Duplicate"]);
     await server.stop();

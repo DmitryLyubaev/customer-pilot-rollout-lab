@@ -11,6 +11,7 @@ internal static partial class TechnicianLog
     {
         partner.MapGet("/field/contract", () => new FieldContract("field-1"));
         partner.MapPost("/field/change", Decide);
+        partner.MapGet("/field/receipt/{id:guid}", ReadReceipt);
         partner.MapGet("/field/{id:long}", Snapshot);
         partner.MapGet("/field/{id:long}/history", History);
         partner.MapPost("/field/{id:long}", Move);
