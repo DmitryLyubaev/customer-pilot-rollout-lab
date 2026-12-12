@@ -19,6 +19,7 @@ type Pilot = { active: string[]; decisions: Decision[]; deliveryEnabled: boolean
 
 export function DispatchView() {
   const [pilot, setPilot] = useState<Pilot>();
+  const [gate, setGate] = useState<{ matched: number; expected: number; eligible: boolean; complete: boolean; conflicts: number }>();
   const [reason, setReason] = useState("");
   const [depot, setDepot] = useState("North");
   const last = pilot?.decisions.find(item => item.depot === depot);
@@ -43,6 +44,7 @@ export function DispatchView() {
   }
   async function load() {
     setExamples(undefined);
+    setGate(undefined);
     setPilot(await request<Pilot>(path + "pilot"));
     setDraft(await request<Draft>(path + "draft"));
     setCheck(await request(path + "checks"));
@@ -117,7 +119,9 @@ export function DispatchView() {
       {examples?.passed && <>
         <p>Check the routes, the summer and winter appointment times, and the depot selected for dispatch.</p>
         <div className="settings">
-          <label>Depot<select value={depot} onChange={event => setDepot(event.target.value)}><option>North</option></select></label>
+          <label>Depot<select value={depot} onChange={event => setDepot(event.target.value)}>
+            <option>North</option><option disabled={!gate?.eligible}>South</option>
+          </select></label>
           <label>Decision reason<input value={reason} onChange={event => setReason(event.target.value)}/></label>
           {[true, false].map(approved => <button key={String(approved)} disabled={!reason.trim() || busy || pilot.active.includes(depot)}
             onClick={() => run(async () => {
@@ -139,5 +143,18 @@ export function DispatchView() {
       </p>)}
     </section>}
     <Visits/>
+    <section className="panel">
+      <h2>Depot controls</h2>
+      <p>Pause holds unsent visits for manual review. Accepted sends can finish. Reactivation covers new confirmations only.</p>
+      <div className="actions">
+        {pilot?.active.map(name => <button key={name} onClick={() => run(async () => {
+          await request(path + "pause", { depot: name }, operator);
+          await load();
+        })}>Pause {name}</button>)}
+        <button onClick={() => run(async () => setGate(await request(path + "gate")))}>Reconcile North</button>
+      </div>
+      {gate && <p role="status">{gate.complete ? gate.matched + " of " + gate.expected + " North bookings matched · " +
+        gate.conflicts + " conflicts" : "Incomplete partner read"} · {gate.eligible ? "South eligible for its own UAT" : "South blocked"}</p>}
+    </section>
   </main>;
 }

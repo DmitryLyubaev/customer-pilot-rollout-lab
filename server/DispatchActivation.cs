@@ -12,10 +12,12 @@ internal sealed partial class DispatchStore
 {
     private static bool DeliveryEnabled => true;
 
-    private static async Task RequireDepot(NpgsqlConnection db, NpgsqlTransaction tx, string depot)
+    private static async Task RequireDepot(NpgsqlConnection db, NpgsqlTransaction tx, string depot, DispatcherClient? client)
     {
         await LockPilot(db, tx);
-        if (depot != "North") throw new RolloutConflict("Only North is eligible for the pilot.");
+        if (depot is not ("North" or "South")) throw new RolloutConflict("Choose North or South.");
+        if (depot == "South" && (client == null || !(await Reconcile(db, tx, await client.Book())).Eligible))
+            throw new RolloutConflict("Reconcile all three North pilot visits before expanding to South.");
         if (await ScalarAsync(db, tx, default,
             "SELECT 1 FROM dispatch_activation WHERE depot=$1 AND ended_at IS NULL", depot) != null)
             throw new RolloutConflict("The depot is already active.");
@@ -36,11 +38,11 @@ internal sealed partial class DispatchStore
         return new(active, await Decisions(db, null), DeliveryEnabled);
     }
 
-    public async Task<Decision> Decide(DecisionRequest input)
+    public async Task<Decision> Decide(DecisionRequest input, DispatcherClient? client = null)
     {
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
-        await RequireDepot(db, tx, input.Depot);
+        await RequireDepot(db, tx, input.Depot, client);
         var preview = await Preview(db, tx);
         if (string.IsNullOrWhiteSpace(input.Reason) || input.Evidence != preview.Evidence || !preview.Passed)
             throw new RolloutConflict("Review the current passing examples and record a reason.");
@@ -54,12 +56,12 @@ internal sealed partial class DispatchStore
         return decision;
     }
 
-    public async Task<Decision> Activate(ActivationRequest input)
+    public async Task<Decision> Activate(ActivationRequest input, DispatcherClient? client = null)
     {
         if (!DeliveryEnabled) throw new RolloutConflict("Delivery is disabled in this build.");
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
-        await RequireDepot(db, tx, input.Depot);
+        await RequireDepot(db, tx, input.Depot, client);
         var latest = (await Decisions(db, tx)).FirstOrDefault(d => d.Depot == input.Depot);
         var current = await Preview(db, tx);
         if (latest is not { Approved: true } || latest.Id != input.DecisionId || latest.Evidence != current.Evidence ||

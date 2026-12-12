@@ -10,6 +10,7 @@ internal sealed partial class DispatchStore
     {
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
+        await LockPilot(db, tx);
         var work = (await ReadAsync(db, tx, default, """
             SELECT reference,external_key,payload,COALESCE(send_trace,traceparent) FROM dispatch_intent
             WHERE reference=$1 AND state='Checking' FOR UPDATE
@@ -23,7 +24,10 @@ internal sealed partial class DispatchStore
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 await ExecuteAsync(db, tx, default, """
-                    UPDATE dispatch_intent SET state=CASE WHEN attempts<2 THEN 'Queued' ELSE 'Review' END
+                    UPDATE dispatch_intent i SET state=CASE
+                        WHEN NOT EXISTS(SELECT FROM dispatch_activation a WHERE a.decision_id=i.decision_id AND a.ended_at IS NULL)
+                            THEN 'Held'
+                        WHEN attempts<2 THEN 'Queued' ELSE 'Review' END
                     WHERE reference=$1
                     """, reference);
             }

@@ -218,3 +218,52 @@ test("conflicting route needs fresh matching evidence and one operator decision"
   expect((await dispatch(call, reference, "Linked")).jobId).toBe(mismatch.observed.id);
   expect((await call("history")).filter((item: { action: string }) => item.action === "Linked")).toHaveLength(1);
 });
+
+async function northIncident(server: LabServer, request: APIRequestContext, call: Call) {
+  await launch(call);
+  await confirm(server, request, "RG-N-101");
+  await dispatch(call, "RG-N-101", "Linked");
+  await confirm(server, request, "RG-N-102");
+  await dispatch(call, "RG-N-102", "Checking");
+  await expect.poll(async () => (await call("counts")).jobs).toBe(2);
+  await call("lookup", { reference: "RG-N-102" });
+  await confirm(server, request, "RG-N-103");
+  await dispatch(call, "RG-N-103", "Conflict");
+}
+
+async function resolveNorth(call: Call) {
+  const reference = "RG-N-103";
+  await call("correct", { reference }, partner);
+  const check = await call("inspect", { reference });
+  await call("resolve", { reference, evidence: check.evidence, reason: "Verified North route" });
+}
+
+test("South needs a fresh North gate and separate approval, pause holds unsent work", async ({ server, request }) => {
+  const call = api(server, request);
+  await northIncident(server, request, call);
+  const before = await call("gate");
+  expect(before).toMatchObject({ matched: 2, expected: 3, conflicts: 1, eligible: false });
+  const evidence = (await call("preview")).evidence;
+  await call("decision", { depot: "South", evidence, approved: true, reason: "Checked" }, supervisor, 409);
+  await resolveNorth(call);
+  expect(await call("gate")).toMatchObject({ matched: 3, expected: 3, eligible: true });
+  expect((await call("pilot")).active).toEqual(["North"]);
+  const decision = await decide(call, evidence, "South");
+  const activate = { depot: "South", decisionId: decision.id };
+  await call("activate", activate);
+  await call("fixture", { fault: "DelaySouth" }, partner);
+  await confirm(server, request, "RG-S-201");
+  await dispatch(call, "RG-S-201", "Queued");
+  await call("pause", { depot: "South" });
+  await dispatch(call, "RG-S-201", "Held");
+  await confirm(server, request, "RG-N-100");
+  await dispatch(call, "RG-N-100", "Linked");
+  await call("fixture", { fault: "Ready" }, partner);
+  await call("activate", activate, operator, 409);
+  const accepted = await decide(call, (await prepare(call)).evidence, "South");
+  await call("activate", { depot: "South", decisionId: accepted.id });
+  await server.stop();
+  await server.start();
+  await dispatch(call, "RG-S-201", "Held");
+  expect((await call("counts")).jobs).toBe(4);
+});

@@ -35,7 +35,8 @@ export function Visits() {
       <tbody>{visits.map(visit => <tr key={visit.reference}>
         <th>{visit.reference}</th><td>{visit.depot}</td><td>{visit.booking}</td>
         <td>{visit.jobId ? "Job " + visit.jobId : visit.state === "Checking" ? "Booking confirmed - checking dispatch" :
-          visit.state === "Conflict" ? "Booking confirmed. Contact support before arranging a second visit." : visit.state}
+          visit.state === "Conflict" ? "Booking confirmed. Contact support before arranging a second visit." :
+          visit.state === "Held" ? "Held for manual review. Check with the depot before assigning." : visit.state}
           {visit.state === "Checking" && <button onClick={() => action(() => request(root + "lookup",
             { reference: visit.reference }, { "X-Pilot-Role": "operator" }))}>Look up job</button>}
         </td>

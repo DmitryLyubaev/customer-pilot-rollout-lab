@@ -52,7 +52,10 @@ internal sealed partial class DispatchStore
         // Once claimed, a crash must be treated like a lost acknowledgement.
         var work = (await ReadAsync(db, tx, default, """
             UPDATE dispatch_intent SET state='Checking', attempts=attempts+1
-            WHERE reference=(SELECT reference FROM dispatch_intent WHERE state='Queued' ORDER BY created_at
+            WHERE reference=(SELECT reference FROM dispatch_intent i WHERE state='Queued'
+                AND EXISTS(SELECT FROM dispatch_activation a WHERE a.decision_id=i.decision_id AND a.ended_at IS NULL)
+                AND NOT (payload->>'depot'='South' AND (SELECT fault FROM partner_fixture)='DelaySouth')
+                ORDER BY created_at
                 LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING reference,external_key,payload,traceparent
             """, ReadIntent)).SingleOrDefault();

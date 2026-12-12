@@ -18,9 +18,12 @@ internal static partial class DispatchEndpoints
             store.Lookup(input.Reference, partner));
         lab.MapGet("/bookings", (DispatchStore store) => store.Bookings());
         lab.MapGet("/pilot", (DispatchStore store) => store.Pilot());
-        lab.MapPost("/decision", async (DecisionRequest input, HttpContext context, DispatchStore store) =>
-            Persona(context, "supervisor") ? Results.Ok(await store.Decide(input)) : Results.StatusCode(403));
-        operations.MapPost("/activate", (ActivationRequest input, DispatchStore store) => store.Activate(input));
+        lab.MapGet("/gate", (DispatchStore store, DispatcherClient client) => store.GateAsync(client));
+        operations.MapPost("/pause", (DepotRequest input, DispatchStore store) => store.Pause(input));
+        lab.MapPost("/decision", async (DecisionRequest input, HttpContext context, DispatchStore store, DispatcherClient client) =>
+            Persona(context, "supervisor") ? Results.Ok(await store.Decide(input, client)) : Results.StatusCode(403));
+        operations.MapPost("/activate", (ActivationRequest input, DispatchStore store, DispatcherClient client) =>
+            store.Activate(input, client));
         lab.MapGet("/preview", (DispatchStore store) => store.Preview());
         MapDispatcher(lab);
         lab.MapGet("/checks", (DispatchStore store) => store.Checks());

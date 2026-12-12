@@ -92,7 +92,7 @@ internal static partial class DispatchEndpoints
         lab.MapPost("/fixture", async (FixtureRequest input, HttpContext context, NpgsqlDataSource source) =>
         {
             if (!Persona(context, "partner")) return Results.StatusCode(403);
-            if (input.Fault is not ("Ready" or "Incompatible" or "NoLookup" or "MissingRoute" or "Offline" or "StopBeforeSave" or "Absent"))
+            if (input.Fault is not ("Ready" or "Incompatible" or "NoLookup" or "MissingRoute" or "Offline" or "StopBeforeSave" or "Absent" or "DelaySouth"))
                 return Results.BadRequest();
             await using var db = await source.OpenConnectionAsync();
             await using var tx = await db.BeginTransactionAsync();

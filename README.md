@@ -6,6 +6,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.15 | Gate South on fresh North reconciliation and hold paused dispatches |
 | v1.0.0.14 | Require fresh field evidence before resolving a conflicting job |
 | v1.0.0.13 | Group dispatch alerts and correlate delivery and recovery traces |
 | v1.0.0.12 | Recover lost replies by stable reference with one bounded retry |
