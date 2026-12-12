@@ -260,6 +260,32 @@ public sealed partial class DispatchTests
         Assert.Equal(6L,await Sql("SELECT count(*) FROM partner_job"));
     }
 
+    [Fact]
+    public async Task South27OnlyOneOwnerForRepeatedSymptoms()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-202";
+        await desk.Move(new(id,"GO",false));
+        await desk.Check(new(600,"Healthy"));
+        await desk.Check(new(600,"Healthy"));
+        var issue = Assert.Single((await desk.Read()).Visit(id).Cases);
+        Assert.Equal(600,issue.Opened);
+        async Task<string> Claim(string actor)
+        {
+            try { await desk.Claim(new(id,issue.Id),actor); return "Won"; }
+            catch (RolloutConflict ex) { return ex.Message; }
+        }
+        var result = await Task.WhenAll(Claim("Sam"),Claim("Lee"));
+        var owner = (await desk.Read()).Visit(id).OpenCase!.Owner!;
+        Assert.Single(result, r => r == "Won");
+        Assert.Single(result, r => r.Contains(owner));
+        await desk.Note(new(id,issue.Id,"Recheck the original dispatch"),owner);
+        Assert.Single((await desk.Read()).Visit(id).OpenCase!.Notes);
+        await desk.Repair(new(id));
+        Assert.Null((await desk.Read()).Visit(id).OpenCase);
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

@@ -14,18 +14,18 @@ type State = {
   previews: { name: string; passed: boolean }[];
 };
 type Board = { enabled: boolean; state: State; rows: Visit[]; north?: { matched: number; expected: number } };
-export type Run = (path?: string, input?: object, role?: string) => Promise<void>;
+export type Run = (path?: string, input?: object, role?: string, actor?: string) => Promise<void>;
 
 export function South() {
   const [board, setBoard] = useState<Board>();
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const run: Run = async (path, input = {}, role = "operator") => {
+  const run: Run = async (path, input = {}, role = "operator", actor = "") => {
     setBusy(true);
     setError("");
     try {
-      if (path) await request("/api/south/" + path, input, { "X-Pilot-Role": role });
+      if (path) await request("/api/south/" + path, input, { "X-Pilot-Role": role, "X-Pilot-Actor": actor });
       setBoard(await request<Board>("/api/south"));
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }

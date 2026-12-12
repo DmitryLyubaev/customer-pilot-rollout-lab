@@ -23,6 +23,7 @@ internal sealed partial class FieldVisit
             return "Conflict";
         }
         Inbox.Add(e);
+        Log(state.Seconds,$"Received r{e.Revision} via {source}");
         if (Conflicts.Count > 0) return "Conflict";
         return Drain(state, source) > 0 ? "Applied" : "Buffered";
     }
@@ -51,6 +52,7 @@ internal sealed partial class FieldVisit
             Current = next;
             Source = source;
             Applied.Add(next.Id);
+            Log(state.Seconds,Status + " via " + Source);
         }
         Issue = Inbox.Any(e => e.Revision > Current.Revision)
             ? $"Gap at revision {Current.Revision + 1}. Do not reassign." : null;

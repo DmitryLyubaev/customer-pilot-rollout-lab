@@ -71,6 +71,7 @@ internal sealed partial class SouthService
             foreach (var job in s.Jobs.Where(j => j.Status != "Completed" && (sweep.Force || s.Seconds - j.VerifiedAt >= 600)))
             {
                 job.Compare(await Snapshot(job.JobId, sweep.Fault),s.Seconds);
+                job.Log(s.Seconds,"Partner check · " + job.LastCheck);
                 checkedJobs++;
             }
             return checkedJobs;

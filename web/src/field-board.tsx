@@ -1,6 +1,7 @@
 import type { Run } from "./south";
+import { CaseQueue, type CaseFacts } from "./case-queue";
 export type Visit = { reference: string; booking: string; state: string; jobId: number };
-export type Job = {
+export type Job = CaseFacts & {
   target: number; lastCheck?: string;
   quarantined?: string;
   reference: string; jobId: number; status: string; source: string; verifiedAt: number; issue?: string;
@@ -8,7 +9,7 @@ export type Job = {
 };
 
 export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[]; now: number; run: Run }) {
-  return <section aria-label="Field visits" className="south-grid">
+  return <><section aria-label="Field visits" className="south-grid">
     {jobs.map(job => {
       const visit = rows.find(v => v.reference === job.reference);
       return <article key={job.reference} className="panel">
@@ -36,5 +37,5 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
           <button className="primary" onClick={() => run("repair",{ reference:job.reference })}>Recover history</button>}
       </article>;
     })}
-  </section>;
+  </section><CaseQueue jobs={jobs} run={run} now={now}/></>;
 }

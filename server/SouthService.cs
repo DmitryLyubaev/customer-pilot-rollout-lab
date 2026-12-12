@@ -34,6 +34,7 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
         state.Seconds = advance == 0 ? await Now() : (long)(await ScalarAsync(db,tx,default,
             "UPDATE dispatch_clock SET seconds=seconds+$1 RETURNING seconds",advance))!;
         var result = await run(state);
+        foreach (var job in state.Jobs) job.Observe(state.Seconds);
         await ExecuteAsync(db, tx, default, "UPDATE south_pilot SET document=$1::jsonb",
             JsonSerializer.Serialize(state, Json));
         await tx.CommitAsync();
@@ -110,6 +111,10 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"operator").MapPost("/claim", (CaseAction input, SouthService service, HttpContext ctx) =>
+            service.Claim(input,ctx.Request.Headers["X-Pilot-Actor"].ToString()));
+        Role(lab,"operator").MapPost("/note", (CaseAction input, SouthService service, HttpContext ctx) =>
+            service.Note(input,ctx.Request.Headers["X-Pilot-Actor"].ToString()));
         Role(lab,"operator").MapPost("/repair", (HistoryRequest input, SouthService service) => service.Repair(input));
         Role(lab,"operator").MapPost("/check", (Sweep input, SouthService service) => service.Check(input));
         Role(lab,"operator").MapPost("/replay", (LookupRequest input, SouthService service) => service.Replay(input.Reference));
