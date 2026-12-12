@@ -192,3 +192,29 @@ test("warning opens once at five minutes and closes on recovery", async ({ serve
   await call("lookup", { reference });
   expect(await call("alerts")).toMatchObject({ open: 0, total: 1, oldest: null });
 });
+
+test("conflicting route needs fresh matching evidence and one operator decision", async ({ server, request }) => {
+  const call = api(server, request);
+  await launch(call);
+  const reference = "RG-N-103";
+  await confirm(server, request, reference);
+  await dispatch(call, reference, "Conflict");
+  const mismatch = await call("inspect", { reference });
+  expect(mismatch.observed.fields.route).toBe("BNE-S");
+  expect(mismatch.expected.route).toBe("BNE-N");
+  const input = { reference, evidence: mismatch.evidence, reason: "Confirmed route with depot" };
+  await call("resolve", input, operator, 409);
+  await call("correct", { reference }, operator, 403);
+  await call("correct", { reference }, partner);
+  await call("resolve", input, operator, 409);
+  const refreshed = await call("inspect", { reference });
+  expect(refreshed.observed.id).toBe(mismatch.observed.id);
+  const signed = { ...input, evidence: refreshed.evidence };
+  await call("resolve", { ...signed, reason: " " }, operator, 409);
+  const decisions = await Promise.all([0, 1].map(() => request.post(server.origin + "/api/rivergum/resolve",
+    { headers: operator, data: signed })));
+  expect(decisions.map(result => result.status()).sort()).toEqual([200, 409]);
+  await call("resolve", signed, operator, 409);
+  expect((await dispatch(call, reference, "Linked")).jobId).toBe(mismatch.observed.id);
+  expect((await call("history")).filter((item: { action: string }) => item.action === "Linked")).toHaveLength(1);
+});

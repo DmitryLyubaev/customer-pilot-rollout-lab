@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { request, errorMessage } from "./shared";
+import { ConflictReview } from "./conflict";
 
 type Visit = { reference: string; depot: string; booking: string; state: string; jobId: number | null; attempts: number };
 const root = "/api/rivergum/";
@@ -33,7 +34,8 @@ export function Visits() {
       <thead><tr><th>Booking</th><th>Depot</th><th>Booking state</th><th>Dispatch</th><th>Partner simulation</th></tr></thead>
       <tbody>{visits.map(visit => <tr key={visit.reference}>
         <th>{visit.reference}</th><td>{visit.depot}</td><td>{visit.booking}</td>
-        <td>{visit.jobId ? "Job " + visit.jobId : visit.state === "Checking" ? "Booking confirmed - checking dispatch" : visit.state}
+        <td>{visit.jobId ? "Job " + visit.jobId : visit.state === "Checking" ? "Booking confirmed - checking dispatch" :
+          visit.state === "Conflict" ? "Booking confirmed. Contact support before arranging a second visit." : visit.state}
           {visit.state === "Checking" && <button onClick={() => action(() => request(root + "lookup",
             { reference: visit.reference }, { "X-Pilot-Role": "operator" }))}>Look up job</button>}
         </td>
@@ -42,6 +44,8 @@ export function Visits() {
         }))}>{visit.booking === "Pending" ? "Confirm visit" : "Redeliver callback"}</button></td>
       </tr>)}</tbody>
     </table>
+    {visits.map(visit => visit.state === "Conflict" && <ConflictReview key={visit.reference}
+      reference={visit.reference} refresh={refresh}/>)}
     <h3>Support watch · five-minute warning</h3>
     {alerts && <p>{alerts.open} open · {alerts.total - alerts.open} resolved</p>}
     {alerts?.oldest && <p>{alerts.oldest.depot} · {alerts.oldest.reference} · {alerts.oldest.seconds}s elapsed.

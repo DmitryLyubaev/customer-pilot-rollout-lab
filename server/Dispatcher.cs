@@ -132,7 +132,8 @@ internal static class PartnerBook
             await tx.CommitAsync();
             return Results.StatusCode(503);
         }
-        var json = System.Text.Json.JsonSerializer.Serialize(fields, DispatchStore.Json);
+        var recorded = fields.Booking == "RG-N-103" ? fields with { Route = "BNE-S" } : fields;
+        var json = System.Text.Json.JsonSerializer.Serialize(recorded, DispatchStore.Json);
         await ExecuteAsync(db, tx, default, """
             INSERT INTO partner_job(external_key,payload) VALUES ($1,$2::jsonb) ON CONFLICT DO NOTHING
             """, key, json);
