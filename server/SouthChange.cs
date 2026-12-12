@@ -1,5 +1,5 @@
 internal sealed record SendChange(string Reference, Guid ReviewId);
-internal sealed record AssignmentAttempt(AssignmentOrder Order, string Outcome, AssignmentReceipt? Receipt = null);
+internal sealed record AssignmentAttempt(AssignmentOrder Order, string Outcome, AssignmentReceipt? Receipt = null, string? Traceparent = null);
 
 internal sealed partial class FieldVisit
 {
@@ -11,6 +11,7 @@ internal sealed partial class SouthService
     // Commit the immutable intent in a separate transaction before crossing the HTTP boundary.
     internal async Task<Guid> Send(SendChange input)
     {
+        using var send = BookingTelemetry.Source.StartActivity("south.assignment.send");
         var (order, fresh) = await Change(async s =>
         {
             var job = s.Visit(input.Reference);
@@ -21,7 +22,9 @@ internal sealed partial class SouthService
                 throw new RolloutConflict("Obtain supervisor approval for the current proposal.");
             CurrentReview(s,job,review);
             var intent = new AssignmentOrder(Guid.NewGuid(),review);
-            job.Change = new(intent,"Checking");
+            send?.SetTag("south.visit",job.Reference);
+            send?.SetTag("south.operation",intent.Id.ToString());
+            job.Change = new(intent,"Checking",Traceparent:send?.Id);
             job.Log(s.Seconds,"Assignment intent saved",intent.Id);
             return (intent,true);
         });
@@ -33,6 +36,7 @@ internal sealed partial class SouthService
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
+            send?.SetStatus(System.Diagnostics.ActivityStatusCode.Error,"No confirmed receipt");
             await Change(s =>
             {
                 var job = s.Visit(input.Reference);
@@ -54,7 +58,7 @@ internal sealed partial class SouthService
                 e.Revision != review.Revision+1 || e.Code != "SET")))
             throw new RolloutConflict("The receipt does not establish this operation. Escalate to support.");
         if (job.Change.Receipt != null) return Task.FromResult(false);
-        job.Change = new(order,receipt.Outcome,receipt);
+        job.Change = job.Change with { Outcome = receipt.Outcome, Receipt = receipt };
         job.Receive(e,s,"Partner decision");
         job.Log(s.Seconds,receipt.Outcome + " · " + e.Technician,order.Id);
         job.VerifiedAt = s.Seconds;

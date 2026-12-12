@@ -76,7 +76,19 @@ internal sealed partial class SouthService
     });
 
     internal Task<string> Notify(FieldEvent e) => Change(s =>
-        Task.FromResult(s.Visit(e.Reference).Receive(e,s,"Notification")));
+    {
+        var job = s.Visit(e.Reference);
+        using var span = BookingTelemetry.Source.StartActivity("south.notification.receive");
+        span?.SetTag("south.visit",job.Reference);
+        span?.SetTag("south.event",e.Id.ToString());
+        var result = job.Receive(e,s,"Notification");
+        if (job.Issue?.StartsWith("Gap") == true)
+        {
+            using var gap = BookingTelemetry.Source.StartActivity("south.notification.gap");
+            gap?.SetTag("south.expected_revision",job.Current.Revision+1);
+        }
+        return Task.FromResult(result);
+    });
 
     internal async Task<FieldEvent> Move(Movement input)
     {

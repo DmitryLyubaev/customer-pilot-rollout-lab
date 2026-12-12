@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OpenTelemetry;
+using OpenTelemetry.Trace;
 
 public sealed partial class DispatchTests
 {
@@ -421,6 +423,37 @@ public sealed partial class DispatchTests
         await Assert.ThrowsAsync<RolloutConflict>(() => desk.Repair(new(proposal.Reference)));
         await desk.Recover(new(proposal.Reference,op));
         Assert.Equal("Dee",(await desk.Read()).Visit(proposal.Reference).Current.Technician);
+    }
+
+    [Fact]
+    public async Task South33LookupLinksToTheOriginalSend()
+    {
+        var collector = new Collector();
+        using var tracing = OpenTelemetry.Sdk.CreateTracerProviderBuilder()
+            .AddSource(BookingTelemetry.SourceName).AddAspNetCoreInstrumentation()
+            .AddProcessor(new OpenTelemetry.SimpleActivityExportProcessor(collector)).Build();
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var review = await ApprovedChange(desk,"RG-S-204");
+        var op = await desk.Send(new(review.Reference,review.Id));
+        await desk.Recover(new(review.Reference,op));
+        await desk.Move(new("RG-S-202","GO",false));
+        await desk.Check(new(600,"Healthy"));
+        await desk.Repair(new("RG-S-202"));
+        await desk.Move(new("RG-S-203","GO",false));
+        await desk.Move(new("RG-S-203","SITE",true));
+        var spans = collector.Spans.ToArray();
+        System.Diagnostics.Activity Span(string name) => Assert.Single(spans,x => x.OperationName == name);
+        Assert.Equal(Span("south.notification.receive").SpanId, Span("south.notification.gap").ParentSpanId);
+        Assert.Equal("RG-S-202",Span("south.history.page").GetTagItem("south.visit"));
+        Assert.Equal("RG-S-204",Span("south.assignment.approve").GetTagItem("south.visit"));
+        var send = Span("south.assignment.send");
+        Assert.Equal(send.TraceId,Span("south.partner.decision").TraceId);
+        var lookup = Span("south.assignment.lookup");
+        Assert.Contains(lookup.Links,l => l.Context.TraceId == send.TraceId && l.Context.SpanId == send.SpanId);
+        Assert.Equal(lookup.SpanId,Span("south.assignment.recovered").ParentSpanId);
+        Assert.Equal(op.ToString(),Span("south.partner.decision").GetTagItem("south.operation"));
+        Assert.DoesNotContain(spans.SelectMany(x => x.Tags),t => t.Value?.Contains("Shift relief") == true);
     }
 
     private async Task<WebApplication> SouthHost()

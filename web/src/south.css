@@ -5,3 +5,6 @@
 .south-grid summary {cursor:pointer;font-weight:600;margin-top:1rem}
 .south-grid button {margin:.25rem .25rem .25rem 0}
 .south-grid input,.south-grid select {max-width:100%}
+.dispatch details {margin-block:.75rem;overflow-wrap:anywhere}
+.dispatch summary {cursor:pointer;font-weight:600}
+.dispatch li {line-height:1.6;margin-bottom:.5rem}

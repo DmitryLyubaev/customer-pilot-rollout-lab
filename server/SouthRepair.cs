@@ -15,6 +15,9 @@ internal sealed partial class SouthService
         if (end == null || end.Revision <= job.Current.Revision || job.Conflicts.Count != 0 || job.Quarantined != null)
             throw new RolloutConflict("Check the partner revision and resolve conflicts first.");
         job.RepairThrough = end;
+        using var fetch = BookingTelemetry.Source.StartActivity("south.history.page");
+        fetch?.SetTag("south.visit",job.Reference);
+        fetch?.SetTag("south.through",end.Revision);
         var start = job.Current.Revision;
         var after = input.Overlap ? start - 1 : start;
         var read = $"field/{job.JobId}/history?after={after}&until={end.Revision}&take=2";

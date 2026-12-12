@@ -25,6 +25,8 @@ internal static partial class TechnicianLog
 
     private static async Task<IResult> Decide(AssignmentOrder order, NpgsqlDataSource source, HttpContext context)
     {
+        using var span = BookingTelemetry.Source.StartActivity("south.partner.decision");
+        span?.SetTag("south.operation",order.Id.ToString());
         var requested = order.Review;
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
@@ -48,6 +50,7 @@ internal static partial class TechnicianLog
         await ExecuteAsync(db,tx,default,"INSERT INTO technician_receipt(operation_id,result) VALUES ($1,$2::jsonb)",
             order.Id,JsonSerializer.Serialize(receipt,DispatchStore.Json));
         await tx.CommitAsync();
+        span?.SetTag("south.outcome",receipt.Outcome);
         if (allowed && requested.Reference == "RG-S-204")
         {
             context.Abort();

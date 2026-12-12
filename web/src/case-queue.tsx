@@ -34,7 +34,9 @@ export function CaseQueue({ jobs, run, now }: { jobs: Job[]; run: Run; now: numb
     {jobs.map(job => <details key={job.reference}>
       <summary>{job.reference} evidence timeline</summary>
       <ol>{job.timeline.map((line,index) => <li key={index}>
-        {line.at}s · {line.summary} · r{line.revision} · {line.eventId}
+        {line.at}s · {line.summary} · r{line.revision} · event <code>{line.eventId}</code>
+        {line.operation && <> · operation <code>{line.operation}</code></>}
+        {line.traceId && <> · trace <code>{line.traceId}</code></>}
       </li>)}</ol>
     </details>)}
   </section>;

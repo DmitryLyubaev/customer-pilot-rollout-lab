@@ -45,6 +45,9 @@ internal sealed partial class SouthService
         var job = s.Visit(proposal.Reference);
         await Eligible(s,job,true);
         CurrentReview(s,job,proposal);
+        using var approval = BookingTelemetry.Source.StartActivity("south.assignment.approve");
+        approval?.SetTag("south.visit",proposal.Reference);
+        approval?.SetTag("south.review",proposal.Id.ToString());
         job.Approval = proposal.Id;
         job.Log(s.Seconds,"Supervisor approved " + proposal.Proposed);
         return true;
