@@ -102,6 +102,8 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"supervisor").MapPost("/accept", (FieldAcceptance input, SouthService service) => service.Accept(input));
+        Role(lab,"operator").MapPost("/enable", (FieldActivation input, SouthService service) => service.Enable(input.MapId));
         Role(lab,"operator").MapPost("/preview", (MapInput input, SouthService service) => service.PreviewMap(input.Name));
         lab.MapGet("", (SouthService service) => service.Board());
         Role(lab, "supervisor").MapPost("/prepare", (SouthService service) => service.Prepare());

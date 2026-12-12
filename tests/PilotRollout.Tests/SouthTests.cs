@@ -54,6 +54,35 @@ public sealed partial class DispatchTests
         Assert.Equal(0L,await Sql("SELECT count(*) FROM technician_history"));
     }
 
+    [Fact]
+    public async Task South20OnlyCurrentSouthAcceptanceCanActivate()
+    {
+        await using var host = await SouthHost();
+        var desk = host.Services.GetRequiredService<SouthService>();
+        await desk.Prepare();
+        var bad = await desk.PreviewMap("Swapped");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Accept(new(bad.Id,"South","Wrong")));
+        var first = await desk.PreviewMap("Standard");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Accept(new(first.Id,"North","Other")));
+        await desk.Accept(new(first.Id,"South","Shadow matches"));
+        var latest = await desk.PreviewMap("Standard");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Enable(first.Id));
+        await desk.Accept(new(latest.Id,"South","Checked again"));
+        await desk.Enable(latest.Id);
+        Assert.Equal(latest.Id,(await desk.Read()).Active!.Id);
+        Assert.Equal(3L,await Sql("SELECT count(*) FROM partner_job"));
+    }
+
+    private async Task<SouthService> ActiveSouth(WebApplication host)
+    {
+        var desk = host.Services.GetRequiredService<SouthService>();
+        await desk.Prepare();
+        var map = await desk.PreviewMap("Standard");
+        await desk.Accept(new(map.Id,"South","Supervisor log matches"));
+        await desk.Enable(map.Id);
+        return desk;
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

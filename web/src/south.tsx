@@ -3,6 +3,8 @@ import { request, errorMessage } from "./shared";
 
 type State = {
   ready: boolean;
+  signoffs: { review: { mapId: string; reason: string } }[];
+  active?: { id: string; name: string };
   candidate?: { id: string; name: string; passed: boolean; contract: string;
     rows: { code: string; expected: string; proposed: string; impact: string }[] };
   previews: { name: string; passed: boolean }[];
@@ -13,6 +15,7 @@ export type Run = (path?: string, input?: object, role?: string) => Promise<void
 export function South() {
   const [board, setBoard] = useState<Board>();
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const run: Run = async (path, input = {}, role = "operator") => {
     setBusy(true);
@@ -52,6 +55,13 @@ export function South() {
               <th>{r.code}</th><td>{r.expected}</td><td>{r.proposed}</td><td>{r.impact}</td>
             </tr>)}</tbody>
           </table>
+          {s.candidate.passed && s.candidate.id !== s.active?.id && <div className="settings">
+            <label>Supervisor reason<input value={reason} maxLength={160} onChange={e => setReason(e.target.value)}/></label>
+            <button disabled={!reason.trim()} onClick={() => run("accept", { mapId: s.candidate!.id, depot: "South", reason }, "supervisor")}>Approve South</button>
+            <button className="primary" disabled={s.signoffs.at(-1)?.review.mapId !== s.candidate.id}
+              onClick={() => run("enable", { mapId: s.candidate!.id })}>Activate field pilot</button>
+          </div>}
+          {s.active && <p>South enabled · {s.active.name}</p>}
         </>}
       </section>}
     </fieldset>
