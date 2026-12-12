@@ -22,6 +22,23 @@ public sealed partial class DispatchTests
         Assert.Null(await Sql("SELECT job_id FROM dispatch_intent WHERE reference='RG-S-201'"));
     }
 
+    [Fact]
+    public async Task South18OnlyLegalProgressExtendsPartnerHistory()
+    {
+        await using var host = await SouthHost();
+        var client = host.Services.GetRequiredService<DispatcherClient>();
+        using var reply = await client.SendAsync("jobs/demo", new("RG-S-202","South","BNE-S","13:00"));
+        var id = (long)(await Sql("SELECT id FROM partner_job"))!;
+        await Assert.ThrowsAsync<RolloutConflict>(() => client.Field<FieldEvent>($"field/{id}", new Progress("SITE")));
+        foreach (var code in new[] { "GO", "SITE", "DONE" })
+            await client.Field<FieldEvent>($"field/{id}", new Progress(code));
+        var log = await client.Field<FieldEvent[]>($"field/{id}/history");
+        Assert.Equal(["SET","GO","SITE","DONE"], log.Select(e => e.Code));
+        Assert.Equal([1,2,3,4], log.Select(e => e.Revision));
+        Assert.All(log, e => Assert.Equal(id, e.JobId));
+        Assert.Equal(4, log.Select(e => e.Id).Distinct().Count());
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();
