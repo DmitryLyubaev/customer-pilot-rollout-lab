@@ -17,7 +17,7 @@ internal sealed partial class SouthService
             using var recovery = BookingTelemetry.Source.StartActivity("south.assignment.recovered");
             recovery?.SetTag("south.operation",input.Id.ToString());
             recovery?.SetTag("south.job",job.JobId);
-            return await RecordReceipt(change.Order,receipt);
+            return await RecordReceipt(change.Order,receipt,sourceIsLive:false);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {

@@ -28,6 +28,17 @@ internal sealed partial class FieldVisit
     internal bool Compare(FieldSnapshot read, long seconds)
     {
         var remote = read.Event;
+        // A delayed earlier revision must never unlock a buffered event that the dispatcher contradicts.
+        if (remote != null && remote.JobId == JobId && remote.Reference == Reference && remote.Depot == "South" &&
+            remote.Revision >= Math.Max(Current.Revision,Target) &&
+            (Inbox.Any(item => (item.Id == remote.Id || item.Revision == remote.Revision) && item != remote) ||
+             (Observed?.Revision == remote.Revision && Observed != remote)))
+        {
+            if (!Conflicts.Contains(remote)) Conflicts.Add(remote);
+            LastCheck = "Contradictory";
+            Issue = "Conflict with the dispatcher record. Keep the assignment and investigate.";
+            return false;
+        }
         LastCheck = remote switch
         {
             null => read.Result,

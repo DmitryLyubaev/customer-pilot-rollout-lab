@@ -112,6 +112,34 @@ test("case download verifies offline and rejects a changed timeline", async ({pa
   } finally { await server.stop(); }
 });
 
+test("South supervisor sees two swapped rows and a partial read, then a stale decision fails closed", async ({page}) => {
+  const server = new LabServer(true);
+  await server.start();
+  try {
+    await post(server,"quick",{},"supervisor");
+    await post(server,"check",{seconds:600,fault:"Healthy"});
+    await post(server,"repair",{reference:"RG-S-202"});
+    await page.goto(server.origin + "/#south");
+    await page.getByText("Simulate reporting faults").click();
+    await page.getByText("Swap two technicians").click();
+    await expect(page.getByRole("cell",{ name:"Technician or field revision differs" })).toHaveCount(2);
+    await page.getByLabel("Shift decision reason").fill("Initial review");
+    const proceed = page.getByRole("button",{name:"Continue South"});
+    await expect(proceed).toBeDisabled();
+    await page.getByText("Omit final page").click();
+    await expect(page.getByRole("heading",{name:"Incomplete"})).toBeVisible();
+    await expect(proceed).toBeDisabled();
+    await page.getByText("Compare shift").click();
+    await expect(proceed).toBeEnabled();
+    await post(server,"move",{ reference:"RG-S-203",code:"GO",notify:false },"partner");
+    await proceed.click();
+    await expect(page.getByRole("alert")).toContainText("Compare again");
+    expect((await page.request.post(server.origin + "/api/south/decision",{
+      data:{ action:"Rollback", reason:"Wrong role" },headers:{"X-Pilot-Role":"operator"}
+    })).status()).toBe(403);
+  } finally { await server.stop(); }
+});
+
 async function post(server: LabServer, path: string, body: object, role = "operator") {
   const response = await fetch(server.origin + "/api/south/" + path, {
     headers: { "X-Pilot-Role": role, "Content-Type": "application/json" },

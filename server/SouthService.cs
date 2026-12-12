@@ -33,8 +33,9 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
         var state = JsonSerializer.Deserialize<SouthState>(json, Json)!;
         state.Seconds = advance == 0 ? await Now() : (long)(await ScalarAsync(db,tx,default,
             "UPDATE dispatch_clock SET seconds=seconds+$1 RETURNING seconds",advance))!;
+        var offsets = state.Jobs.ToDictionary(job => job.JobId,job => job.Timeline.Count);
         var result = await run(state);
-        foreach (var job in state.Jobs) job.Observe(state.Seconds);
+        foreach (var job in state.Jobs) job.Observe(state,offsets.GetValueOrDefault(job.JobId));
         await ExecuteAsync(db, tx, default, "UPDATE south_pilot SET document=$1::jsonb",
             JsonSerializer.Serialize(state, Json));
         await tx.CommitAsync();
@@ -101,7 +102,7 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
     {
         var state = await Read();
         var north = state.Ready ? await dispatch.GateAsync(partner) : null;
-        var rows = (await dispatch.Bookings()).Where(v => Cohort.Contains(v.Reference));
+        var rows = (await dispatch.Bookings()).Where(v => v.Reference == "RG-S-201" || Cohort.Contains(v.Reference));
         return new { enabled = true, state, north, rows };
     }
 }
@@ -111,6 +112,8 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"supervisor").MapPost("/quick", (SouthService service) => service.Quick());
+        Role(lab,"supervisor").MapPost("/decision", (ShiftDecision input,SouthService service) => service.DecideShift(input));
         Role(lab,"supervisor").MapGet("/shift", (string drill, SouthService service) => service.Shift(drill));
         Role(lab,"operator").MapGet("/case/{reference}/{id:guid}", (string reference, Guid id, SouthService service) =>
             service.Bundle(reference,id));

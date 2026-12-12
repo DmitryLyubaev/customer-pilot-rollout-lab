@@ -47,7 +47,7 @@ internal sealed partial class SouthService
         return order.Id;
     }
 
-    private Task<bool> RecordReceipt(AssignmentOrder order, AssignmentReceipt receipt) => Change(s =>
+    private Task<bool> RecordReceipt(AssignmentOrder order, AssignmentReceipt receipt, bool sourceIsLive = true) => Change(s =>
     {
         var review = order.Review;
         var job = s.Visit(review.Reference);
@@ -59,9 +59,10 @@ internal sealed partial class SouthService
             throw new RolloutConflict("The receipt does not establish this operation. Escalate to support.");
         if (job.Change.Receipt != null) return Task.FromResult(false);
         job.Change = job.Change with { Outcome = receipt.Outcome, Receipt = receipt };
-        job.Receive(e,s,"Partner decision");
+        if (job.Receive(e,s,"Partner decision") == "Duplicate")
+            job.Drain(s,"Verified receipt");
         job.Log(s.Seconds,receipt.Outcome + " · " + e.Technician,order.Id);
-        job.VerifiedAt = s.Seconds;
+        if (e == job.Current && job.Target <= e.Revision && sourceIsLive) job.VerifiedAt = s.Seconds;
         return Task.FromResult(true);
     });
 }

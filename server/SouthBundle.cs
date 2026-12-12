@@ -12,18 +12,15 @@ internal sealed partial class SouthService
         var job = state.Visit(reference);
         var incident = job.Cases.SingleOrDefault(c => c.Id == id)
             ?? throw new RolloutConflict("Select this job's case.");
-        var expected = job.Change?.Receipt?.Evidence ?? job.Observed;
-        var map = state.Active!;
+        var snapshot = incident.Snapshot ?? throw new RolloutConflict("No recorded evidence for this incident.");
         // Only server-generated facts. Omit free text, headers, payloads and operator notes.
         var facts = new
         {
             reference, job.JobId, caseId = id, incident.Opened, incident.Closed, incident.Owner,
-            mapping = new { map.Name, map.Id, map.Contract },
-            portal = new { job.Status, job.Current.Revision, job.Current.Technician },
-            partner = expected == null ? null : new { status = map.Translate(expected.Code),expected.Revision,expected.Technician },
-            operation = job.Change?.Order.Id, outcome = job.Change?.Outcome
+            mapping = new { snapshot.Name, id = snapshot.Mapping, snapshot.Contract },
+            snapshot.Portal,snapshot.Partner,snapshot.Operation,snapshot.Outcome
         };
-        var lines = job.Timeline.Where(line => line.At >= incident.Opened && line.At <= (incident.Closed ?? long.MaxValue))
+        var lines = job.Timeline.Skip(incident.Start).Take((incident.End ?? job.Timeline.Count) - incident.Start)
             .Select(line => line.Summary.StartsWith("Unmapped") ? line with { Summary = "Unmapped notification" } : line);
         var files = new Dictionary<string,string>
         {

@@ -2,10 +2,17 @@ internal sealed record EvidenceLine(long At, string Summary, int Revision, Guid 
     string? TraceId = null, Guid? Operation = null);
 internal sealed record CaseAction(string Reference, Guid CaseId, string? Note = null);
 
+internal sealed record CaseState(string Status, int Revision, string Technician);
+internal sealed record CaseSnapshot(Guid Mapping, string Name, string Contract, CaseState Portal,
+    CaseState? Partner, Guid? Operation, string? Outcome);
+
 internal sealed class FieldCase
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public long Opened { get; set; }
+    public int Start { get; set; }
+    public int? End { get; set; }
+    public CaseSnapshot? Snapshot { get; set; }
     public long? Closed { get; set; }
     public string? Owner { get; set; }
     public string Impact { get; set; } = "Risk of sending a second technician";
@@ -19,25 +26,38 @@ internal sealed partial class FieldVisit
     public FieldCase? OpenCase => Cases.LastOrDefault(c => c.Closed == null);
     public List<EvidenceLine> Timeline { get; set; } = [];
 
-    internal void Log(long at, string summary, Guid? operation = null, string? trace = null)
+    internal void Log(long at, string summary, Guid? operation = null, string? trace = null, FieldEvent? received = null)
     {
-        Timeline.Add(new(at,summary,Current.Revision,Current.Id,
+        var fact = received ?? Current;
+        Timeline.Add(new(at,summary,fact.Revision,fact.Id,
             trace ?? System.Diagnostics.Activity.Current?.TraceId.ToString(),operation));
     }
 
-    internal void Observe(long at)
+    internal void Observe(SouthState state, int offset)
     {
+        var at = state.Seconds;
+        if (Change?.Outcome == "Checking") Issue ??= "Unknown assignment outcome. Look up the operation.";
         if (Issue != null && OpenCase == null)
         {
-            Cases.Add(new FieldCase { Opened = at });
+            Cases.Add(new FieldCase { Opened = at, Start = offset });
             Log(at,Issue);
         }
-        else if (Issue == null && OpenCase is { } active)
+        if (OpenCase is not { } incident) return;
+        var map = state.Active!;
+        var related = Change != null && Timeline.Skip(incident.Start).Any(line => line.Operation == Change.Order.Id);
+        var unavailable = Change?.Outcome == "Checking" || LastCheck is "Unknown" or "Absent" or "Stale" or "Contradictory";
+        var latest = unavailable ? null : new[] { Observed,Change?.Receipt?.Evidence }.OfType<FieldEvent>()
+            .Where(e => e.Revision >= Current.Revision).OrderByDescending(e => e.Revision).FirstOrDefault();
+        incident.Snapshot = new(map.Id,map.Name,map.Contract,new(Status,Current.Revision,Current.Technician),
+            latest == null ? null : new(map.Translate(latest.Code) ?? "Unknown",latest.Revision,latest.Technician),
+            related ? Change?.Order.Id : null,related ? Change?.Outcome : null);
+        if (Issue != null) incident.Next = Issue;
+        else
         {
-            active.Closed = at;
+            incident.Closed = at;
             Log(at,"Reconciled with dispatch");
+            incident.End = Timeline.Count;
         }
-        if (OpenCase is { } pending) pending.Next = Issue!;
     }
 }
 

@@ -40,7 +40,22 @@ internal sealed record ShiftRow(string Reference, long? JobId, string? Portal, s
     Guid? Operation, string? Outcome, string? Issue);
 internal sealed record ShiftReport(string Id, long Cutoff, string Mode, string Drill, bool Complete, bool Clear,
     int Expected, int DistinctJobs, int Duplicates, int Exceptions, int Recovered, int Refused, int Applied,
-    List<ShiftRow> Rows);
+    List<ShiftRow> Rows)
+{
+    public string Retest => !Clear
+        ? "Keep the current technicians. Resolve the listed exceptions and repeat the full comparison."
+        : "Refresh the original bookings and check the same job numbers. " +
+            string.Join(". ",Rows.Select(r => $"{r.Reference} job {r.JobId} should show {r.Portal}")) +
+            ". Stop and contact support if any technician or job differs.";
+    private static string Count(int count, string item) => $"{count} {item}{(count == 1 ? "" : "s")}";
+    public string Handover => $"South at {Cutoff} simulated seconds, mode {Mode}. " +
+        $"{Count(Expected,"eligible visit")}, {Count(DistinctJobs,"job")}, {Count(Duplicates,"duplicate")}, {Count(Exceptions,"exception")}. " +
+        $"{Count(Recovered,"history repair")}. {Count(Refused,"change")} refused, {Applied} applied. " +
+        (!Complete ? "Incomplete dispatcher evidence. Hold changes." :
+         !Clear ? "Hold for review. " + string.Join(" ",Rows.Where(r => r.Issue != null).Select(r => $"{r.Reference} · {r.Issue}.")) :
+         Mode == "Pilot" ? "Ask the supervisor to confirm this shift. Do not expand the pilot." :
+         "Records agree. Keep the current restriction until the supervisor reviews it.");
+}
 
 internal sealed partial class SouthService
 {

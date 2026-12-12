@@ -1,6 +1,8 @@
 import { useState } from "react";
+import type { Run } from "./south";
 
 type Report = {
+  retest: string; handover: string;
   id: string; cutoff: number; mode: string; drill: string; clear: boolean; complete: boolean;
   expected: number; distinctJobs: number; exceptions: number; duplicates: number;
   recovered: number; refused: number; applied: number;
@@ -8,7 +10,13 @@ type Report = {
     outcome?: string; operation?: string; issue?: string }[];
 };
 
-export function Shift() {
+export function Shift({ mode,run }: { mode:string; run:Run }) {
+  const [reason,setReason] = useState("");
+  async function decide(action:string) {
+    await run("decision",{ action,reason,evidence:report?.id },"supervisor");
+    setReport(undefined);
+    setReason("");
+  }
   const [report,setReport] = useState<Report>();
   const [busy,setBusy] = useState(false);
   const [failed,setFailed] = useState(false);
@@ -40,7 +48,7 @@ export function Shift() {
         {!report.complete ? "Incomplete" : report.clear ? "Ready for supervisor review" : "Hold for review"}
       </h3>
       <p>Snapshot at {report.cutoff}s · {report.mode} · {report.drill === "Healthy" ? "Dispatcher" : report.drill + " drill"}</p>
-      <p>{report.expected} eligible · {report.distinctJobs} jobs · {report.duplicates} duplicates · {report.exceptions} exceptions</p>
+      <p>Eligible visits {report.expected} · Jobs {report.distinctJobs} · Duplicates {report.duplicates} · Exceptions {report.exceptions}</p>
       <div style={{ overflowX:"auto" }}><table aria-label="Shift comparison">
         <thead><tr><th>Booking / job</th><th>Portal</th><th>Dispatcher</th><th>Change</th><th>Check</th></tr></thead>
         <tbody>{report.rows.map(row => <tr key={row.reference} className={row.issue ? "failed-row" : ""}>
@@ -52,6 +60,16 @@ export function Shift() {
       <a download="south-shift.json" href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(report,null,2))}>
         Download shift
       </a>
+      <h4>Customer retest</h4><p>{report.retest}</p>
+      <h4>Supervisor handover</h4><p>{report.handover}</p>
     </>}
+    <div className="settings">
+      <label>Shift decision reason<input value={reason} maxLength={180} onChange={e => setReason(e.target.value)}/></label>
+      <button disabled={!reason.trim() || !report?.clear || report.drill !== "Healthy" ||
+        !["Pilot","Hold"].includes(mode)} onClick={() => decide("Continue")}>Continue South</button>
+      <button disabled={!reason.trim() || mode === "Supervised"} onClick={() => decide("Hold")}>Hold changes</button>
+      <button disabled={!reason.trim() || mode === "Supervised"} onClick={() => decide("Rollback")}>Roll back to supervised</button>
+    </div>
+    <p>Hold stops new changes. Rollback keeps history and receipt lookup but ends automation for this rehearsal.</p>
   </section>;
 }

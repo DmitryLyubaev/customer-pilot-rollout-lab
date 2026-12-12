@@ -35,6 +35,7 @@ export function South() {
   };
   useEffect(() => { void run(); }, []);
   const s = board?.state;
+  const manual = board?.rows?.find(row => row.reference === "RG-S-201");
   return <main className="workspace dispatch">
     {error && <p role="alert" className="text-bad">{error}</p>}
     {board && !board.enabled && <p>Start a fresh rehearsal with <code>npm run south</code>.</p>}
@@ -42,14 +43,19 @@ export function South() {
       {s && !s.ready && <section className="panel">
         <h2>Is the first technician already travelling?</h2>
         <p>Rehearse North dispatch and correction. Confirm RG-S-201 while South is manual.</p>
-        <button className="primary" onClick={() => run("prepare", {}, "supervisor")}>Prepare rehearsal</button>
+        <div className="actions">
+          <button className="primary" onClick={() => run("prepare", {}, "supervisor")}>Prepare rehearsal</button>
+          <button onClick={() => run("quick", {}, "supervisor")}>Open prepared incident</button>
+        </div>
+        <p>The shortcut simulates the supervisor's approval, activates South and withholds Ari's departure notice.</p>
       </section>}
       {s?.ready && <section className="panel panel-heading">
-        <strong>North {board?.north?.matched}/{board?.north?.expected} · RG-S-201 manual</strong>
+        <strong>North {board?.north?.matched}/{board?.north?.expected} · RG-S-201 {manual?.booking === "Confirmed" &&
+          manual.state === "Manual" && manual.jobId == null ? "manual" : "needs review"}</strong>
         <button onClick={() => run()}>Refresh desk</button>
       </section>}
-      {s?.ready && <section className="panel">
-        <h2>Shadow check | South</h2>
+      {s?.ready && <details className="panel" open={!s.jobs.length}>
+        <summary>Shadow check | South · {s.previews.length} previews</summary>
         <p>Compare the dispatcher's codes with the supervisor's independent log.</p>
         <div className="actions">
           <button onClick={() => run("preview", { name: "Swapped" })}>Test swapped codes</button>
@@ -71,7 +77,7 @@ export function South() {
           </div>}
           {s.active && <p>South enabled · {s.active.name}</p>}
         </>}
-      </section>}
+      </details>}
       {s?.active && s.jobs.length === 0 && <button className="primary" onClick={() => run("launch")}>Confirm three visits</button>}
       {board && s && s.jobs.length > 0 && <FieldBoard jobs={s.jobs} rows={board.rows} now={s.seconds} enabled={s.mode === "Pilot"} run={run}/>}
       {s && s.jobs.length > 0 && <section className="panel">
@@ -92,7 +98,7 @@ export function South() {
           <button onClick={() => run("check",{ seconds:0, fault:"Offline", force:true })}>Simulate failed check</button>
         </div>
       </section>}
-      {s && s.jobs.length > 0 && <Shift/>}
+      {s && s.jobs.length > 0 && <Shift mode={s.mode} run={run}/>}
     </fieldset>
     {busy && <p role="status">Checking the pilot…</p>}
   </main>;

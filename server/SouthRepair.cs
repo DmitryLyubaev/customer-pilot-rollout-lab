@@ -36,14 +36,8 @@ internal sealed partial class SouthService
             job.Receive(e,s,"Partner history");
         }
         if (job.Quarantined != null || job.Conflicts.Count != 0) return 0;
-        if (job.Current == end && job.Issue == null)
-        {
-            job.RepairThrough = null;
-            job.RecoveredHistory = true;
-            job.LastCheck = "Recovered";
-            job.VerifiedAt = s.Seconds;
-        }
-        else job.Issue = "Incomplete history through r" + end.Revision + ". Continue recovery.";
+        if (job.RepairThrough != null)
+            job.Issue = "Incomplete history through r" + end.Revision + ". Continue recovery.";
         return job.Current.Revision - start;
     });
 }

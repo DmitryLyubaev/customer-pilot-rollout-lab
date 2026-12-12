@@ -1,5 +1,5 @@
 internal sealed record SupervisorReason(string Reason);
-internal sealed record ControlDecision(string Mode, string Actor, long Seconds, string Reason);
+internal sealed record ControlDecision(string Mode, string Actor, long Seconds, string Reason, string? Evidence);
 
 internal sealed partial class SouthState
 {
@@ -8,11 +8,11 @@ internal sealed partial class SouthState
     public bool ProbePassed { get; set; }
     public List<ControlDecision> Decisions { get; set; } = [];
 
-    internal void Control(string mode, string reason, string actor = "Supervisor")
+    internal void Control(string mode, string reason, string actor = "Supervisor", string? evidence = null)
     {
         if (string.IsNullOrWhiteSpace(reason) || reason.Length > 180) throw new RolloutConflict("Record a short decision reason.");
         Mode = mode;
-        Decisions.Add(new(mode,actor,Seconds,reason.Trim()));
+        Decisions.Add(new(mode,actor,Seconds,reason.Trim(),evidence));
         ProbePassed = false;
         foreach (var job in Jobs)
         {

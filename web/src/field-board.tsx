@@ -1,7 +1,7 @@
 import type { Run } from "./south";
 import { Assignment, type Proposal } from "./assignment";
 import { CaseQueue, type CaseFacts } from "./case-queue";
-export type Visit = { reference: string; booking: string; state: string; jobId: number };
+export type Visit = { reference: string; booking: string; state: string; jobId: number | null };
 export type Job = CaseFacts & {
   change?: { outcome: string; order: { id: string } };
   canReview: boolean; review?: Proposal; approval?: string;
@@ -40,7 +40,8 @@ export function FieldBoard({ jobs, rows, now, run, enabled }: { jobs: Job[]; row
           <button className="primary" onClick={() => run("repair",{ reference:job.reference })}>Recover history</button>}
         {enabled && job.canReview && <Assignment job={job} now={now} run={run}/>}
         {job.change && <p><strong>{job.change.outcome}</strong> · {job.change.outcome === "Refused"
-          ? "Partner revision changed. Keep the original technician." : "Check the original operation."}</p>}
+          ? "Partner revision changed. Keep the original technician."
+          : job.change.outcome === "Applied" ? "Change verified on the original job." : "Look up the original operation. Do not resend."}</p>}
         {job.change?.outcome === "Checking" && <button className="primary"
           onClick={() => run("receipt",{ reference:job.reference, id:job.change!.order.id })}>Look up change</button>}
       </article>;

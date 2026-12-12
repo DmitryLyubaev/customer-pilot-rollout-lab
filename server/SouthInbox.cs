@@ -16,14 +16,16 @@ internal sealed partial class FieldVisit
             throw new RolloutConflict("Notification outside the South pilot.");
         var original = state.Jobs.SelectMany(j => j.Inbox).FirstOrDefault(item => item.Id == e.Id);
         if (original == e) return "Duplicate";
-        if (original != null || Inbox.Any(item => item.Revision == e.Revision))
+        if (original != null || Inbox.Any(item => item.Revision == e.Revision) ||
+            (Observed?.Revision == e.Revision && Observed != e) ||
+            (RepairThrough?.Revision == e.Revision && RepairThrough != e))
         {
             if (!Conflicts.Contains(e)) Conflicts.Add(e);
             Issue = "Conflict: event identity or revision reused. Investigate before reassigning.";
             return "Conflict";
         }
         Inbox.Add(e);
-        Log(state.Seconds,$"Received r{e.Revision} via {source}");
+        Log(state.Seconds,$"Received r{e.Revision} via {source}",received:e);
         if (Conflicts.Count > 0) return "Conflict";
         return Drain(state, source) > 0 ? "Applied" : "Buffered";
     }
@@ -39,7 +41,7 @@ internal sealed partial class FieldVisit
             if (status == null || Quarantined == next.Id)
             {
                 Quarantined = next.Id;
-                Issue = $"Unmapped {next.Code} at revision {next.Revision}. Review the original notification.";
+                Issue = $"Unmapped status at revision {next.Revision}. Review the original notification.";
                 return Current.Revision - initial;
             }
             var reassigned = Change is { Outcome: "Applied" } && Change.Receipt?.Evidence == next;
@@ -49,14 +51,28 @@ internal sealed partial class FieldVisit
                 Issue = "Contradictory field transition. Check partner history.";
                 return Current.Revision - initial;
             }
+            if ((next.Revision == RepairThrough?.Revision && next != RepairThrough) ||
+                (next.Revision == Observed?.Revision && next != Observed))
+            {
+                Issue = "Contradictory history. Check the expected event.";
+                return Current.Revision - initial;
+            }
             Status = status;
             Current = next;
             Source = source;
             Applied.Add(next.Id);
             Log(state.Seconds,Status + " via " + Source);
+            // A notification or a reviewed replay can finish the same page as a history read.
+            if (Current == RepairThrough)
+            {
+                RepairThrough = null;
+                RecoveredHistory = true;
+                LastCheck = "Recovered";
+            }
         }
         Issue = Inbox.Any(e => e.Revision > Current.Revision)
-            ? $"Gap at revision {Current.Revision + 1}. Do not reassign." : null;
+            ? $"Gap at revision {Current.Revision + 1}. Do not reassign."
+            : Target > Current.Revision ? "Missing update. Check the remaining partner history." : null;
         return Current.Revision - initial;
     }
 }

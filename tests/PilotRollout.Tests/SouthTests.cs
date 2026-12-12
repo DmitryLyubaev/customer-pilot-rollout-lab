@@ -75,7 +75,7 @@ public sealed partial class DispatchTests
         Assert.Equal(3L,await Sql("SELECT count(*) FROM partner_job"));
     }
 
-    private async Task<SouthService> ActiveSouth(WebApplication host)
+    private async Task<SouthService> ActiveSouth(SouthFixture host)
     {
         var desk = host.Services.GetRequiredService<SouthService>();
         await desk.Prepare();
@@ -101,7 +101,7 @@ public sealed partial class DispatchTests
         Assert.Equal(6L,await Sql("SELECT count(*) FROM partner_job"));
     }
 
-    private async Task<SouthService> StartVisits(WebApplication host)
+    private async Task<SouthService> StartVisits(SouthFixture host)
     {
         var desk = await ActiveSouth(host);
         await desk.Launch();
@@ -502,7 +502,156 @@ public sealed partial class DispatchTests
         Assert.False((await desk.Shift("Healthy")).Clear);
     }
 
-    private async Task<WebApplication> SouthHost()
+    [Fact]
+    public async Task South36ContinueRequiresCurrentEvidenceButProtectionWorksOffline()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var report = await desk.Shift("Healthy");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.DecideShift(new("Continue","",report.Id)));
+        await desk.Move(new("RG-S-202","GO",false));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.DecideShift(new("Continue","Stale",report.Id)));
+        var blocked = await desk.Shift("Healthy");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.DecideShift(new("Continue","Not ready",blocked.Id)));
+        await desk.Check(new(600,"Healthy"));
+        await desk.Repair(new("RG-S-202"));
+        var current = await desk.Shift("Healthy");
+        await desk.DecideShift(new("Continue","Supervisor retested",current.Id));
+        await Sql("UPDATE partner_fixture SET fault='Offline'");
+        await desk.DecideShift(new("Hold","Partner unavailable",null));
+        await desk.DecideShift(new("Rollback","Supervised changes only",null));
+        await Sql("UPDATE partner_fixture SET fault='Ready'");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Propose(new("RG-S-203","Dee","Should fail")));
+        var after = await desk.Shift("Healthy");
+        Assert.Equal("Supervised",after.Mode);
+        Assert.Equal(3,after.DistinctJobs);
+        Assert.Equal(4L,await Sql("SELECT count(*) FROM technician_history"));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.DecideShift(new("Continue","Cannot undo rollback",after.Id)));
+    }
+
+    [Fact]
+    public async Task South36HistoryQuarantineReleasesCheckpointAndDrainsNewerUpdates()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-202";
+        await desk.Move(new(id,"TRAVEL",false));
+        await desk.Check(new(600,"Healthy"));
+        await desk.Repair(new(id));
+        var map = await desk.PreviewMap("Extended");
+        await desk.Accept(new(map.Id,"South","Checked the departure alias"));
+        await desk.Enable(map.Id);
+        await desk.Move(new(id,"SITE",true));
+        await desk.Replay(id);
+        var job = (await desk.Read()).Visit(id);
+        Assert.Null(job.RepairThrough);
+        Assert.Equal("On site",job.Status);
+        Assert.Null(job.Issue);
+        Assert.True((await desk.Shift("Healthy")).Clear);
+    }
+
+    [Fact]
+    public async Task South36NotificationBeforeLookupCannotReplaceOrObstructReceipt()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var proposal = await ApprovedChange(desk,"RG-S-204");
+        var op = await desk.Send(new(proposal.Reference,proposal.Id));
+        var client = host.Services.GetRequiredService<DispatcherClient>();
+        var fact = await client.Field<FieldSnapshot>($"field/{proposal.JobId}");
+        await desk.Notify(fact.Event!);
+        Assert.False((await desk.Shift("Healthy")).Clear);
+        await desk.Recover(new(proposal.Reference,op));
+        var job = (await desk.Read()).Visit(proposal.Reference);
+        Assert.Equal("Dee",job.Current.Technician);
+        Assert.Single(job.Applied);
+        Assert.True((await desk.Shift("Healthy")).Clear);
+    }
+
+    [Fact]
+    public async Task South36CaseSnapshotIsStableAndSupportOmitsPrivateCodes()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-202";
+        await desk.Check(new(0,"Offline",true));
+        var incident = (await desk.Read()).Visit(id).OpenCase!;
+        Assert.Contains("\"partner\":null",(await desk.Bundle(id,incident.Id)).Files["case.json"]);
+        await desk.Check(new(0,"Healthy",true));
+        var first = await desk.Bundle(id,incident.Id);
+        await desk.Check(new(0,"Offline",true));
+        await desk.Check(new(0,"Healthy",true));
+        var e = await desk.Move(new(id,"GO",false));
+        await desk.Notify(e with {Code = "DUMMY_SECRET"});
+        Assert.DoesNotContain("DUMMY_SECRET",System.Text.Json.JsonSerializer.Serialize(await desk.Evidence(id)));
+        Assert.Equal(first.Sha256,(await desk.Bundle(id,incident.Id)).Sha256);
+    }
+
+    [Fact]
+    public async Task South36OlderReceiptCannotConcealANewerDeparture()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-204";
+        var proposal = await ApprovedChange(desk,id);
+        var op = await desk.Send(new(id,proposal.Id));
+        await desk.Move(new(id,"GO",false));
+        await desk.Check(new(600,"Healthy"));
+        await desk.Recover(new(id,op));
+        Assert.NotNull((await desk.Read()).Visit(id).OpenCase);
+        Assert.Contains("Missing update",(await desk.Evidence(id)).Uncertainty);
+        await desk.Repair(new(id));
+        Assert.Equal("En route",(await desk.Read()).Visit(id).Status);
+        Assert.True((await desk.Shift("Healthy")).Clear);
+    }
+
+    [Fact]
+    public async Task South36ConflictAgainstAnObservedEventPreservesLastKnownState()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-202";
+        var movement = await desk.Move(new(id,"GO",false));
+        await desk.Check(new(600,"Healthy"));
+        Assert.Equal("Conflict",await desk.Notify(movement with { Id = Guid.NewGuid() }));
+        var job = (await desk.Read()).Visit(id);
+        Assert.Equal(1,job.Current.Revision);
+        Assert.NotNull(job.OpenCase);
+        Assert.False(job.CanReview);
+    }
+
+    [Fact]
+    public async Task South36AuthoritativeCheckRejectsConflictingBufferedRevision()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-202";
+        var first = await desk.Move(new(id,"GO",false));
+        var last = await desk.Move(new(id,"SITE",false));
+        var conflicting = last with { Id = Guid.NewGuid() };
+        await desk.Notify(conflicting);
+        await desk.Check(new(600,"Healthy"));
+        await desk.Notify(first);
+        var job = (await desk.Read()).Visit(id);
+        Assert.DoesNotContain(conflicting.Id,job.Applied);
+        Assert.Contains(last,job.Conflicts);
+        Assert.NotNull(job.OpenCase);
+        Assert.False((await desk.Shift("Healthy")).Clear);
+    }
+
+    private sealed class SouthFixture(WebApplication host) : IAsyncDisposable
+    {
+        internal IServiceProvider Services => host.Services;
+
+        public async ValueTask DisposeAsync()
+        {
+            // Wait for worker transactions to end before the test drops its schema.
+            try { await host.StopAsync(); }
+            finally { await host.DisposeAsync(); }
+        }
+    }
+
+    private async Task<SouthFixture> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -518,6 +667,6 @@ public sealed partial class DispatchTests
         host.MapDispatch();
         host.MapSouth();
         await host.StartAsync();
-        return host;
+        return new SouthFixture(host);
     }
 }

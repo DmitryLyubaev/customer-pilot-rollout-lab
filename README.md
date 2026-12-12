@@ -16,6 +16,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.36 | Require fresh evidence for continuation and support supervised rollback |
 | v1.0.0.35 | Reconcile individual assignments and receipts at shift end |
 | v1.0.0.34 | Export a scoped case bundle with offline integrity checks |
 | v1.0.0.33 | Link field decisions and recovery traces across restart |
