@@ -88,6 +88,30 @@ test("South stale tab cannot approve and lost assignment survives process restar
   } finally { await server.stop(); }
 });
 
+test("case download verifies offline and rejects a changed timeline", async ({page}) => {
+  const server = new LabServer(true);
+  await server.start();
+  try {
+    await prepare(server);
+    await post(server,"move",{reference:"RG-S-202",code:"GO",notify:false},"partner");
+    await post(server,"check",{seconds:600,fault:"Healthy"});
+    await page.goto(server.origin + "/#south");
+    await page.getByText("RG-S-202 evidence timeline").click();
+    const ready = page.waitForEvent("download");
+    await page.getByText("Export case RG-S-202").click();
+    const file = await (await ready).path();
+    await server.stop();
+    const { readFile, writeFile } = await import("node:fs/promises");
+    const { spawnSync } = await import("node:child_process");
+    const verify = () => spawnSync(process.execPath,["scripts/check-case.mjs",file]);
+    expect(verify().status).toBe(0);
+    const bundle = JSON.parse(await readFile(file,"utf8"));
+    bundle.files["timeline.json"] += " ";
+    await writeFile(file,JSON.stringify(bundle));
+    expect(verify().status).toBe(1);
+  } finally { await server.stop(); }
+});
+
 async function post(server: LabServer, path: string, body: object, role = "operator") {
   const response = await fetch(server.origin + "/api/south/" + path, {
     headers: { "X-Pilot-Role": role, "Content-Type": "application/json" },

@@ -16,6 +16,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.34 | Export a scoped case bundle with offline integrity checks |
 | v1.0.0.33 | Link field decisions and recovery traces across restart |
 | v1.0.0.32 | Hold South changes after three failed checks |
 | v1.0.0.31 | Recover a committed change by its original operation ID |

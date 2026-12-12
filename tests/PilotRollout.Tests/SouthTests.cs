@@ -456,6 +456,29 @@ public sealed partial class DispatchTests
         Assert.DoesNotContain(spans.SelectMany(x => x.Tags),t => t.Value?.Contains("Shift relief") == true);
     }
 
+    [Fact]
+    public async Task South34BundleOmitsUnrelatedFieldsAndOperatorText()
+    {
+        await using var host = await SouthHost();
+        var service = await StartVisits(host);
+        const string id = "RG-S-202";
+        await service.Move(new(id,"GO",false));
+        await service.Check(new(600,"Healthy"));
+        var issue = (await service.Read()).Visit(id).OpenCase!;
+        await service.Claim(new(id,issue.Id),"Lee");
+        await service.Note(new(id,issue.Id,"DUMMY_SECRET /synthetic/file"),"Lee");
+        var bundle = await service.Bundle(id,issue.Id);
+        var raw = string.Join("",bundle.Files.Values);
+        Assert.Contains("Missing update",raw);
+        Assert.Contains("En route",raw);
+        Assert.Contains(id,raw);
+        Assert.DoesNotContain("DUMMY_SECRET",raw);
+        Assert.DoesNotContain("synthetic/file",raw);
+        Assert.DoesNotContain("RG-S-203",raw);
+        Assert.DoesNotContain("North",raw);
+        await Assert.ThrowsAsync<RolloutConflict>(() => service.Bundle("RG-S-203",issue.Id));
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();
