@@ -1,8 +1,18 @@
 # South | Verification receipt
 
-The baseline was `6da9d2062b4dab44180639d1982ebd375af2ef0c` on main. Each release has one product commit, a matching VERSION and an entry in the descending README index. The evidence below was produced locally with synthetic data. **Hosted GitHub Actions was not run** on this local branch.
+The baseline was `6da9d2062b4dab44180639d1982ebd375af2ef0c` on main. Each release has a matching VERSION and an entry in the descending README index. This report records local checks with synthetic data. [GitHub Actions](https://github.com/DmitryLyubaev/customer-pilot-rollout-lab/actions/workflows/ci.yml) records hosted results separately.
 
-## Regression checkpoints
+## Review fixes for 1.0.0.36
+
+The application and tests at `e8184f9c972a85b74c98f8ba1fd33b6744323929` passed 51 PostgreSQL xUnit tests and 33 Playwright checks locally. The Playwright total includes 31 browser scenarios and two checks of the Aspire trace matcher. The Release build, TypeScript check and locked dependency restores passed.
+
+- A failed check opened three cases after a clean comparison. The desk discarded the old report and its download, disabled **Continue South** and still allowed a protective hold. A fresh comparison showed three exceptions. The test also changes evidence through a separate request and refreshes the desk at the same simulated time.
+- Five consecutive instrumented Chromium walkthroughs passed with retries disabled. For the 204 operation, the test now waits for the failed send and Applied partner decision on one trace. After restart it requires a distinct lookup trace linked to the original send span and a recovery child of that lookup.
+- The final run again reconciled the three original jobs with one history repair, one refusal, one applied change and no duplicates or exceptions. The exported case passed verification and a modified timeline failed. The original example downloads and trace IDs below are retained for comparison.
+
+The [CI workflow](../.github/workflows/ci.yml) runs the offline suites. The Aspire dashboard check runs separately on the local machine.
+
+## Original regression checkpoints
 
 | Product | Tested commit | PostgreSQL xUnit | Chromium Playwright |
 | --- | --- | ---: | ---: |
@@ -12,7 +22,7 @@ The baseline was `6da9d2062b4dab44180639d1982ebd375af2ef0c` on main. Each releas
 | 1.0.0.31 | `eb0dd61` | 39 | 27 |
 | 1.0.0.36 | `5d43d2c` | 51 | 30 |
 
-The final run used Windows, Node.js 24.14.0, .NET SDK 10.0.201, Chromium 156.0.8078.4, PostgreSQL 17.12 and Aspire dashboard 17.0.0 through WSL Docker Compose. The [local commands](../README.md#automated-checks) use the same locked dependencies and suites as [CI](../.github/workflows/ci.yml). The browser suite includes the local MCP stdio client. No model or hosted credentials are required.
+The original 1.0.0.36 run used Windows, Node.js 24.14.0, .NET SDK 10.0.201, Chromium 156.0.8078.4, PostgreSQL 17.12 and Aspire dashboard 17.0.0 through WSL Docker Compose. The [local commands](../README.md#automated-checks) use the same locked dependencies and suites as [CI](../.github/workflows/ci.yml). The browser suite includes the local MCP stdio client. No model or hosted credentials are required.
 
 ## Three visits at the same cut-off
 
@@ -29,7 +39,7 @@ All three visits involved an operator in this deliberately faulted rehearsal. On
 
 ## Evidence sources
 
-All final app, launcher, browser, telemetry and download evidence in this report uses `5d43d2c377e14cba9937da8362397cabd11ba885`. The later documentation commit adds the records and walkthrough only. No historical CSV or earlier verification report was replaced.
+The original checks, launcher results, traces and downloads below are from `5d43d2c377e14cba9937da8362397cabd11ba885`. The review fixes above have a separate test result. No historical CSV or earlier verification report was replaced.
 
 | Test | Observed result |
 | --- | --- |
