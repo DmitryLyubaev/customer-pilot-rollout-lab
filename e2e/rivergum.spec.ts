@@ -1,0 +1,43 @@
+import { test as base, expect, type APIRequestContext } from "@playwright/test";
+import { LabServer } from "./backend.js";
+
+const test = base.extend<{ server: LabServer }>({
+  server: async ({}, use) => {
+    const server = new LabServer();
+    await server.start();
+    try {
+      await use(server);
+    } finally {
+      await server.stop();
+    }
+  },
+});
+
+const operator = { "X-Pilot-Role": "operator" };
+const supervisor = { "X-Pilot-Role": "supervisor" };
+const partner = { "X-Pilot-Role": "partner" };
+const mapping = "depot,route,zone\nNorth,BNE-N,Australia/Brisbane\nSouth,BNE-S,Australia/Brisbane";
+
+function api(server: LabServer, request: APIRequestContext) {
+  return async (path: string, data?: object, headers = operator, expected = 200) => {
+    const url = server.origin + "/api/rivergum/" + path;
+    const response = data === undefined ? await request.get(url) : await request.post(url, { headers, data });
+    expect(response.status(), path + " " + (await response.text()).slice(0, 160)).toBe(expected);
+    return response.json();
+  };
+}
+
+test("depot CSV rejects all bad rows and keeps both depots manual across restart", async ({ server, request, page }) => {
+  const call = api(server, request);
+  const draft = await call("draft", { csv: mapping });
+  expect(draft.rows.map((row: { depot: string }) => row.depot)).toEqual(["North", "South"]);
+  const csv = "depot,route,zone\nNorth,,Bad/Zone\nNorth,BNE-S,Australia/Brisbane";
+  const invalid = await call("draft", { csv }, operator, 400);
+  expect(invalid.errors.join(" ")).toMatch(/line 2.*route.*line 2.*zone.*line 3.*duplicate/i);
+  await server.stop();
+  await server.start();
+  expect(await call("draft")).toEqual(draft);
+  await page.goto(server.origin + "/#dispatch");
+  await expect(page.getByText("Manual", { exact: true })).toHaveCount(2);
+  expect((await (await request.get(server.origin + "/api/rollout")).json()).accounts).toHaveLength(2);
+});

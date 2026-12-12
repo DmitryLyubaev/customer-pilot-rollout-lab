@@ -16,6 +16,7 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<RolloutStore>();
 builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton<RecoveryStore>();
+builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddHostedService<BookingWorker>();
 
 const string serviceName = "customer-pilot-rollout-lab";
@@ -89,5 +90,6 @@ using (var file = new StreamReader(typeof(Program).Assembly.GetManifestResourceS
 
 app.MapBookingIncident();
 app.MapRecovery();
+app.MapDispatch();
 
 app.Run();

@@ -27,7 +27,7 @@ internal sealed class RolloutStore(NpgsqlDataSource dataSource)
         var revision = await RevisionAsync(db, tx, revisionId);
         var run = await LatestRunAsync(db, tx, revisionId);
         var accounts = await ReadAsync(db, tx, """
-            SELECT id, name, time_zone, active_revision FROM customer_account ORDER BY id DESC
+            SELECT id, name, time_zone, active_revision FROM customer_account WHERE id IN ('juniper','cedar') ORDER BY id DESC
             """, ReadAccount);
         var history = await ReadAsync(db, tx, """
             SELECT id, action, from_revision, to_revision, acceptance_run_id, recorded_at

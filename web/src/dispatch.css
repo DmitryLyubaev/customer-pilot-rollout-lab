@@ -1,0 +1,7 @@
+.dispatch { display: grid; gap: 18px; }
+.dispatch textarea { font: 0.9rem/1.5 monospace; padding: 10px; border: 1px solid #aebfb9; border-radius: 8px; }
+.dispatch .actions { align-items: end; margin-bottom: 12px; }
+.dispatch h3, .dispatch p, .dispatch table { margin-top: 12px; }
+.dispatch label { max-width: 100%; }
+.dispatch input { min-width: 0; }
+.dispatch .panel { overflow-x: auto; }

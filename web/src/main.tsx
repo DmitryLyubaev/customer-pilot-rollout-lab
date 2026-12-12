@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BookingStatusView, SupportTimelineView } from "./booking-incident";
 import { CallbackRecoveryView } from "./recovery";
 import { dateTime, errorMessage, request } from "./shared";
+import { DispatchView } from "./dispatch";
 import "./style.css";
 
 type TimeBasis = "UTC" | "Local";
@@ -44,6 +45,7 @@ const views = [
   { hash: "#booking", link: "Booking status", title: "Booking status", subtitle: "Customer view", View: BookingStatusView },
   { hash: "#support", link: "Support timeline", title: "Support timeline", subtitle: "Local demo operator", View: SupportTimelineView },
   { hash: "#recovery", link: "Callback recovery", title: "Callback recovery", subtitle: "Juniper Field Services", View: CallbackRecoveryView },
+  { hash: "#dispatch", link: "Dispatch pilot", title: "Rivergum Mobile Repairs", subtitle: "Brisbane dispatch pilot · Local simulation", View: DispatchView },
 ];
 
 function currentView() {

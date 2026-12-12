@@ -6,6 +6,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.7 | Validate and save Rivergum depot drafts |
 | v1.0.0.6 | V6 compatibility at `d2002fb79bb459c26d2095d3f22ce04fbc6d352b` with an embedded release number |
 
 ## Original pilot
