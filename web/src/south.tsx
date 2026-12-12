@@ -5,6 +5,8 @@ import { FieldBoard, type Job, type Visit } from "./field-board";
 
 type State = {
   ready: boolean;
+  mode: string; failures: number; probePassed: boolean;
+  decisions: { mode: string; actor: string; seconds: number; reason: string }[];
   jobs: Job[];
   seconds: number;
   signoffs: { review: { mapId: string; reason: string } }[];
@@ -70,13 +72,23 @@ export function South() {
         </>}
       </section>}
       {s?.active && s.jobs.length === 0 && <button className="primary" onClick={() => run("launch")}>Confirm three visits</button>}
-      {board && s && s.jobs.length > 0 && <FieldBoard jobs={s.jobs} rows={board.rows} now={s.seconds} run={run}/>}
+      {board && s && s.jobs.length > 0 && <FieldBoard jobs={s.jobs} rows={board.rows} now={s.seconds} enabled={s.mode === "Pilot"} run={run}/>}
       {s && s.jobs.length > 0 && <section className="panel">
-        <h2>Field checks · {s.seconds}s elapsed</h2>
+        <div className="panel-heading"><h2>Field checks · {s.seconds}s elapsed</h2><strong>South · {s.mode}</strong></div>
+        <p>{s.failures} consecutive failed checks. After three, a supervisor must review a healthy probe.</p>
+        {s.mode === "Suspended" && <form className="settings" onSubmit={e => {
+          e.preventDefault();
+          void run("resume",{ reason:new FormData(e.currentTarget).get("reason") },"supervisor");
+        }}>
+          <label>Resume reason<input name="reason" required maxLength={180}/></label>
+          <button disabled={!s.probePassed}>Resume changes</button>
+        </form>}
+        {s.decisions.map((d,i) => <p key={i}>{d.seconds}s · {d.actor} · {d.mode} · {d.reason}</p>)}
         <p>Check active visits at ten minutes. Dispatch alerts still use five minutes.</p>
         <div className="actions">
           {[599,1,600].map(seconds => <button key={seconds} onClick={() => run("check", { seconds, fault:"Healthy" })}>Advance {seconds}s</button>)}
           <button onClick={() => run("check",{ seconds:0, fault:"Healthy", force:true })}>Check now</button>
+          <button onClick={() => run("check",{ seconds:0, fault:"Offline", force:true })}>Simulate failed check</button>
         </div>
       </section>}
     </fieldset>

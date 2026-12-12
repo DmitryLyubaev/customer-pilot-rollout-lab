@@ -10,6 +10,7 @@ internal sealed partial class SouthService
     internal Task<int> Repair(HistoryRequest input) => Change(async s =>
     {
         var job = s.Visit(input.Reference);
+        if (job.Change?.Outcome == "Checking") throw new RolloutConflict("Look up the original operation first.");
         var end = job.RepairThrough ?? job.Observed;
         if (end == null || end.Revision <= job.Current.Revision || job.Conflicts.Count != 0 || job.Quarantined != null)
             throw new RolloutConflict("Check the partner revision and resolve conflicts first.");

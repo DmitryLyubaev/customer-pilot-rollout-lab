@@ -17,6 +17,7 @@ internal sealed partial class SouthService
         if (job.Issue != null) return "Keep the assignment. " + job.Issue;
         if (job.Change != null) return $"{job.Change.Outcome} · {job.Current.Technician} · {job.Status}. Check operation {job.Change.Order.Id} before another change.";
         if (job.Status != "Assigned") return $"Keep {job.Current.Technician}. Visit is {job.Status}.";
+        if (s.Mode != "Pilot") return "Changes are on hold. Keep the current technician.";
         if (s.Seconds-job.VerifiedAt >= 600) return "Evidence expired. Check the partner.";
         return "Assigned. Obtain a fresh review before changing technician.";
     }

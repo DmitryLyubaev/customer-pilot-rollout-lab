@@ -68,11 +68,19 @@ internal sealed partial class SouthService
         return Change(async s =>
         {
             var checkedJobs = 0;
+            var healthy = true;
             foreach (var job in s.Jobs.Where(j => j.Status != "Completed" && (sweep.Force || s.Seconds - j.VerifiedAt >= 600)))
             {
-                job.Compare(await Snapshot(job.JobId, sweep.Fault),s.Seconds);
+                healthy &= job.Compare(await Snapshot(job.JobId, sweep.Fault),s.Seconds);
                 job.Log(s.Seconds,"Partner check · " + job.LastCheck);
                 checkedJobs++;
+            }
+            if (checkedJobs > 0)
+            {
+                s.Failures = healthy ? 0 : s.Failures + 1;
+                s.ProbePassed = healthy && sweep.Force && s.Jobs.All(j => j.Issue == null);
+                if (s.Mode == "Pilot" && s.Failures >= 3)
+                    s.Control("Suspended","Three failed South field checks","Monitor");
             }
             return checkedJobs;
         },sweep.Seconds);

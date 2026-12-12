@@ -383,6 +383,46 @@ public sealed partial class DispatchTests
         Assert.Equal(1L,await Sql("SELECT count(*) FROM technician_history WHERE operation_id IS NOT NULL"));
     }
 
+    [Fact]
+    public async Task South32OutageBlocksNewWorkButAllowsRecoveryAndNeedsExplicitResume()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var stale = await ApprovedChange(desk,"RG-S-203");
+        var change = await ApprovedChange(desk,"RG-S-204");
+        var id = await desk.Send(new(change.Reference,change.Id));
+        for (int i=0;i<2;i++) await desk.Check(new(0,"Offline",true));
+        Assert.Equal("Pilot",(await desk.Read()).Mode);
+        await desk.Check(new(0,"Offline",true));
+        Assert.Equal("Suspended",(await desk.Read()).Mode);
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Resume(new("Unverified")));
+        await desk.Move(new("RG-S-202","GO",true));
+        await desk.Recover(new(change.Reference,id));
+        await desk.Check(new(0,"Healthy",true));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Propose(new("RG-S-203","Dee","Too soon")));
+        await desk.Resume(new("Healthy probe and supervisor review"));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Send(new(stale.Reference,stale.Id)));
+        var after = await desk.Read();
+        Assert.Equal("Pilot",after.Mode);
+        Assert.Equal("En route",after.Visit("RG-S-202").Status);
+        Assert.Equal("Dee",after.Visit("RG-S-204").Current.Technician);
+        Assert.Equal(1L,await Sql("SELECT count(*) FROM technician_receipt"));
+        Assert.True((await host.Services.GetRequiredService<DispatchStore>().GateAsync(host.Services.GetRequiredService<DispatcherClient>())).Eligible);
+    }
+
+    [Fact]
+    public async Task South32HistoryCannotStandInForAReceipt()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var proposal = await ApprovedChange(desk,"RG-S-204");
+        var op = await desk.Send(new(proposal.Reference,proposal.Id));
+        await desk.Check(new(0,"Healthy",true));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Repair(new(proposal.Reference)));
+        await desk.Recover(new(proposal.Reference,op));
+        Assert.Equal("Dee",(await desk.Read()).Visit(proposal.Reference).Current.Technician);
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

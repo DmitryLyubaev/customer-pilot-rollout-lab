@@ -11,7 +11,7 @@ export type Job = CaseFacts & {
   current: { technician: string; revision: number; code: string };
 };
 
-export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[]; now: number; run: Run }) {
+export function FieldBoard({ jobs, rows, now, run, enabled }: { jobs: Job[]; rows: Visit[]; now: number; run: Run; enabled: boolean }) {
   return <><section aria-label="Field visits" className="south-grid">
     {jobs.map(job => {
       const visit = rows.find(v => v.reference === job.reference);
@@ -36,9 +36,9 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
         {job.quarantined && <><p>Held event {job.quarantined}</p>
           <button onClick={() => run("replay", { reference: job.reference })}>Replay reviewed event</button></>}
         {job.lastCheck && <p>Last check · {job.lastCheck} {job.target > 0 && "r" + job.target}</p>}
-        {job.target > job.current.revision && !job.quarantined &&
+        {job.target > job.current.revision && !job.quarantined && job.change?.outcome !== "Checking" &&
           <button className="primary" onClick={() => run("repair",{ reference:job.reference })}>Recover history</button>}
-        {job.canReview && <Assignment job={job} now={now} run={run}/>}
+        {enabled && job.canReview && <Assignment job={job} now={now} run={run}/>}
         {job.change && <p><strong>{job.change.outcome}</strong> · {job.change.outcome === "Refused"
           ? "Partner revision changed. Keep the original technician." : "Check the original operation."}</p>}
         {job.change?.outcome === "Checking" && <button className="primary"

@@ -12,7 +12,7 @@ internal sealed partial class SouthService
 {
     private async Task Eligible(SouthState s, FieldVisit job, bool verify)
     {
-        if (s.Active == null || !job.CanReview || s.Seconds - job.VerifiedAt >= 600 ||
+        if (s.Mode != "Pilot" || s.Active == null || !job.CanReview || s.Seconds - job.VerifiedAt >= 600 ||
             !(await dispatch.Pilot()).Active.Contains("South"))
             throw new RolloutConflict("Only a current Assigned South visit can change. Check the partner.");
         if (verify && (await Snapshot(job.JobId)).Event != job.Current)
