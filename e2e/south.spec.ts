@@ -1,5 +1,38 @@
 import { test, expect } from "@playwright/test";
 import { LabServer } from "./backend.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+test("real stdio MCP client reads only South support facts and preserves state", async ({ page }) => {
+  const server = new LabServer(true);
+  const client = new Client({ name: "field-audit", version: "1.0.0" });
+  await server.start();
+  try {
+    await prepare(server);
+    const reference = "RG-S-202";
+    await post(server,"move",{reference,code:"GO",notify:false},"partner");
+    await post(server,"check",{seconds:600,fault:"Healthy"});
+    const read = async () => (await page.request.get(server.origin + "/api/south")).json();
+    const before = await read();
+    await client.connect(new StdioClientTransport({ command: process.execPath,
+      args: ["mcp/server.ts",new URL(server.origin).port] }));
+    const names = (await client.listTools()).tools.map(t => t.name).sort();
+    expect(names).toEqual(["explain_assignment_block","get_job_timeline"]);
+    for (const name of names) {
+      const answer = await client.callTool({ name, arguments:{ reference } });
+      expect(answer.isError).toBeFalsy();
+      expect(JSON.stringify(answer.content)).toContain("Missing update");
+      for (const out of ["RG-N-101","RG-S-201","JUN-104","../assign"]) {
+        expect((await client.callTool({ name, arguments:{ reference:out } })).isError).toBe(true);
+      }
+    }
+    for (const name of ["reassign","acknowledge","replay"]) {
+      const denied = await client.callTool({ name,arguments:{ reference } }).then(r=>r.isError,()=>true);
+      expect(denied).toBe(true);
+    }
+    expect(await read()).toEqual(before);
+  } finally { await client.close(); await server.stop(); }
+});
 
 test("South repair resumes after a real restart with an overlapping page", async ({ page }) => {
   const server = new LabServer(true);

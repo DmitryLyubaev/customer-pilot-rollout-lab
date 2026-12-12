@@ -111,6 +111,7 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"operator").MapGet("/support/{reference}", (string reference, SouthService service) => service.Evidence(reference));
         Role(lab,"operator").MapPost("/claim", (CaseAction input, SouthService service, HttpContext ctx) =>
             service.Claim(input,ctx.Request.Headers["X-Pilot-Actor"].ToString()));
         Role(lab,"operator").MapPost("/note", (CaseAction input, SouthService service, HttpContext ctx) =>

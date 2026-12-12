@@ -8,12 +8,15 @@ Run `npm run demo` from this checkout with Node.js 24, .NET 10 and Docker Compos
 
 For an isolated South field rehearsal run `npm run south`, open [South field pilot](http://127.0.0.1:5080/#south) and choose **Prepare rehearsal**. Type `restart` in the same terminal to resume. [Customer brief](docs/south-brief.md)
 
+Once South visits are linked, use a second terminal in the checkout to run `npm run support -- RG-S-203`. A local stdio client lists and calls two read-only tools. Only South visits 202 through 204 are accepted. `npm test` includes this real client check in the same Chromium suite used by CI.
+
 ## Release index
 
 The root `VERSION` tracks the product. npm package metadata, business revisions and UAT identifiers have separate lifecycles. [Rivergum brief and acceptance sequence](docs/rivergum-brief.md)
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.28 | Expose two scoped read-only MCP support tools |
 | v1.0.0.27 | Group evidence and claim one incident per job |
 | v1.0.0.26 | Resume bounded history repair from a durable checkpoint |
 | v1.0.0.25 | Detect silent loss at the ten-minute comparison |

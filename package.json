@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "demo": "node scripts/demo.mjs",
     "south": "node scripts/demo.mjs --south",
+    "support": "node mcp/read.ts",
     "build": "tsc --noEmit && vite build web && dotnet build server/PilotRollout.csproj --configuration Release --nologo",
     "start": "dotnet server/bin/Release/net10.0/PilotRollout.dll --urls http://127.0.0.1:5080",
     "test": "npm run build && playwright test"
@@ -20,7 +23,9 @@
     "vite": "8.4.1"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   }
 }

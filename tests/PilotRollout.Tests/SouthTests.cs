@@ -286,6 +286,20 @@ public sealed partial class DispatchTests
         Assert.Null((await desk.Read()).Visit(id).OpenCase);
     }
 
+    [Fact]
+    public async Task South28SupportReadIsScopedAndHasNoSideEffects()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var original = await Sql("SELECT document::text FROM south_pilot");
+        foreach (var id in new[] { "RG-S-201","RG-N-101","JUN-201" })
+            await Assert.ThrowsAsync<RolloutConflict>(() => desk.Evidence(id));
+        var facts = await desk.Evidence("RG-S-203");
+        Assert.Equal("Bea",facts.Technician);
+        Assert.Equal(1,facts.Revision);
+        Assert.Equal(original,await Sql("SELECT document::text FROM south_pilot"));
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();
