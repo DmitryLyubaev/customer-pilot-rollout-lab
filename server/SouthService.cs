@@ -24,14 +24,15 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
         return state;
     }
 
-    private async Task<T> Change<T>(Func<SouthState,Task<T>> run)
+    private async Task<T> Change<T>(Func<SouthState,Task<T>> run, int advance = 0)
     {
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
         var raw = await ScalarAsync(db, tx, default, "SELECT document FROM south_pilot FOR UPDATE");
         if (raw is not string json) throw new RolloutConflict("Prepare the South scenario first.");
         var state = JsonSerializer.Deserialize<SouthState>(json, Json)!;
-        state.Seconds = await Now();
+        state.Seconds = advance == 0 ? await Now() : (long)(await ScalarAsync(db,tx,default,
+            "UPDATE dispatch_clock SET seconds=seconds+$1 RETURNING seconds",advance))!;
         var result = await run(state);
         await ExecuteAsync(db, tx, default, "UPDATE south_pilot SET document=$1::jsonb",
             JsonSerializer.Serialize(state, Json));
@@ -44,11 +45,14 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
         await setup.WaitAsync();
         try
         {
-            if ((await Read()).Ready) return true;
-            await using var initialize = source.CreateCommand("""
-                INSERT INTO south_pilot DEFAULT VALUES ON CONFLICT DO NOTHING
-                """);
-            await initialize.ExecuteNonQueryAsync();
+            await using (var db = await source.OpenConnectionAsync())
+            await using (var tx = await db.BeginTransactionAsync())
+            {
+                await ExecuteAsync(db,tx,default,"INSERT INTO south_pilot DEFAULT VALUES ON CONFLICT DO NOTHING");
+                var ready = await ScalarAsync(db,tx,default,"SELECT document->>'ready' FROM south_pilot");
+                await tx.CommitAsync();
+                if (ready is "true") return true;
+            }
             if (!(await dispatch.Pilot()).Active.Contains("North"))
             {
                 var draft = await dispatch.DraftAsync() ?? await dispatch.ImportAsync([
@@ -106,6 +110,7 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"operator").MapPost("/check", (Sweep input, SouthService service) => service.Check(input));
         Role(lab,"operator").MapPost("/replay", (LookupRequest input, SouthService service) => service.Replay(input.Reference));
         Role(lab,"partner").MapPost("/move", (Movement input, SouthService service) => service.Move(input));
         Role(lab,"partner").MapPost("/notify", async (FieldEvent input, SouthService service) =>

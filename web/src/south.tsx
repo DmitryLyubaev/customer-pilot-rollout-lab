@@ -71,6 +71,14 @@ export function South() {
       </section>}
       {s?.active && s.jobs.length === 0 && <button className="primary" onClick={() => run("launch")}>Confirm three visits</button>}
       {board && s && s.jobs.length > 0 && <FieldBoard jobs={s.jobs} rows={board.rows} now={s.seconds} run={run}/>}
+      {s && s.jobs.length > 0 && <section className="panel">
+        <h2>Field checks · {s.seconds}s elapsed</h2>
+        <p>Check active visits at ten minutes. Dispatch alerts still use five minutes.</p>
+        <div className="actions">
+          {[599,1,600].map(seconds => <button key={seconds} onClick={() => run("check", { seconds, fault:"Healthy" })}>Advance {seconds}s</button>)}
+          <button onClick={() => run("check",{ seconds:0, fault:"Healthy", force:true })}>Check now</button>
+        </div>
+      </section>}
     </fieldset>
     {busy && <p role="status">Checking the pilot…</p>}
   </main>;

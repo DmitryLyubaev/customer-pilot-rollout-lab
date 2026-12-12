@@ -200,6 +200,27 @@ public sealed partial class DispatchTests
         Assert.Empty(s.Visit("RG-S-203").Applied);
     }
 
+    [Fact]
+    public async Task South25SilentDepartureRequiresDueCheck()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var reference = "RG-S-202";
+        await desk.Move(new(reference,"GO",false));
+        await desk.Check(new(599,"Healthy"));
+        Assert.Null((await desk.Read()).Visit(reference).Issue);
+        await desk.Check(new(1,"Healthy"));
+        var state = await desk.Read();
+        Assert.Equal(2,state.Visit(reference).Target);
+        Assert.Equal("Assigned",state.Visit(reference).Status);
+        Assert.Null(state.Visit("RG-S-203").Issue);
+        foreach (var fault in new[] { "Offline","Absent","Stale","Contradictory" })
+        {
+            await desk.Check(new(600,fault));
+            Assert.Contains(fault == "Offline" ? "Unknown" : fault,(await desk.Read()).Visit(reference).Issue);
+        }
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();
