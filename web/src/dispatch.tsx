@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorMessage, request } from "./shared";
 import "./dispatch.css";
+import { Visits } from "./visits";
 
 export type Depot = { depot: string; route: string; zone: string };
 export type Draft = { id: number; rows: Depot[] };
@@ -137,5 +138,6 @@ export function DispatchView() {
         {decision.supervisor} {decision.approved ? "approved" : "declined"} {decision.depot} · draft {decision.draftId} · {decision.contract} · {new Date(decision.decidedAt).toLocaleString()} · {decision.reason}
       </p>)}
     </section>}
+    <Visits/>
   </main>;
 }

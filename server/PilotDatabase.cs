@@ -28,7 +28,8 @@ internal static class PilotDatabase
             "PilotRollout.RecoveryApproval", "PilotRollout.RecoveryBatch", "PilotRollout.RecoveryPilot",
             "PilotRollout.Dispatch7",
             "PilotRollout.Dispatch8",
-            "PilotRollout.Dispatch10"
+            "PilotRollout.Dispatch10",
+            "PilotRollout.Dispatch11"
         })
         {
             using var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)!);

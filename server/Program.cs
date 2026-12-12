@@ -19,6 +19,7 @@ builder.Services.AddSingleton<RecoveryStore>();
 builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddSingleton<DispatcherClient>();
 builder.Services.AddHostedService<BookingWorker>();
+builder.Services.AddHostedService<DispatchWorker>();
 
 const string serviceName = "customer-pilot-rollout-lab";
 var exportTelemetry = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);

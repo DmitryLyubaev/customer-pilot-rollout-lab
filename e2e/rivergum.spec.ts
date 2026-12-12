@@ -104,3 +104,37 @@ test("supervisor sign-off binds exact evidence and depot to operator activation"
   expect((await call("pilot")).active).toEqual(["North"]);
   expect((await call("counts")).creates).toBe(0);
 });
+
+async function confirm(server: LabServer, request: APIRequestContext, ref: string, event = ref) {
+  const result = await request.post(server.origin + "/api/partner/callback", {
+    data: { accountId: "rivergum", bookingReference: ref, partnerEventId: event, status: "CONFIRMED" },
+  });
+  expect(result.status()).toBe(202);
+  return result.json();
+}
+
+async function dispatch(call: Call, ref: string, state: string) {
+  let item;
+  await expect.poll(async () => {
+    item = (await call("bookings")).find((row: { reference: string }) => row.reference === ref);
+    return item?.state;
+  }, { timeout: 10000 }).toBe(state);
+  return item!;
+}
+
+test("concurrent confirmations create one job and keep earlier and South bookings manual", async ({ server, request }) => {
+  const call = api(server, request);
+  await confirm(server, request, "RG-N-100");
+  await dispatch(call, "RG-N-100", "Manual");
+  await launch(call);
+  const ref = "RG-N-101";
+  const receipts = await Promise.all([confirm(server, request, ref), confirm(server, request, ref),
+    confirm(server, request, ref, "N-101-again")]);
+  expect(receipts.filter(item => item.duplicate)).toHaveLength(1);
+  await confirm(server, request, "RG-S-201");
+  await dispatch(call, "RG-S-201", "Manual");
+  expect(await dispatch(call, ref, "Linked")).toMatchObject({ jobId: 1, attempts: 1 });
+  const support = await request.get(server.origin + "/api/support/rivergum/" + ref);
+  expect((await support.json()).confirmationCount).toBe(1);
+  expect(await call("counts")).toMatchObject({ creates: 1, jobs: 1 });
+});

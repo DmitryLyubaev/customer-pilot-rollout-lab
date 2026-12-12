@@ -11,7 +11,7 @@ export class LabServer {
   async start(cwd = process.cwd()) {
     const child = spawn("dotnet", [resolve("server/bin/Release/net10.0/PilotRollout.dll"), "--urls", "http://127.0.0.1:0"], {
       cwd,
-      env: { ...process.env, PILOT_DB_SCHEMA: this.schema, PILOT_TEST_ACTIVATION: "1" },
+      env: { ...process.env, PILOT_DB_SCHEMA: this.schema },
       windowsHide: true,
     });
     this.child = child;

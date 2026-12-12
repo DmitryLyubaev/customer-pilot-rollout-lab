@@ -10,7 +10,7 @@ internal sealed record DispatchPilot(List<string> Active, List<Decision> Decisio
 
 internal sealed partial class DispatchStore
 {
-    private static bool DeliveryEnabled => Environment.GetEnvironmentVariable("PILOT_TEST_ACTIVATION") == "1";
+    private static bool DeliveryEnabled => true;
 
     private static async Task RequireDepot(NpgsqlConnection db, NpgsqlTransaction tx, string depot)
     {

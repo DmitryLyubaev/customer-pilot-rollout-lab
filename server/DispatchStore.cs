@@ -58,6 +58,6 @@ internal sealed partial class DispatchStore(NpgsqlDataSource source)
         return new Draft(id, rows);
     }
 
-    private static Task<object?> LockPilot(NpgsqlConnection db, NpgsqlTransaction tx) =>
+    internal static Task<object?> LockPilot(NpgsqlConnection db, NpgsqlTransaction tx) =>
         ScalarAsync(db, tx, default, "SELECT id FROM customer_account WHERE id = 'rivergum' FOR UPDATE");
 }

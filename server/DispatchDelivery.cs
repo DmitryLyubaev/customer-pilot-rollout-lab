@@ -1,0 +1,109 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Npgsql;
+using static BookingStore;
+
+internal sealed record VisitStatus(string Reference, string Depot, string Booking, string State, long? JobId, int Attempts);
+internal sealed record Intent(string Reference, string Key, JobFields Fields, string? Traceparent);
+
+internal sealed partial class DispatchStore
+{
+    internal static string ExternalKey(string reference) => "rivergum-" + reference + "-dispatch";
+
+    internal static async Task Enqueue(NpgsqlConnection db, NpgsqlTransaction tx, string reference, CancellationToken cancellation)
+    {
+        var scope = (await ReadAsync(db, tx, cancellation, """
+            SELECT a.decision_id,v.scheduled_at,d.rows,v.depot
+            FROM dispatch_visit v JOIN dispatch_activation a ON a.depot=v.depot AND a.ended_at IS NULL
+            JOIN dispatch_decision s ON s.id=a.decision_id JOIN depot_draft d ON d.id=s.draft_id
+            WHERE v.reference=$1
+            """, r => new { Id = r.GetInt64(0), Time = r.GetDateTime(1), Rows = r.GetString(2), Depot = r.GetString(3) },
+            reference)).SingleOrDefault();
+        if (scope == null) return;
+        var mapping = JsonSerializer.Deserialize<DepotMapping[]>(scope.Rows, Json)!.Single(d => d.Depot == scope.Depot);
+        var fields = Transform(mapping, reference, scope.Time);
+        await ExecuteAsync(db, tx, cancellation, """
+            INSERT INTO dispatch_intent(reference,external_key,decision_id,payload,traceparent)
+            VALUES ($1,$2,$3,$4::jsonb,$5)
+            """, reference, ExternalKey(reference), scope.Id, JsonSerializer.Serialize(fields, Json), Activity.Current?.Id);
+    }
+
+    public async Task<List<VisitStatus>> Bookings()
+    {
+        await using var db = await source.OpenConnectionAsync();
+        return await ReadAsync(db, null, default, """
+            SELECT v.reference,v.depot,b.status,COALESCE(i.state,CASE WHEN b.status='Pending' THEN 'Pending' ELSE 'Manual' END),
+                i.job_id,COALESCE(i.attempts,0)
+            FROM dispatch_visit v JOIN booking b ON b.account_id='rivergum' AND b.reference=v.reference
+            LEFT JOIN dispatch_intent i ON i.reference=v.reference ORDER BY v.reference
+            """, r => new VisitStatus(r.GetString(0),r.GetString(1),r.GetString(2),r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetInt64(4),r.GetInt32(5)));
+    }
+
+    private static Intent ReadIntent(NpgsqlDataReader row) => new(row.GetString(0),row.GetString(1),
+        JsonSerializer.Deserialize<JobFields>(row.GetString(2), Json)!, row.IsDBNull(3) ? null : row.GetString(3));
+
+    private async Task<Intent?> Claim()
+    {
+        await using var db = await source.OpenConnectionAsync();
+        await using var tx = await db.BeginTransactionAsync();
+        // Once claimed, a crash must be treated like a lost acknowledgement.
+        var work = (await ReadAsync(db, tx, default, """
+            UPDATE dispatch_intent SET state='Checking', attempts=attempts+1
+            WHERE reference=(SELECT reference FROM dispatch_intent WHERE state='Queued' ORDER BY created_at
+                LIMIT 1 FOR UPDATE SKIP LOCKED)
+            RETURNING reference,external_key,payload,traceparent
+            """, ReadIntent)).SingleOrDefault();
+        await tx.CommitAsync();
+        return work;
+    }
+
+    public async Task<bool> Deliver(DispatcherClient partner)
+    {
+        var work = await Claim();
+        if (work == null) return false;
+        using var response = await partner.SendAsync("jobs/" + work.Key, work.Fields);
+        if (response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            var job = (await response.Content.ReadFromJsonAsync<PartnerJob>())!;
+            await using var db = await source.OpenConnectionAsync();
+            await using var tx = await db.BeginTransactionAsync();
+            await Match(db, tx, work, job);
+            await tx.CommitAsync();
+        }
+        return true;
+    }
+
+    private static async Task Match(NpgsqlConnection db, NpgsqlTransaction tx, Intent work, PartnerJob job)
+    {
+        if (job.Key == work.Key && job.Fields == work.Fields)
+            await ExecuteAsync(db, tx, default, """
+                UPDATE dispatch_intent SET state='Linked',job_id=$2 WHERE reference=$1 AND state='Checking'
+                """, work.Reference, job.Id);
+        else
+            await ExecuteAsync(db, tx, default, """
+                UPDATE dispatch_intent SET state='Conflict' WHERE reference=$1 AND state='Checking'
+                """, work.Reference);
+    }
+}
+
+internal sealed class DispatchWorker(DispatchStore store, DispatcherClient client, IHostApplicationLifetime lifetime,
+    ILogger<DispatchWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            if (!lifetime.ApplicationStarted.IsCancellationRequested) continue;
+            try
+            {
+                while (!stoppingToken.IsCancellationRequested && await store.Deliver(client)) { }
+            }
+            catch (Exception error) when (error is HttpRequestException or TaskCanceledException or NpgsqlException or JsonException)
+            {
+                logger.LogWarning("Dispatch interrupted ({Reason}). Check the job book before retrying.", error.GetType().Name);
+            }
+        }
+    }
+}
