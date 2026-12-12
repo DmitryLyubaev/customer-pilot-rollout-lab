@@ -106,6 +106,7 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"operator").MapPost("/replay", (LookupRequest input, SouthService service) => service.Replay(input.Reference));
         Role(lab,"partner").MapPost("/move", (Movement input, SouthService service) => service.Move(input));
         Role(lab,"partner").MapPost("/notify", async (FieldEvent input, SouthService service) =>
         {

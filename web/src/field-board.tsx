@@ -1,6 +1,7 @@
 import type { Run } from "./south";
 export type Visit = { reference: string; booking: string; state: string; jobId: number };
 export type Job = {
+  quarantined?: string;
   reference: string; jobId: number; status: string; source: string; verifiedAt: number; issue?: string;
   current: { technician: string; revision: number; code: string };
 };
@@ -17,12 +18,16 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
         <p className={job.issue ? "text-bad" : "text-good"}>{job.issue ?? "Verify before sending someone else."}</p>
         <details>
           <summary>Simulate technician</summary>
+          {job.status === "Assigned" && <button onClick={() => run("move", {
+            reference: job.reference, code: "TRAVEL", notify: true }, "partner")}>Depart with TRAVEL</button>}
           {["GO","SITE","DONE"].map((code,i) => <button key={code}
             disabled={job.status !== ["Assigned","En route","On site"][i]}
             onClick={() => run("move", { reference: job.reference, code, notify: true }, "partner")}>
             {["Depart","Arrive","Complete"][i]}
           </button>)}
         </details>
+        {job.quarantined && <><p>Held event {job.quarantined}</p>
+          <button onClick={() => run("replay", { reference: job.reference })}>Replay reviewed event</button></>}
       </article>;
     })}
   </section>;

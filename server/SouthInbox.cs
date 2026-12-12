@@ -2,6 +2,7 @@ internal sealed record Movement(string Reference, string Code, bool Notify);
 
 internal sealed partial class FieldVisit
 {
+    public Guid? Quarantined { get; set; }
     public List<FieldEvent> Inbox { get; set; } = [];
     public List<FieldEvent> Conflicts { get; set; } = [];
     public List<Guid> Applied { get; set; } = [];
@@ -33,6 +34,12 @@ internal sealed partial class FieldVisit
         while (Inbox.SingleOrDefault(e => e.Revision == Current.Revision + 1) is { } next)
         {
             var status = state.Active!.Translate(next.Code);
+            if (status == null || Quarantined == next.Id)
+            {
+                Quarantined = next.Id;
+                Issue = $"Unmapped {next.Code} at revision {next.Revision}. Review the original notification.";
+                return Current.Revision - initial;
+            }
             if (next.Technician != Current.Technician ||
                 (Status,status) is not (("Assigned","En route") or ("En route","On site") or ("On site","Completed")))
             {
@@ -52,6 +59,18 @@ internal sealed partial class FieldVisit
 
 internal sealed partial class SouthService
 {
+    internal Task<int> Replay(string reference) => Change(s =>
+    {
+        var job = s.Visit(reference);
+        if (job.Quarantined == null) return Task.FromResult(0);
+        var e = job.Inbox.Single(item => item.Id == job.Quarantined);
+        if (job.Conflicts.Count != 0 || s.Active?.Translate(e.Code) == null ||
+            s.Candidate?.Id != s.Active.Id || s.Signoffs.LastOrDefault()?.Review.MapId != s.Active.Id)
+            throw new RolloutConflict("Preview, approve and enable the corrected mapping first.");
+        job.Quarantined = null;
+        return Task.FromResult(job.Drain(s,"Reviewed replay"));
+    });
+
     internal Task<string> Notify(FieldEvent e) => Change(s =>
         Task.FromResult(s.Visit(e.Reference).Receive(e,s,"Notification")));
 

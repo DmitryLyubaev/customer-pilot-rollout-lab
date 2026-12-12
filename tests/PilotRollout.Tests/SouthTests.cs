@@ -180,6 +180,26 @@ public sealed partial class DispatchTests
         Assert.Null(job.Issue);
     }
 
+    [Fact]
+    public async Task South24UnmappedNeedsApprovedReplayAndDepotMatch()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        var e = await desk.Move(new("RG-S-202","TRAVEL",true));
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Notify(e with { Depot = "North" }));
+        Assert.Contains("Unmapped",(await desk.Read()).Visit(e.Reference).Issue);
+        var preview = await desk.PreviewMap("Extended");
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Replay(e.Reference));
+        await desk.Accept(new(preview.Id,"South","Supervisor verified travel alias"));
+        await desk.Enable(preview.Id);
+        Assert.Equal(1,await desk.Replay(e.Reference));
+        Assert.Equal(0,await desk.Replay(e.Reference));
+        var s = await desk.Read();
+        Assert.Equal(e,s.Visit(e.Reference).Current);
+        Assert.Equal("En route",s.Visit(e.Reference).Status);
+        Assert.Empty(s.Visit("RG-S-203").Applied);
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

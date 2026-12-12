@@ -14,6 +14,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.24 | Quarantine unfamiliar codes and replay after reviewed correction |
 | v1.0.0.23 | Buffer gaps until earlier revisions arrive |
 | v1.0.0.22 | Commit status events and detect conflicting redelivery |
 | v1.0.0.21 | Show the three South visits with separate booking and field states |

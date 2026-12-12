@@ -17,7 +17,7 @@ internal sealed partial class SouthService
 {
     internal Task<FieldMap> PreviewMap(string name) => Change(async s =>
     {
-        if (!s.Ready || name is not ("Swapped" or "Standard"))
+        if (!s.Ready || name is not ("Swapped" or "Standard" or "Extended"))
             throw new RolloutConflict("Select a South mapping.");
         var contract = await partner.Field<FieldContract>("field/contract");
         var dictionary = new Dictionary<string,string> {
@@ -34,6 +34,11 @@ internal sealed partial class SouthService
             Compare("SITE","On site","The customer may be asked to wait unnecessarily."),
             Compare("DONE","Completed","A closed visit could be reopened.")
         ];
+        if (name == "Extended")
+        {
+            dictionary["TRAVEL"] = "En route";
+            rows = [..rows, Compare("TRAVEL","En route","A travelling technician appears idle.")];
+        }
         var preview = new FieldMap(Guid.NewGuid(),name,contract.Id,"South",rows);
         s.Previews.Add(preview);
         return s.Candidate = preview;

@@ -51,6 +51,7 @@ export function South() {
         <div className="actions">
           <button onClick={() => run("preview", { name: "Swapped" })}>Test swapped codes</button>
           <button onClick={() => run("preview", { name: "Standard" })}>Test corrected codes</button>
+          {s.active && <button onClick={() => run("preview", { name: "Extended" })}>Preview TRAVEL correction</button>}
         </div>
         {s.candidate && <>
           <h3>{s.candidate.contract} · {s.candidate.passed ? "Examples passed" : "Mapping blocked"}</h3>

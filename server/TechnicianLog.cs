@@ -48,7 +48,7 @@ internal static partial class TechnicianLog
         await using var tx = await db.BeginTransactionAsync();
         await ScalarAsync(db, tx, default, "SELECT id FROM partner_job WHERE id=$1 FOR UPDATE", id);
         var last = await Latest(db, tx, id);
-        if (last == null || (last.Code,input.Code) is not (("SET","GO") or ("GO","SITE") or ("SITE","DONE")))
+        if (last == null || (last.Code,input.Code) is not (("SET","GO" or "TRAVEL") or ("GO" or "TRAVEL","SITE") or ("SITE","DONE")))
             return Results.Conflict();
         await ExecuteAsync(db, tx, default, """
             INSERT INTO technician_history(job_id,revision,technician,code) VALUES ($1,$2,$3,$4)
