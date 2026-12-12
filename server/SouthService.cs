@@ -18,8 +18,10 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
     internal async Task<SouthState> Read()
     {
         await using var command = source.CreateCommand("SELECT document FROM south_pilot");
-        return await command.ExecuteScalarAsync() is string json
+        var state = await command.ExecuteScalarAsync() is string json
             ? JsonSerializer.Deserialize<SouthState>(json, Json)! : new SouthState();
+        state.Seconds = await Now();
+        return state;
     }
 
     private async Task<T> Change<T>(Func<SouthState,Task<T>> run)
@@ -29,6 +31,7 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
         var raw = await ScalarAsync(db, tx, default, "SELECT document FROM south_pilot FOR UPDATE");
         if (raw is not string json) throw new RolloutConflict("Prepare the South scenario first.");
         var state = JsonSerializer.Deserialize<SouthState>(json, Json)!;
+        state.Seconds = await Now();
         var result = await run(state);
         await ExecuteAsync(db, tx, default, "UPDATE south_pilot SET document=$1::jsonb",
             JsonSerializer.Serialize(state, Json));
@@ -93,7 +96,8 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
     {
         var state = await Read();
         var north = state.Ready ? await dispatch.GateAsync(partner) : null;
-        return new { enabled = true, state, north };
+        var rows = (await dispatch.Bookings()).Where(v => Cohort.Contains(v.Reference));
+        return new { enabled = true, state, north, rows };
     }
 }
 
@@ -102,6 +106,7 @@ internal static partial class SouthApi
     public static void MapSouth(this WebApplication app)
     {
         var lab = app.MapGroup("/api/south");
+        Role(lab,"operator").MapPost("/launch", (SouthService service) => service.Launch());
         Role(lab,"supervisor").MapPost("/accept", (FieldAcceptance input, SouthService service) => service.Accept(input));
         Role(lab,"operator").MapPost("/enable", (FieldActivation input, SouthService service) => service.Enable(input.MapId));
         Role(lab,"operator").MapPost("/preview", (MapInput input, SouthService service) => service.PreviewMap(input.Name));

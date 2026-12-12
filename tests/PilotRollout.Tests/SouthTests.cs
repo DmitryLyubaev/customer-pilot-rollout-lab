@@ -83,6 +83,64 @@ public sealed partial class DispatchTests
         return desk;
     }
 
+    [Fact]
+    public async Task South21ExactlyThreeJobsAndNoOldVisits()
+    {
+        await using var host = await SouthHost();
+        var desk = host.Services.GetRequiredService<SouthService>();
+        await Assert.ThrowsAsync<RolloutConflict>(() => desk.Launch());
+        Assert.Equal(1L,await Sql("SELECT count(*) FROM dispatch_visit WHERE depot='South'"));
+        await StartVisits(host);
+        await desk.Launch();
+        var state = await desk.Read();
+        Assert.Equal(["RG-S-202","RG-S-203","RG-S-204"],state.Jobs.Select(j => j.Reference));
+        Assert.All(state.Jobs, j => Assert.Equal("Assigned", j.Status));
+        Assert.Equal(3L,await Sql("SELECT count(*) FROM technician_history"));
+        Assert.Equal(6L,await Sql("SELECT count(*) FROM partner_job"));
+    }
+
+    private async Task<SouthService> StartVisits(WebApplication host)
+    {
+        var desk = await ActiveSouth(host);
+        await desk.Launch();
+        return desk;
+    }
+
+    [Fact]
+    public async Task South21UpgradePopulated16AndReopenTwice()
+    {
+        var old = schema + "_v16";
+        await using var db = Npgsql.NpgsqlDataSource.Create(PilotDatabase.ConnectionString(old,
+            Environment.GetEnvironmentVariable("PILOT_DB_CONNECTION")));
+        try
+        {
+            await using var connection = await db.OpenConnectionAsync();
+            async Task Apply(string sql)
+            {
+                await using var cmd = new Npgsql.NpgsqlCommand(sql,connection);
+                await cmd.ExecuteNonQueryAsync();
+            }
+            await Apply($"CREATE SCHEMA {old}");
+            foreach (var version in new[] { "Schema","BookingSchema","PartnerSnapshot","RecoveryApproval",
+                "RecoveryBatch","RecoveryPilot","Dispatch7","Dispatch8","Dispatch10","Dispatch11","Dispatch13","Dispatch14","Dispatch16" })
+            {
+                using var stream = new StreamReader(typeof(PilotDatabase).Assembly.GetManifestResourceStream("PilotRollout." + version)!);
+                await Apply(await stream.ReadToEndAsync());
+            }
+            await Apply("""
+                INSERT INTO partner_job(external_key,payload,original_request) VALUES ('old','{"route":"BNE-N"}','{"route":"BNE-N"}');
+                UPDATE dispatch_clock SET seconds=301;
+                """);
+            for (int i=0; i<3; i++) await PilotDatabase.InitializeAsync(db,old);
+            await using var verify = db.CreateCommand("""
+                SELECT (SELECT seconds FROM dispatch_clock)=301 AND NOT EXISTS(SELECT FROM technician_history)
+                AND NOT EXISTS(SELECT FROM south_pilot) AND (SELECT original_request->>'route' FROM partner_job)='BNE-N'
+                """);
+            Assert.Equal(true,await verify.ExecuteScalarAsync());
+        }
+        finally { await Sql($"DROP SCHEMA IF EXISTS {old} CASCADE"); }
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

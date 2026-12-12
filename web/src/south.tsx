@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { request, errorMessage } from "./shared";
+import "./south.css";
+import { FieldBoard, type Job, type Visit } from "./field-board";
 
 type State = {
   ready: boolean;
+  jobs: Job[];
+  seconds: number;
   signoffs: { review: { mapId: string; reason: string } }[];
   active?: { id: string; name: string };
   candidate?: { id: string; name: string; passed: boolean; contract: string;
     rows: { code: string; expected: string; proposed: string; impact: string }[] };
   previews: { name: string; passed: boolean }[];
 };
-type Board = { enabled: boolean; state: State; north?: { matched: number; expected: number } };
+type Board = { enabled: boolean; state: State; rows: Visit[]; north?: { matched: number; expected: number } };
 export type Run = (path?: string, input?: object, role?: string) => Promise<void>;
 
 export function South() {
@@ -64,6 +68,8 @@ export function South() {
           {s.active && <p>South enabled · {s.active.name}</p>}
         </>}
       </section>}
+      {s?.active && s.jobs.length === 0 && <button className="primary" onClick={() => run("launch")}>Confirm three visits</button>}
+      {board && s && s.jobs.length > 0 && <FieldBoard jobs={s.jobs} rows={board.rows} now={s.seconds} run={run}/>}
     </fieldset>
     {busy && <p role="status">Checking the pilot…</p>}
   </main>;
