@@ -6,6 +6,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.10 | Record depot-specific acceptance and gate activation |
 | v1.0.0.9 | Compare proposed routes and wall times with customer examples |
 | v1.0.0.8 | Check the dispatcher contract and depot routes |
 | v1.0.0.7 | Validate and save Rivergum depot drafts |

@@ -23,7 +23,7 @@ function api(server: LabServer, request: APIRequestContext) {
     const url = server.origin + "/api/rivergum/" + path;
     const response = data === undefined ? await request.get(url) : await request.post(url, { headers, data });
     expect(response.status(), path + " " + (await response.text()).slice(0, 160)).toBe(expected);
-    return response.json();
+    return (await response.body()).length ? response.json() : null;
   };
 }
 
@@ -77,4 +77,30 @@ test("preview exposes the summer hour and an incorrect route without sending", a
   expect(route.rows[0].differences).toEqual(["route"]);
   expect((await prepare(call)).passed).toBe(true);
   expect(await call("counts")).toMatchObject({ creates: 0, jobs: 0 });
+});
+
+async function decide(call: Call, evidence: string, depot = "North") {
+  return call("decision", { evidence, depot, approved: true, reason: "Route and visit time checked" }, supervisor);
+}
+
+async function launch(call: Call) {
+  const decision = await decide(call, (await prepare(call)).evidence);
+  return call("activate", { decisionId: decision.id, depot: "North" });
+}
+
+test("supervisor sign-off binds exact evidence and depot to operator activation", async ({ server, request }) => {
+  const call = api(server, request);
+  const wrong = await prepare(call, mapping.replace("Brisbane", "Sydney"));
+  const input = { evidence: wrong.evidence, depot: "North", approved: true, reason: "Checked" };
+  await call("decision", input, supervisor, 409);
+  await call("decision", input, operator, 403);
+  const original = await decide(call, (await prepare(call)).evidence);
+  const activate = { decisionId: original.id, depot: "North" };
+  await call("activate", activate, supervisor, 403);
+  await call("activate", { ...activate, depot: "South" }, operator, 409);
+  await prepare(call);
+  await call("activate", activate, operator, 409);
+  await launch(call);
+  expect((await call("pilot")).active).toEqual(["North"]);
+  expect((await call("counts")).creates).toBe(0);
 });

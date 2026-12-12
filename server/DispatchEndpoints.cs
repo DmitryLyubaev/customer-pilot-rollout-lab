@@ -5,6 +5,10 @@ internal static partial class DispatchEndpoints
         var lab = app.MapGroup("/api/rivergum");
         var operations = lab.MapGroup("");
         operations.AddEndpointFilter(BookingEndpoints.OperatorOnly);
+        lab.MapGet("/pilot", (DispatchStore store) => store.Pilot());
+        lab.MapPost("/decision", async (DecisionRequest input, HttpContext context, DispatchStore store) =>
+            Persona(context, "supervisor") ? Results.Ok(await store.Decide(input)) : Results.StatusCode(403));
+        operations.MapPost("/activate", (ActivationRequest input, DispatchStore store) => store.Activate(input));
         lab.MapGet("/preview", (DispatchStore store) => store.Preview());
         MapDispatcher(lab);
         lab.MapGet("/checks", (DispatchStore store) => store.Checks());

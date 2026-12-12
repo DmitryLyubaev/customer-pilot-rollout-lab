@@ -12,7 +12,15 @@ const corrected = "depot,route,zone\nNorth,BNE-N,Australia/Brisbane\nSouth,BNE-S
 type Visit = { booking: string; route: string; visit: string };
 type Examples = { passed: boolean; evidence: string; rows: { expected: Visit; actual: Visit; differences: string[] }[] };
 
+type Decision = { id: number; depot: string; approved: boolean; supervisor: string; reason: string; decidedAt: string;
+  draftId: number; evidence: string; contract: string };
+type Pilot = { active: string[]; decisions: Decision[]; deliveryEnabled: boolean };
+
 export function DispatchView() {
+  const [pilot, setPilot] = useState<Pilot>();
+  const [reason, setReason] = useState("");
+  const [depot, setDepot] = useState("North");
+  const last = pilot?.decisions.find(item => item.depot === depot);
   const [csv, setCsv] = useState(broken);
   const [draft, setDraft] = useState<Draft>();
   const [preview, setPreview] = useState<{ rows: Depot[]; errors: string[] }>();
@@ -34,6 +42,7 @@ export function DispatchView() {
   }
   async function load() {
     setExamples(undefined);
+    setPilot(await request<Pilot>(path + "pilot"));
     setDraft(await request<Draft>(path + "draft"));
     setCheck(await request(path + "checks"));
   }
@@ -67,7 +76,8 @@ export function DispatchView() {
         <h3>Draft {draft.id}</h3>
         <table><thead><tr><th>Depot</th><th>Route</th><th>Zone</th><th>Dispatch</th></tr></thead>
           <tbody>{draft.rows.map(row => <tr key={row.depot}>
-            <th>{row.depot}</th><td>{row.route}</td><td>{row.zone}</td><td>Manual</td>
+            <th>{row.depot}</th><td>{row.route}</td><td>{row.zone}</td>
+            <td>{pilot?.active.includes(row.depot) ? "Active" : "Manual"}</td>
           </tr>)}</tbody>
         </table>
       </>}
@@ -100,6 +110,32 @@ export function DispatchView() {
             <td>{actual.route} · {actual.visit}</td><td>{differences.join(", ") || "Match"}</td>
           </tr>)}</tbody>
       </table>}
+    </section>}
+    {pilot && (examples || pilot.decisions.length > 0) && <section className="panel">
+      <h2>Supervisor acceptance</h2>
+      {examples?.passed && <>
+        <p>Check the routes, the summer and winter appointment times, and the depot selected for dispatch.</p>
+        <div className="settings">
+          <label>Depot<select value={depot} onChange={event => setDepot(event.target.value)}><option>North</option></select></label>
+          <label>Decision reason<input value={reason} onChange={event => setReason(event.target.value)}/></label>
+          {[true, false].map(approved => <button key={String(approved)} disabled={!reason.trim() || busy || pilot.active.includes(depot)}
+            onClick={() => run(async () => {
+              await request(path + "decision", { depot, reason, approved, evidence: examples.evidence }, { "X-Pilot-Role": "supervisor" });
+              setPilot(await request<Pilot>(path + "pilot"));
+              setReason("");
+            })}>{approved ? "Approve " + depot : "Decline"}</button>)}
+        </div>
+        <button className="primary" disabled={busy || !pilot.deliveryEnabled || !last?.approved ||
+          last.evidence !== examples.evidence || pilot.active.includes(depot)}
+          onClick={() => run(async () => {
+            await request(path + "activate", { depot, decisionId: last!.id }, operator);
+            await load();
+          })}>Activate {depot}</button>
+        {!pilot.deliveryEnabled && <p>Dispatch is disabled until the worker is available.</p>}
+      </>}
+      {pilot.decisions.map(decision => <p className="small" key={decision.id}>
+        {decision.supervisor} {decision.approved ? "approved" : "declined"} {decision.depot} · draft {decision.draftId} · {decision.contract} · {new Date(decision.decidedAt).toLocaleString()} · {decision.reason}
+      </p>)}
     </section>}
   </main>;
 }
