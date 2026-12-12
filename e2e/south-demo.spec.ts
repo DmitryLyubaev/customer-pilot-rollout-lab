@@ -2,8 +2,16 @@ import { test, expect } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { LabServer } from "./backend.js";
+import { hasCheckpoint } from "./south-aspire.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+async function waitForAspire(operation: string, stage: "sent" | "recovered") {
+  await expect.poll(async () => {
+    const response = await fetch("http://127.0.0.1:18888/api/telemetry/traces?limit=1000");
+    return response.ok && hasCheckpoint(await response.json(),operation,stage);
+  }, { timeout:20_000, message:"Verify RG-S-204 in Aspire at stage " + stage }).toBe(true);
+}
 
 test("South shift from silent departure to supervised handover", async ({ page }) => {
   test.setTimeout(120_000);
@@ -82,19 +90,16 @@ test("South shift from silent departure to supervised handover", async ({ page }
     expect(before.exceptions).toBe(1);
     expect(before.handover).toContain("1 exception.");
     expect(before.handover).toContain("1 history repair.");
-    if (process.env.SOUTH_VERIFY_ASPIRE === "1") {
-      const operation = before.rows.find((r:{reference:string}) => r.reference === "RG-S-204").operation;
-      await expect.poll(async () => {
-        const traces = await fetch("http://127.0.0.1:18888/api/telemetry/traces?limit=1000");
-        const dashboard = await traces.text();
-        return dashboard.includes(operation) && dashboard.includes("south.assignment.send");
-      },{timeout:20_000}).toBe(true);
-    }
+    const operation = before.rows.find((r:{reference:string}) => r.reference === "RG-S-204").operation;
+    expect(operation).toBeTruthy();
+    const instrumented = process.env.SOUTH_VERIFY_ASPIRE === "1";
+    if (instrumented) await waitForAspire(operation,"sent");
     await server.stop();
     await server.start();
     await page.goto(server.origin + "/#south");
     await button("Look up change").click();
     await expect(tile("RG-S-204")).toContainText("Dee · Assigned");
+    if (instrumented) await waitForAspire(operation,"recovered");
     await page.getByText("RG-S-204 evidence timeline").click();
     const bundle = await download("Export case RG-S-204","case.json");
     expect(execFileSync(process.execPath,["scripts/check-case.mjs",bundle],{encoding:"utf8"})).toContain("Verified");
@@ -104,6 +109,7 @@ test("South shift from silent departure to supervised handover", async ({ page }
     expect(after).toMatchObject({ expected:3, distinctJobs:3, duplicates:0, exceptions:0, clear:true,
       recovered:1, refused:1, applied:1 });
     expect(after.rows.map((r:{ jobId:number })=>r.jobId)).toEqual(before.rows.map((r:{ jobId:number })=>r.jobId));
+    expect(after.rows.find((r:{reference:string}) => r.reference === "RG-S-204").operation).toBe(operation);
     await page.getByLabel("Shift decision reason").fill("Confirmed all three original jobs");
     await button("Continue South").click();
     await expect(page.getByText(/Confirmed all three original jobs/)).toBeVisible();

@@ -12,12 +12,10 @@ type Report = {
 
 export function Shift({ mode,run }: { mode:string; run:Run }) {
   const [reason,setReason] = useState("");
-  async function decide(action:string) {
-    await run("decision",{ action,reason,evidence:report?.id },"supervisor");
-    setReport(undefined);
-    setReason("");
-  }
   const [report,setReport] = useState<Report>();
+  function decide(action:string) {
+    return run("decision",{ action,reason,evidence:report?.id },"supervisor");
+  }
   const [busy,setBusy] = useState(false);
   const [failed,setFailed] = useState(false);
   async function compare(drill:string) {

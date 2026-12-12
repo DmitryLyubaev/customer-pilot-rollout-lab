@@ -140,6 +140,52 @@ test("South supervisor sees two swapped rows and a partial read, then a stale de
   } finally { await server.stop(); }
 });
 
+test("South invalidates the shift report on a failed check and on desk refresh", async ({page}) => {
+  const server = new LabServer(true);
+  await server.start();
+  try {
+    await prepare(server);
+    await page.goto(server.origin + "/#south");
+    const button = (name:string) => page.getByRole("button",{name,exact:true});
+    const reason = page.getByLabel("Shift decision reason");
+    const download = page.getByRole("link",{name:"Download shift"});
+    const ready = page.getByRole("heading",{name:"Ready for supervisor review"});
+    const proceed = button("Continue South");
+    async function compareClean() {
+      await button("Compare shift").click();
+      await expect(ready).toBeVisible();
+      await expect(download).toBeVisible();
+      await reason.fill("Review original visits");
+      await expect(proceed).toBeEnabled();
+    }
+    async function verifyInvalidation() {
+      await expect(page.getByRole("heading",{name:"Support queue · 3 open"})).toBeVisible();
+      await expect(ready).toBeHidden();
+      await expect(download).toBeHidden();
+      await expect(page.getByRole("table",{name:"Shift comparison"})).toBeHidden();
+      await reason.fill("Wait for a fresh check");
+      await expect(proceed).toBeDisabled();
+      await expect(button("Hold changes")).toBeEnabled();
+    }
+
+    await compareClean();
+    await button("Simulate failed check").click();
+    await verifyInvalidation();
+    await button("Compare shift").click();
+    await expect(page.getByRole("heading",{name:"Hold for review"})).toBeVisible();
+    await expect(page.getByText(/Exceptions 3/)).toBeVisible();
+    await expect(proceed).toBeDisabled();
+
+    await button("Check now").click();
+    await expect(page.getByRole("heading",{name:"Support queue · 0 open"})).toBeVisible();
+    await compareClean();
+    // Another operator changed the evidence without advancing the simulated clock.
+    await post(server,"check",{seconds:0,fault:"Offline",force:true});
+    await button("Refresh desk").click();
+    await verifyInvalidation();
+  } finally { await server.stop(); }
+});
+
 async function post(server: LabServer, path: string, body: object, role = "operator") {
   const response = await fetch(server.origin + "/api/south/" + path, {
     headers: { "X-Pilot-Role": role, "Content-Type": "application/json" },

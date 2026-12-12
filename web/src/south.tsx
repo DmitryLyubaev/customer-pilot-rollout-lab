@@ -21,10 +21,13 @@ export type Run = (path?: string, input?: object, role?: string, actor?: string)
 
 export function South() {
   const [board, setBoard] = useState<Board>();
+  const [deskRevision, setDeskRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const run: Run = async (path, input = {}, role = "operator", actor = "") => {
+    // A refresh or mutation invalidates even an in-flight comparison at the same clock time.
+    setDeskRevision(revision => revision + 1);
     setBusy(true);
     setError("");
     try {
@@ -98,7 +101,7 @@ export function South() {
           <button onClick={() => run("check",{ seconds:0, fault:"Offline", force:true })}>Simulate failed check</button>
         </div>
       </section>}
-      {s && s.jobs.length > 0 && <Shift mode={s.mode} run={run}/>}
+      {s && s.jobs.length > 0 && <Shift key={deskRevision} mode={s.mode} run={run}/>}
     </fieldset>
     {busy && <p role="status">Checking the pilot…</p>}
   </main>;
