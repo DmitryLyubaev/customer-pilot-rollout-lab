@@ -58,3 +58,23 @@ test("preflight verifies capabilities and routes over HTTP with zero job request
   expect(await call("checks")).toMatchObject({ passed: false });
   expect(await call("counts")).toMatchObject({ creates: 0, jobs: 0 });
 });
+
+type Call = ReturnType<typeof api>;
+async function prepare(call: Call, csv = mapping) {
+  const draft = await call("draft", { csv });
+  const check = await call("preflight", { draftId: draft.id });
+  expect(check.passed).toBe(true);
+  return call("preview");
+}
+
+test("preview exposes the summer hour and an incorrect route without sending", async ({ server, request }) => {
+  const call = api(server, request);
+  const wrong = await prepare(call, mapping.replace("Brisbane", "Sydney"));
+  expect(wrong.passed).toBe(false);
+  expect(wrong.rows[0]).toMatchObject({ expected: { visit: "2026-12-08 13:00" }, actual: { visit: "2026-12-08 14:00" } });
+  expect(wrong.rows[1].actual.visit).toBe("2026-07-08 13:00");
+  const route = await prepare(call, mapping.replace("BNE-N", "BNE-S"));
+  expect(route.rows[0].differences).toEqual(["route"]);
+  expect((await prepare(call)).passed).toBe(true);
+  expect(await call("counts")).toMatchObject({ creates: 0, jobs: 0 });
+});

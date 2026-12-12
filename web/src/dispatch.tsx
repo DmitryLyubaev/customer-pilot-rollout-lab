@@ -9,12 +9,16 @@ export const operator = { "X-Pilot-Role": "operator" };
 const broken = "depot,route,zone\nNorth,,Bad/Zone\nNorth,BNE-S,Australia/Brisbane";
 const corrected = "depot,route,zone\nNorth,BNE-N,Australia/Brisbane\nSouth,BNE-S,Australia/Brisbane";
 
+type Visit = { booking: string; route: string; visit: string };
+type Examples = { passed: boolean; evidence: string; rows: { expected: Visit; actual: Visit; differences: string[] }[] };
+
 export function DispatchView() {
   const [csv, setCsv] = useState(broken);
   const [draft, setDraft] = useState<Draft>();
   const [preview, setPreview] = useState<{ rows: Depot[]; errors: string[] }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [examples, setExamples] = useState<Examples>();
   const [check, setCheck] = useState<{ id: number; passed: boolean; contract: string; action: string }>();
 
   function edit(value: string) {
@@ -29,6 +33,7 @@ export function DispatchView() {
     finally { setBusy(false); }
   }
   async function load() {
+    setExamples(undefined);
     setDraft(await request<Draft>(path + "draft"));
     setCheck(await request(path + "checks"));
   }
@@ -40,6 +45,7 @@ export function DispatchView() {
       <h2>Depot setup</h2>
       <div className="actions">
         <button onClick={() => edit(broken)}>Broken CSV</button>
+        <button onClick={() => edit(corrected.replace("Brisbane", "Sydney"))}>Sydney mapping</button>
         <button onClick={() => edit(corrected)}>Brisbane mapping</button>
         <label>Open CSV<input type="file" accept=".csv" onChange={async event => {
           const file = event.target.files?.[0];
@@ -84,6 +90,16 @@ export function DispatchView() {
         </select></label>
       </div>
       <p>{check?.passed ? "Preflight passed · " + check.contract : check?.action}</p>
+      <button disabled={busy || !check?.passed} onClick={() => run(async () =>
+        setExamples(await request<Examples>(path + "preview")))}>Compare examples</button>
+      {examples && <table aria-label="Visit examples">
+        <thead><tr><th>Visit at 03:00 UTC</th><th>Expected route and local time</th><th>Proposed</th><th>Differences</th></tr></thead>
+        <tbody>{examples.rows.map(({ expected, actual, differences }) =>
+          <tr key={expected.booking} className={differences.length ? "failed-row" : ""}>
+            <th>{expected.booking}</th><td>{expected.route} · {expected.visit}</td>
+            <td>{actual.route} · {actual.visit}</td><td>{differences.join(", ") || "Match"}</td>
+          </tr>)}</tbody>
+      </table>}
     </section>}
   </main>;
 }
