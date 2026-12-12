@@ -3,6 +3,7 @@ import { Assignment, type Proposal } from "./assignment";
 import { CaseQueue, type CaseFacts } from "./case-queue";
 export type Visit = { reference: string; booking: string; state: string; jobId: number };
 export type Job = CaseFacts & {
+  change?: { outcome: string; order: { id: string } };
   canReview: boolean; review?: Proposal; approval?: string;
   target: number; lastCheck?: string;
   quarantined?: string;
@@ -38,6 +39,8 @@ export function FieldBoard({ jobs, rows, now, run }: { jobs: Job[]; rows: Visit[
         {job.target > job.current.revision && !job.quarantined &&
           <button className="primary" onClick={() => run("repair",{ reference:job.reference })}>Recover history</button>}
         {job.canReview && <Assignment job={job} now={now} run={run}/>}
+        {job.change && <p><strong>{job.change.outcome}</strong> · {job.change.outcome === "Refused"
+          ? "Partner revision changed. Keep the original technician." : "Check the original operation."}</p>}
       </article>;
     })}
   </section><CaseQueue jobs={jobs} run={run} now={now}/></>;

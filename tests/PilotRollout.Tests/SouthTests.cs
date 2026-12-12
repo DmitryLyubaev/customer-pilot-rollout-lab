@@ -324,6 +324,41 @@ public sealed partial class DispatchTests
         return proposal;
     }
 
+    [Fact]
+    public async Task South30DepartureAfterApprovalRefusesBothClicks()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-203";
+        var request = await ApprovedChange(desk,id);
+        var original = await desk.Move(new(id,"GO",false));
+        var clicks = await Task.WhenAll(desk.Send(new(id,request.Id)),desk.Send(new(id,request.Id)));
+        Assert.Single(clicks.Distinct());
+        var job = (await desk.Read()).Visit(id);
+        Assert.Equal("Refused",job.Change!.Outcome);
+        Assert.Equal(original,job.Current);
+        Assert.Equal("Bea",job.Current.Technician);
+        Assert.Equal(1L,await Sql("SELECT count(*) FROM technician_receipt"));
+        Assert.Equal(0L,await Sql("SELECT count(*) FROM technician_history WHERE operation_id IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task South30DoubleClickAppliesOneChangeOnAnExistingJob()
+    {
+        await using var host = await SouthHost();
+        var desk = await StartVisits(host);
+        const string id = "RG-S-203";
+        var request = await ApprovedChange(desk,id);
+        var clicks = await Task.WhenAll(desk.Send(new(id,request.Id)),desk.Send(new(id,request.Id)));
+        Assert.Single(clicks.Distinct());
+        var job = (await desk.Read()).Visit(id);
+        Assert.Equal("Applied",job.Change!.Outcome);
+        Assert.Equal("Dee",job.Current.Technician);
+        Assert.Equal(request.JobId,job.JobId);
+        Assert.Equal(1L,await Sql("SELECT count(*) FROM technician_history WHERE operation_id IS NOT NULL"));
+        Assert.Equal(6L,await Sql("SELECT count(*) FROM partner_job"));
+    }
+
     private async Task<WebApplication> SouthHost()
     {
         var builder = WebApplication.CreateBuilder();

@@ -6,7 +6,7 @@ internal sealed partial class FieldVisit
     public List<FieldEvent> Inbox { get; set; } = [];
     public List<FieldEvent> Conflicts { get; set; } = [];
     public List<Guid> Applied { get; set; } = [];
-    public bool CanReview => Issue == null && Status == "Assigned" && Conflicts.Count == 0;
+    public bool CanReview => Issue == null && Status == "Assigned" && Conflicts.Count == 0 && Change == null;
 
     internal string Receive(FieldEvent e, SouthState state, string source)
     {
@@ -42,8 +42,9 @@ internal sealed partial class FieldVisit
                 Issue = $"Unmapped {next.Code} at revision {next.Revision}. Review the original notification.";
                 return Current.Revision - initial;
             }
-            if (next.Technician != Current.Technician ||
-                (Status,status) is not (("Assigned","En route") or ("En route","On site") or ("On site","Completed")))
+            var reassigned = Change is { Outcome: "Applied" } && Change.Receipt?.Evidence == next;
+            if (!reassigned && (next.Technician != Current.Technician ||
+                (Status,status) is not (("Assigned","En route") or ("En route","On site") or ("On site","Completed"))))
             {
                 Issue = "Contradictory field transition. Check partner history.";
                 return Current.Revision - initial;
