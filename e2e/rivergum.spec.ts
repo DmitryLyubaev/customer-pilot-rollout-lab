@@ -41,3 +41,20 @@ test("depot CSV rejects all bad rows and keeps both depots manual across restart
   await expect(page.getByText("Manual", { exact: true })).toHaveCount(2);
   expect((await (await request.get(server.origin + "/api/rollout")).json()).accounts).toHaveLength(2);
 });
+
+test("preflight verifies capabilities and routes over HTTP with zero job requests", async ({ server, request }) => {
+  const call = api(server, request);
+  const draft = await call("draft", { csv: mapping });
+  for (const fault of ["MissingRoute", "Incompatible", "NoLookup"]) {
+    await call("fixture", { fault }, partner);
+    const check = await call("preflight", { draftId: draft.id });
+    expect(check.passed).toBe(false);
+    expect(check.action.length).toBeGreaterThan(5);
+  }
+  await call("fixture", { fault: "Ready" }, partner);
+  expect(await call("preflight", { draftId: draft.id })).toMatchObject({ passed: true, contract: "dispatch-1" });
+  expect(await call("checks")).toMatchObject({ passed: true });
+  await call("draft", { csv: mapping });
+  expect(await call("checks")).toMatchObject({ passed: false });
+  expect(await call("counts")).toMatchObject({ creates: 0, jobs: 0 });
+});

@@ -15,6 +15,7 @@ export function DispatchView() {
   const [preview, setPreview] = useState<{ rows: Depot[]; errors: string[] }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [check, setCheck] = useState<{ id: number; passed: boolean; contract: string; action: string }>();
 
   function edit(value: string) {
     setPreview(undefined);
@@ -29,6 +30,7 @@ export function DispatchView() {
   }
   async function load() {
     setDraft(await request<Draft>(path + "draft"));
+    setCheck(await request(path + "checks"));
   }
   useEffect(() => { void run(load); }, []);
 
@@ -64,5 +66,24 @@ export function DispatchView() {
         </table>
       </>}
     </section>
+    {draft && draft.id > 0 && <section className="panel">
+      <h2>Dispatcher connection</h2>
+      <div className="actions">
+        <button className="primary" disabled={busy} onClick={() => run(async () => {
+          await request(path + "preflight", { draftId: draft.id }, operator);
+          await load();
+        })}>Run preflight</button>
+        <label>Simulate partner<select defaultValue="" onChange={event => {
+          const fault = event.target.value;
+          void run(async () => {
+            await request(path + "fixture", { fault }, { "X-Pilot-Role": "partner" });
+            await load();
+          });
+        }}><option value="" disabled>Choose fixture</option>
+          {["Ready", "MissingRoute", "NoLookup", "Incompatible"].map(name => <option key={name}>{name}</option>)}
+        </select></label>
+      </div>
+      <p>{check?.passed ? "Preflight passed · " + check.contract : check?.action}</p>
+    </section>}
   </main>;
 }
