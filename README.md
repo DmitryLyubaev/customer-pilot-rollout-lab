@@ -30,6 +30,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.59 | Measure missed discrepancies and benchmark indexed matching |
 | v1.0.0.58 | Resume bounded comparison pages from a durable checkpoint |
 | v1.0.0.57 | Generate the fixed-seed 10000-visit dataset and independent labels |
 | v1.0.0.56 | Keep overlapping provider visits separate through receipts, exports and MCP |

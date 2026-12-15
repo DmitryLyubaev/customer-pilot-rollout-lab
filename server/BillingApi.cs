@@ -4,6 +4,7 @@ internal static class BillingApi
     {
         var billing = app.MapGroup("/api/billing");
         billing.MapGet("/", () => new { enabled = true });
+        billing.MapGet("/benchmark", () => BillingBenchmark.Run());
         billing.MapGet("/dataset", () =>
         {
             var fixture = BillingDataset.Create();

@@ -10,6 +10,7 @@
     "demo": "node scripts/demo.mjs",
     "south": "node scripts/demo.mjs --south",
     "billing": "node scripts/demo.mjs --billing",
+    "billing:benchmark": "node scripts/billing-benchmark.mjs",
     "support": "node mcp/read.ts",
     "billing-support": "node mcp/billing-read.ts",
     "build": "tsc --noEmit && vite build web && dotnet build server/PilotRollout.csproj --configuration Release --nologo",
