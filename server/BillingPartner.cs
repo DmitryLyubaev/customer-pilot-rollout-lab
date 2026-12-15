@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -38,6 +39,8 @@ internal sealed class BillingPartner(Uri address, string scope) : IDisposable
             }
             if (loseReply) request.Headers.Add("X-Billing-Drill","LoseReply");
         }
+        if (Activity.Current?.Id is { } traceparent)
+            request.Headers.TryAddWithoutValidation("traceparent",traceparent);
         using var response = await http.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<T>() ?? throw new JsonException("Empty billing response");

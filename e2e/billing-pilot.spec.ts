@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { LabServer } from "./backend";
+import { billingCheckpoint } from "./billing-aspire";
 
 function desk(request: APIRequestContext, app: LabServer) {
   const path = (route: string) => app.origin + "/api/billing/" + route;
@@ -46,13 +47,16 @@ test("billing pilot recovers a committed invoice across restart and releases the
     expect(ledger.issueRequests).toBe(1);
     expect(ledger.receipts).toHaveLength(1);
 
+    if (process.env.BILLING_VERIFY_ASPIRE === "1") await billingCheckpoint(a.operation,"issued");
     await app.stop();
     await app.start();
-    await api.send("rivergum/lookup", { visit: pick.visit, operation: a.operation, drill: "Mismatch" }, "operator", 409);
+    if (process.env.BILLING_VERIFY_ASPIRE !== "1")
+      await api.send("rivergum/lookup", { visit: pick.visit, operation: a.operation, drill: "Mismatch" }, "operator", 409);
     let state = await api.read("rivergum/status");
     expect(state.attempts[0].state).toBe("Unresolved");
     const receipt = await api.send("rivergum/lookup", { visit: pick.visit, operation: a.operation }, "operator");
     expect(receipt.invoiceId).toBe(ledger.receipts[0].invoiceId);
+    if (process.env.BILLING_VERIFY_ASPIRE === "1") await billingCheckpoint(a.operation,"recovered");
     const next = await api.read("rivergum/preview?mode=identity");
     const second = await api.send("rivergum/approve", { ...pick, visit: "FIN-102", evidence: next.evidence });
     const chosen = { visit: "FIN-102", approval: second.id };

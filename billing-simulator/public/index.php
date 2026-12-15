@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use BillingSim\Preview;
 use BillingSim\InvoiceRequest;
 use BillingSim\Store;
+use BillingSim\Trace;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
@@ -34,7 +35,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 if ($order === null) {
                     return response()->json(['error'=>'Invalid invoice order'], 422);
                 }
-                $receipt = (new Store())->issue($scope, $order);
+                $receipt = Trace::partner($request,'billing.partner.issue',$provider,$order['operation'],
+                    static function ($span) use ($scope, $order) {
+                        $receipt = (new Store())->issue($scope, $order);
+                        $span?->setAttribute('billing.outcome',$receipt === null ? 'Conflict' : 'Committed');
+                        return $receipt;
+                    });
                 if ($receipt === null) {
                     return response()->json(['error'=>'Existing invoice has different evidence'], 409);
                 }
@@ -49,7 +55,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 if ($drill === 'Unavailable') {
                     return response()->json(['error'=>'Receipt service unavailable'],503);
                 }
-                $receipt = (new Store())->lookup($scope,$provider,$operation);
+                $receipt = Trace::partner($request,'billing.partner.lookup',$provider,$operation,
+                    static function ($span) use ($scope, $provider, $operation) {
+                        $receipt = (new Store())->lookup($scope,$provider,$operation);
+                        $span?->setAttribute('billing.outcome',$receipt === null ? 'Unknown' : 'Found');
+                        return $receipt;
+                    });
                 if ($receipt === null) {
                     return response()->json(['error'=>'Receipt not observed'],404);
                 }
