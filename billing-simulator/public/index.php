@@ -44,6 +44,20 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 }
                 return response()->json($receipt);
             });
+            Route::get('/providers/{provider}/receipts/{operation}', static function (Request $request, string $scope, string $provider, string $operation) {
+                $drill = $request->query('drill');
+                if ($drill === 'Unavailable') {
+                    return response()->json(['error'=>'Receipt service unavailable'],503);
+                }
+                $receipt = (new Store())->lookup($scope,$provider,$operation);
+                if ($receipt === null) {
+                    return response()->json(['error'=>'Receipt not observed'],404);
+                }
+                if ($drill === 'Mismatch') {
+                    $receipt['line']['payer'] = 'Unverified';
+                }
+                return response()->json($receipt);
+            });
             Route::get('/providers/{provider}/register', static function (string $scope, string $provider) {
                 return response()->json((new Store())->register($scope, $provider));
             });

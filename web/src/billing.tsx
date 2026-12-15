@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { errorMessage, request } from "./shared";
+import { BillingRelease } from "./billing-release";
 import "./billing.css";
 
-type Line = { payer: string; currency: string; cents: number };
+type Line = { payer: string; currency: string; cents: number; warranty?: boolean };
 type Row = { provider: string; visit: string; expected?: Line; observed: Line[]; completion?: { reason: string }; hold: boolean; reason: string };
 type Report = { evidence: string; expectedCents: number; observedCents: number; rows: Row[]; totalsMatch: boolean; clear: boolean };
 const money = (cents?: number) => cents === undefined ? "Missing" : "A$" + (cents / 100).toFixed(2);
@@ -65,5 +66,7 @@ export function BillingView() {
         </table></div>
       </>}
     </section>
+    <BillingRelease provider="rivergum" evidence={report?.clear ? report.evidence : undefined}
+      visits={report?.rows.flatMap(row => row.expected && !row.expected.warranty ? [{visit: row.visit, payer: row.expected.payer}] : []) ?? []} />
   </main>;
 }
