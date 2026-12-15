@@ -18,6 +18,7 @@ internal sealed partial class BillingStore(NpgsqlDataSource source)
 
         await using var db = await source.OpenConnectionAsync();
         await using var tx = await db.BeginTransactionAsync();
+        await LockProvider(db, tx, order.Provider);
         var changed = await ScalarAsync(db, tx, default, """
             INSERT INTO billing_work_order(provider,visit,depot,payer,cents,currency,revision,mapping,warranty)
             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)

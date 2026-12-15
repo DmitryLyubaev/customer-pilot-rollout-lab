@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-internal sealed class BillingDesk(BillingStore store, BillingCompletion completion, BillingPartner partner)
+internal sealed partial class BillingDesk(BillingStore store, BillingCompletion completion, BillingPartner partner)
 {
     internal async Task<BillingReport> Compare(string provider, string mode)
     {

@@ -7,5 +7,13 @@ internal static class BillingApi
         billing.MapPost("/prepare", (BillingFixture fixture) => fixture.Prepare());
         billing.MapGet("/{provider}/preview", (string provider, string mode, BillingDesk desk) => desk.Compare(provider, mode));
         billing.MapGet("/{provider}/register", (string provider, BillingDesk desk) => desk.Register(provider));
+        billing.MapPost("/{provider}/approve", (string provider, ReviewInvoice input, BillingDesk desk) => desk.Approve(provider,input))
+            .RequireBillingRole("supervisor");
     }
+
+    private static RouteHandlerBuilder RequireBillingRole(this RouteHandlerBuilder endpoint, string role) =>
+        endpoint.AddEndpointFilter(async (context, next) =>
+            context.HttpContext.Request.Headers["X-Pilot-Role"] == role
+                ? await next(context)
+                : Results.StatusCode(StatusCodes.Status403Forbidden));
 }
