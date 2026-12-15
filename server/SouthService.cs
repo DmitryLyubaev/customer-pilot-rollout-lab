@@ -72,7 +72,7 @@ internal sealed partial class SouthService(NpgsqlDataSource source, DispatchStor
         finally { setup.Release(); }
     }
 
-    private async Task<VisitStatus> Confirm(string reference, string target)
+    internal async Task<VisitStatus> Confirm(string reference, string target)
     {
         if ((await bookings.BookingAsync("rivergum",reference))?.Status == "Pending")
             await bookings.ReceiveAsync(new("rivergum",reference,"visit-" + reference,"CONFIRMED"));
