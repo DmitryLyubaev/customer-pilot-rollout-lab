@@ -30,6 +30,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.53 | Pause new issues during receipt outages and recheck before resuming |
 | v1.0.0.52 | Evaluate offline support drafts against a plain template |
 | v1.0.0.51 | Expose scoped read-only billing evidence through MCP |
 | v1.0.0.50 | Group aged receipt alerts and retain incident ownership |
