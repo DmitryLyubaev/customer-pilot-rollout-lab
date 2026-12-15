@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorMessage, request } from "./shared";
+import { BillingSupport } from "./billing-support";
 
 export type Receipt = { invoiceId: string; operation: string; line: { visit: string; payer: string; cents: number; currency: string } };
 export type Attempt = { operation: string; state: string; receipt?: Receipt; order: { line: { visit: string } } };
@@ -8,11 +9,13 @@ export type Pilot = { control: { activeVisit?: string; approval?: string; paused
 type Approval = { id: string; order: { visit: string }; evidence: string };
 type VisitOption = { visit: string; payer: string };
 const supervisor = { "X-Pilot-Role": "supervisor" };
-const operator = { "X-Pilot-Role": "operator", "X-Pilot-Actor": "Lee" };
+
 
 export function BillingRelease({ provider, evidence, visits }: { provider: string; evidence?: string; visits: VisitOption[] }) {
   const base = "/api/billing/" + provider;
   const [pilot, setPilot] = useState<Pilot>();
+  const [actor, setActor] = useState("Lee");
+  const operator = { "X-Pilot-Role": "operator", "X-Pilot-Actor": actor };
   const [visit, setVisit] = useState("FIN-101");
   const [reason, setReason] = useState("Verified against the approved work order");
   const [approval, setApproval] = useState<Approval>();
@@ -41,7 +44,8 @@ export function BillingRelease({ provider, evidence, visits }: { provider: strin
     }
   }
 
-  return <section className="billing-panel">
+  return <>
+  <section className="billing-panel">
     <h2>Release one reviewed invoice</h2>
     <p>Approve the comparison for a specific visit, then activate and issue it.</p>
     <div className="billing-actions">
@@ -62,6 +66,9 @@ export function BillingRelease({ provider, evidence, visits }: { provider: strin
           setLoseReply(false);
         })}>Issue invoice</button>
       <label><input type="checkbox" checked={loseReply} onChange={e => setLoseReply(e.target.checked)} /> Lose reply after commit</label>
+      <label>Operator persona <select value={actor} onChange={e => setActor(e.target.value)}>
+        <option>Lee</option><option>Sam</option>
+      </select></label>
       <button disabled={busy} onClick={() => void act(async () => {})}>Refresh invoice desk</button>
     </div>
     {error && <p role="alert">{error}</p>}
@@ -75,5 +82,8 @@ export function BillingRelease({ provider, evidence, visits }: { provider: strin
           { visit: item.order.line.visit, operation: item.operation }, operator))}>Look up original receipt</button>}</td>
       </tr>)}</tbody>
     </table></div> : <p>No invoice intents.</p>}
-  </section>;
+  </section>
+  <BillingSupport provider={provider} actor={actor} pilot={pilot} evidence={evidence}
+    update={async () => setPilot(await request<Pilot>(base + "/status"))} />
+  </>;
 }
