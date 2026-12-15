@@ -11,4 +11,9 @@ internal sealed partial class BillingDesk
         return await store.SaveApproval(order, report.Evidence, input.Reason);
     }
 
+    internal async Task<bool> Activate(string provider, SelectInvoice input)
+    {
+        var report = await Compare(provider,"identity");
+        return await store.Activate(provider,input,report);
+    }
 }

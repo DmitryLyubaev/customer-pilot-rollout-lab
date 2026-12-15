@@ -28,6 +28,7 @@
     <EmbeddedResource Include="migrations/030-south.sql" LogicalName="PilotRollout.South30" />
     <EmbeddedResource Include="migrations/037-billing.sql" LogicalName="PilotRollout.Billing37" />
     <EmbeddedResource Include="migrations/044-billing-approval.sql" LogicalName="PilotRollout.Billing44" />
+    <EmbeddedResource Include="migrations/045-billing-control.sql" LogicalName="PilotRollout.Billing45" />
     <EmbeddedResource Include="../VERSION" LogicalName="PilotRollout.Version" />
     <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>
