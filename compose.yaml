@@ -28,7 +28,7 @@ services:
     environment:
       APP_ENV: local
       APP_DEBUG: "false"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire:18890
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${BILLING_OTLP_ENDPOINT-http://aspire:18890}
     ports:
       - "127.0.0.1:15890:8090"
     volumes:

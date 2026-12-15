@@ -11,7 +11,7 @@ type VisitOption = { visit: string; payer: string };
 const supervisor = { "X-Pilot-Role": "supervisor" };
 
 
-export function BillingRelease({ provider, evidence, visits }: { provider: string; evidence?: string; visits: VisitOption[] }) {
+export function BillingRelease({ provider, evidence, visits, onChanged }: { provider: string; evidence?: string; visits: VisitOption[]; onChanged: () => void }) {
   const base = "/api/billing/" + provider;
   const [pilot, setPilot] = useState<Pilot>();
   const [actor, setActor] = useState("Lee");
@@ -38,6 +38,7 @@ export function BillingRelease({ provider, evidence, visits }: { provider: strin
     try { await action(); }
     catch (e) { setError(errorMessage(e)); }
     finally {
+      onChanged();
       try { setPilot(await request<Pilot>(base + "/status")); }
       catch (e) { setError(errorMessage(e)); }
       setBusy(false);
@@ -84,6 +85,6 @@ export function BillingRelease({ provider, evidence, visits }: { provider: strin
     </table></div> : <p>No invoice intents.</p>}
   </section>
   <BillingSupport provider={provider} actor={actor} pilot={pilot} evidence={evidence}
-    update={async () => setPilot(await request<Pilot>(base + "/status"))} />
+    update={async () => { onChanged(); setPilot(await request<Pilot>(base + "/status")); }} />
   </>;
 }

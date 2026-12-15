@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorMessage, request } from "./shared";
+import { BillingDecision } from "./billing-decision";
 import { BillingBatch } from "./billing-batch";
 import { BillingRelease } from "./billing-release";
 import "./billing.css";
@@ -14,6 +15,8 @@ export function BillingView() {
   const [enabled, setEnabled] = useState<boolean>();
   const [report, setReport] = useState<Report>();
   const [provider, setProvider] = useState("rivergum");
+  const [deskRevision,setDeskRevision] = useState(0);
+  const invalidateDecision = () => setDeskRevision(revision => revision + 1);
   const scoped = base + "/" + provider;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -30,6 +33,7 @@ export function BillingView() {
 
   async function compare(mode: string) {
     setReport(undefined);
+    invalidateDecision();
     setReport(await request<Report>(scoped + "/preview?mode=" + mode));
   }
 
@@ -76,8 +80,9 @@ export function BillingView() {
         </table></div>
       </>}
     </section>
-    <BillingRelease key={provider} provider={provider} evidence={report?.clear ? report.evidence : undefined}
+    <BillingRelease key={provider} provider={provider} onChanged={invalidateDecision} evidence={report?.clear ? report.evidence : undefined}
       visits={report?.rows.flatMap(row => row.expected && !row.expected.warranty ? [{visit: row.visit, payer: row.expected.payer}] : []) ?? []} />
+    <BillingDecision key={provider + deskRevision} provider={provider} />
     <BillingBatch />
   </main>;
 }

@@ -1,5 +1,20 @@
 # Customer Pilot Rollout Lab
 
+## Finance pilot | Can I release these invoices?
+
+Two customers would receive the wrong amounts even though both systems total A$200. The finance desk starts with a read-only preview, checks each work order and recovers an original invoice receipt after a lost response.
+
+| Visit | Faulty preview | Approved amount | Recovered pilot |
+| --- | ---: | ---: | --- |
+| FIN-101 · A | A$80.00 | A$120.00 | Original A$120.00 receipt verified after restart |
+| FIN-102 · B | A$120.00 | A$80.00 | A$80.00 invoice released after reconciliation |
+| FIN-103 · Warranty | Excluded | A$0.00 | Excluded |
+| **Decision** | **Hold despite A$200.00 total** | **A$200.00 total** | **Two original invoices, zero duplicates** |
+
+Run `npm run billing` with Node.js 24, .NET 10 and Docker Compose v2. Laravel 13 runs in a separate PHP 8.4 container with its own SQLite volume. It starts only for the billing rehearsal. The portal owns approval and intent in PostgreSQL. The simulated billing partner owns its receipts.
+
+[90-second and five-minute walkthrough](docs/billing-walkthrough.md) · [Customer brief](docs/billing-brief.md) · [Support runbook](docs/billing-support.md) · [Verification](docs/billing-verification.md)
+
 ## Supervisor | Can I send another technician?
 
 Rivergum South still shows Assigned. A technician might already be on the road. Use the [five-minute rehearsal](docs/south-walkthrough.md) to recover a missing departure, see a stale change refused and verify a lost receipt on the original job. All people, depots, devices and roles are fictional.
@@ -30,6 +45,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.60 | Record supervisor go no-go and disable new billing without losing receipts |
 | v1.0.0.59 | Measure missed discrepancies and benchmark indexed matching |
 | v1.0.0.58 | Resume bounded comparison pages from a durable checkpoint |
 | v1.0.0.57 | Generate the fixed-seed 10000-visit dataset and independent labels |

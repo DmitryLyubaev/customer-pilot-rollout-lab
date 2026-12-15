@@ -56,6 +56,10 @@ export function BillingSupport({ provider, actor, pilot, evidence, update }: {
         await request(base + "/control", { action: "Pause", reason },supervisor);
         await update();
       })}>Pause new invoices</button>
+      <button disabled={busy || !reason.trim()} onClick={() => void act(async () => {
+        await request(base + "/control", { action: "Disable", reason },supervisor);
+        await update();
+      })}>Disable new billing</button>
       <button disabled={busy || !reason.trim() || !pilot?.control.paused || !evidence} onClick={() => void act(async () => {
         await request(base + "/control", { action: "Resume", reason, evidence },supervisor);
         await update();
