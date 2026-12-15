@@ -1,0 +1,32 @@
+[
+  {
+    "provider": "rivergum",
+    "mapping": "rivergum-1",
+    "dispatchPrefix": "",
+    "fields": { "visit": "visit", "payer": "payer", "cents": "audCents", "kind": "kind", "revision": "revision", "approved": "approved" },
+    "warrantyCode": "WARRANTY",
+    "source": [
+      { "visit": "FIN-101", "payer": "A", "audCents": 12000, "kind": "SERVICE", "revision": 1, "approved": true },
+      { "visit": "FIN-102", "payer": "B", "audCents": 8000, "kind": "SERVICE", "revision": 1, "approved": true },
+      { "visit": "FIN-103", "payer": "Warranty", "audCents": 0, "kind": "WARRANTY", "revision": 1, "approved": true }
+    ],
+    "previewLines": [
+      { "visit": "FIN-102", "cents": 8000 }, { "visit": "FIN-101", "cents": 12000 }, { "visit": "FIN-103", "cents": 0 }
+    ]
+  },
+  {
+    "provider": "wattle",
+    "mapping": "wattle-1",
+    "dispatchPrefix": "WT-",
+    "fields": { "visit": "ticket", "payer": "account", "cents": "minor", "kind": "cover", "revision": "sequence", "approved": "signed" },
+    "warrantyCode": "COVERED",
+    "source": [
+      { "ticket": "FIN-101", "account": "WT-A", "minor": 9500, "cover": "CHARGEABLE", "sequence": 2, "signed": true },
+      { "ticket": "FIN-102", "account": "WT-B", "minor": 6700, "cover": "CHARGEABLE", "sequence": 2, "signed": true },
+      { "ticket": "FIN-103", "account": "WT-Cover", "minor": 0, "cover": "COVERED", "sequence": 2, "signed": true }
+    ],
+    "previewLines": [
+      { "visit": "FIN-102", "cents": 6700 }, { "visit": "FIN-101", "cents": 9500 }, { "visit": "FIN-103", "cents": 0 }
+    ]
+  }
+]

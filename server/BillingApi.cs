@@ -5,6 +5,7 @@ internal static class BillingApi
         var billing = app.MapGroup("/api/billing");
         billing.MapGet("/", () => new { enabled = true });
         billing.MapPost("/prepare", (BillingFixture fixture) => fixture.Prepare());
+        billing.MapPost("/{provider}/prepare", (string provider, BillingFixture fixture) => fixture.Prepare(provider));
         billing.MapGet("/{provider}/preview", (string provider, string mode, BillingDesk desk) => desk.Compare(provider, mode));
         billing.MapGet("/{provider}/register", (string provider, BillingDesk desk) => desk.Register(provider));
         billing.MapPost("/{provider}/control", (string provider, BillingPause input, BillingDesk desk) => desk.PauseControl(provider,input))

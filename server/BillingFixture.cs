@@ -8,17 +8,13 @@ internal sealed class BillingFixture(BillingStore store, SouthService south, Npg
     private readonly SemaphoreSlim gate = new(1);
     private static readonly string[] Stages = ["GO", "SITE", "DONE"];
 
-    internal static WorkOrder[] PrimaryOrders() =>
-    [
-        new(Primary, "FIN-101", "South", "A", 12000, "AUD", 1, "rivergum-1", false),
-        new(Primary, "FIN-102", "South", "B", 8000, "AUD", 1, "rivergum-1", false),
-        new(Primary, "FIN-103", "South", "Warranty", 0, "AUD", 1, "rivergum-1", true)
-    ];
+    internal static WorkOrder[] PrimaryOrders() => BillingProfiles.Get(Primary).Orders();
 
-    internal static string DispatchReference(WorkOrder order) => order.Visit;
+    internal static string DispatchReference(WorkOrder order) => BillingProfiles.Get(order.Provider).DispatchReference(order.Visit);
 
-    internal async Task<bool> Prepare()
+    internal async Task<bool> Prepare(string provider = Primary)
     {
+        var profile = BillingProfiles.Get(provider);
         await gate.WaitAsync();
         try
         {
@@ -29,7 +25,7 @@ internal sealed class BillingFixture(BillingStore store, SouthService south, Npg
                 await south.Accept(new(standard.Id,"South","Finance rehearsal confirmed field mapping"));
                 await south.Enable(standard.Id);
             }
-            foreach (var initial in PrimaryOrders())
+            foreach (var initial in profile.Orders())
             {
                 var reference = DispatchReference(initial);
                 await using (var db = await source.OpenConnectionAsync())
