@@ -6,14 +6,25 @@ public sealed partial class BillingTests
         var expected = BillingFixture.PrimaryOrders();
         InvoiceLine[] observed = [
             new("rivergum","FIN-101","A","AUD",8000),
-            new("rivergum","FIN-102","B","AUD",12000),
-            new("rivergum","FIN-103","Warranty","AUD",0)
+            new("rivergum","FIN-102","B","AUD",12000)
         ];
         var report = BillingComparison.Compare(expected, observed, expected.ToDictionary(o => o.Visit,
             _ => new CompletionEvidence(true, Guid.Empty, 4, "Verified")));
         Assert.True(report.TotalsMatch);
         Assert.False(report.Clear);
         Assert.Equal(new[] { "FIN-101", "FIN-102" }, report.Rows.Where(r => r.Hold).Select(r => r.Visit));
+    }
+
+    [Fact]
+    public void WarrantyInvoiceIsHeldEvenWhenItsAmountIsZero()
+    {
+        var expected = BillingFixture.PrimaryOrders()[2..];
+        var proof = new Dictionary<string,CompletionEvidence> { ["FIN-103"] = new(true,Guid.Empty,4,"Verified") };
+        var disallowed = BillingComparison.Compare(expected,[BillingComparison.ExpectedLine(expected[0])],proof);
+        Assert.True(disallowed.TotalsMatch);
+        Assert.Equal("Warranty invoice forbidden, including A$0",Assert.Single(disallowed.Rows).Reason);
+        Assert.False(disallowed.Clear);
+        Assert.True(BillingComparison.Compare(expected,[],proof).Clear);
     }
 
     [Fact]

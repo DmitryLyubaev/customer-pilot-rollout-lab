@@ -43,6 +43,7 @@ export function BillingView() {
       <div className="billing-actions">
         <button disabled={busy} onClick={() => void run(() => compare("positional"))}>Compare faulty preview</button>
         <button disabled={busy} onClick={() => void run(() => compare("identity"))}>Compare corrected preview</button>
+        <button disabled={busy} onClick={() => void run(() => compare("warranty"))}>Check warranty UAT</button>
       </div>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}

@@ -31,6 +31,7 @@ internal static class BillingComparison
     {
         var error = lines.Length switch
         {
+            > 0 when order.Warranty => "Warranty invoice forbidden, including A$0",
             0 when !order.Warranty => "Missing partner row",
             > 1 => "Duplicate partner rows",
             1 when lines[0] != ExpectedLine(order) => "Payer, currency or amount differs",

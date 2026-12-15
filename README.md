@@ -30,6 +30,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.43 | Reject zero-dollar warranty invoices during UAT |
 | v1.0.0.42 | Show a read-only finance comparison and hold decision |
 | v1.0.0.41 | Match preview service lines by stable visit identity |
 | v1.0.0.40 | Compare stable billable records despite equal totals |

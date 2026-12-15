@@ -5,7 +5,7 @@ internal sealed class BillingDesk(BillingStore store, BillingCompletion completi
     internal async Task<BillingReport> Compare(string provider, string mode)
     {
         RequireProvider(provider);
-        if (mode is not ("identity" or "positional"))
+        if (mode is not ("identity" or "positional" or "warranty"))
             throw new RolloutConflict("Select the corrected or faulty preview.");
         var orders = await store.Orders(provider);
         if (orders.Count == 0) throw new RolloutConflict("Prepare the completed visits first.");
@@ -13,11 +13,12 @@ internal sealed class BillingDesk(BillingStore store, BillingCompletion completi
         foreach (var order in orders)
             evidence.Add(order.Visit, await completion.Read(order, BillingFixture.DispatchReference(order)));
 
-        var identities = orders.Select(order => new PreviewIdentity(order.Provider, order.Visit, order.Payer, order.Currency)).ToArray();
+        var identities = orders.Where(order => mode == "warranty" || !order.Warranty)
+            .Select(order => new PreviewIdentity(order.Provider, order.Visit, order.Payer, order.Currency)).ToArray();
         var lines = SourceLines().Where(line => identities.Any(id => id.Visit == line.Visit)).ToArray();
         try
         {
-            return BillingComparison.Compare(orders, await partner.Preview(new(identities, lines, mode)), evidence);
+            return BillingComparison.Compare(orders, await partner.Preview(new(identities, lines, mode == "warranty" ? "identity" : mode)), evidence);
         }
         catch (Exception error) when (PartnerUnavailable(error))
         {
