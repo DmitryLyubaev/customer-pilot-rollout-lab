@@ -1,43 +1,43 @@
 {
-  "operation": "efa14865-ce3c-484d-a964-581cc0551459",
+  "operation": "dfd74b82-3a5f-41cd-8fda-34626fbb3bac",
   "issueStatus": 2,
   "spans": [
     {
       "name": "billing.partner.issue",
-      "traceId": "e2459ef697507535f7a4fd35d1dcc7ca",
-      "spanId": "534106d39c4a5b2e",
-      "parentSpanId": "b2f1fb2569420773"
+      "traceId": "6f28fc832b8d067f86eecaaababaa386",
+      "spanId": "12bdb13c01b6bcce",
+      "parentSpanId": "fde945bdec158203"
     },
     {
       "name": "billing.partner.lookup",
-      "traceId": "fba170c64ea8a1ee256edbc0963c00fa",
-      "spanId": "e3dff1cabf52a009",
-      "parentSpanId": "2f4cd2daca7da73d"
+      "traceId": "53070586c8704459d52a5f8ae5989151",
+      "spanId": "159de19366466722",
+      "parentSpanId": "b93a801545925444"
     },
     {
       "name": "billing.invoice.issue",
-      "traceId": "e2459ef697507535f7a4fd35d1dcc7ca",
-      "spanId": "b2f1fb2569420773",
-      "parentSpanId": "56ac86a747f60acd"
+      "traceId": "6f28fc832b8d067f86eecaaababaa386",
+      "spanId": "fde945bdec158203",
+      "parentSpanId": "6b48cd352e6667c5"
     },
     {
       "name": "billing.invoice.lookup",
-      "traceId": "fba170c64ea8a1ee256edbc0963c00fa",
-      "spanId": "2f4cd2daca7da73d",
-      "parentSpanId": "5595abd6054e0e5a",
+      "traceId": "53070586c8704459d52a5f8ae5989151",
+      "spanId": "b93a801545925444",
+      "parentSpanId": "107353785fa42177",
       "links": [
         {
-          "traceId": "e2459ef697507535f7a4fd35d1dcc7ca",
-          "spanId": "b2f1fb2569420773",
+          "traceId": "6f28fc832b8d067f86eecaaababaa386",
+          "spanId": "fde945bdec158203",
           "traceState": ""
         }
       ]
     },
     {
       "name": "billing.invoice.recovered",
-      "traceId": "fba170c64ea8a1ee256edbc0963c00fa",
-      "spanId": "38fa5a154670aabe",
-      "parentSpanId": "2f4cd2daca7da73d"
+      "traceId": "53070586c8704459d52a5f8ae5989151",
+      "spanId": "1619034de656d360",
+      "parentSpanId": "b93a801545925444"
     }
   ],
   "partnerOutcome": "Committed"

@@ -1,6 +1,6 @@
 # Billing pilot verification
 
-Baseline `e78e863d2bc7e01e2282bf083d69c74234ed91d3` is v1.0.0.36. The product at `94917bea193a26d42253232d465feb6dbe53d4ad` is v1.0.0.60. All 24 increments are recorded in the README index. The examples below are synthetic.
+Baseline `e78e863d2bc7e01e2282bf083d69c74234ed91d3` is v1.0.0.36. The product at `94917bea193a26d42253232d465feb6dbe53d4ad` is v1.0.0.60. All 24 increments are recorded in the README index. The regression and walkthrough below were rerun at `aa14165c9d42860292b7cd16182cafe541ccbbf4`, which fixes the comparison download and keeps the same product version. The examples below are synthetic.
 
 | Checkpoint | Product commit | Observed result |
 | --- | --- | --- |
@@ -14,16 +14,17 @@ Baseline `e78e863d2bc7e01e2282bf083d69c74234ed91d3` is v1.0.0.36. The product at
 | Suite | Result |
 | --- | --- |
 | Locked restore, TypeScript, Vite and .NET release build | Passed. Zero .NET warnings or errors. |
-| xUnit with PostgreSQL | 60 passed, zero failed or skipped. 3m 9s. |
-| Playwright in Chromium | 39 passed, zero failed or skipped. 5.4m. |
+| xUnit with PostgreSQL | 60 passed, zero failed or skipped. 3m 3s. |
+| Playwright in Chromium | 39 passed, zero failed or skipped. 4.9m. |
 | PHPUnit on PHP 8.4 | 3 passed, 15 assertions. An additional unsigned HTTP issue returned 403 with an empty register. |
 | Offline support draft evaluation | 4/4 labelled outcomes. Generic template 0/4 for case-specific facts. |
-| Instrumented billing walkthrough | 1/1 on the final build with retries disabled. 17.5s scenario time. |
+| Comparison downloads | The faulty, warranty and corrected downloads each matched the displayed report, its mode and its evidence fingerprint. Switching providers cleared the old download. |
+| Instrumented billing walkthrough | 1/1 on the review build with retries disabled. 21.5s scenario time. |
 | Launcher and benchmark | `npm run billing`, terminal `restart` and `quit` worked using the documented checkout. The second portal process recovered the original invoice with one recorded issue request. The batch resumed at 250 and finished at 10,000 with 50 holds. |
 
 Tested on Windows x64 with an Intel Xeon E3-1240 v3 and eight logical processors. The local run used Node.js 24.14.0, .NET SDK 10.0.201, Chromium 156.0.8078.4, PostgreSQL 17.12, PHP 8.4.28 with Laravel 13.47.0, SQLite 3.40.1 and Aspire 17.0.0 through WSL Docker Compose.
 
-The v36 baseline was 51 xUnit and 33 Playwright checks. The billing tests add nine xUnit cases for import, completion, comparison, mapping, the 10,000-visit oracle and the database checkpoint. Six Chromium cases exercise real HTTP, simulated receipt recovery, support, provider isolation, batch restart and the full demo. The local trace checkpoints use a separate instrumented run. GitHub Actions is configured to run the offline tests after a push. No hosted run is recorded for this local branch.
+The v36 baseline was 51 xUnit and 33 Playwright checks. The billing tests add nine xUnit cases for import, completion, comparison, mapping, the 10,000-visit oracle and the database checkpoint. Six Chromium cases exercise real HTTP, simulated receipt recovery, support, provider isolation, batch restart and the full demo. The local trace checkpoints use a separate instrumented run. [GitHub Actions](https://github.com/DmitryLyubaev/customer-pilot-rollout-lab/actions/workflows/ci.yml) records the hosted offline checks separately.
 
 ```powershell
 wsl.exe docker compose up -d --build --wait postgres aspire billing-simulator
