@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use BillingSim\Preview;
+use BillingSim\Store;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+$app = Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(using: static function (): void {
+        Route::get('/health', static fn () => response()->json(['ready' => true]));
+        Route::prefix('runs/{scope}')->where(['scope' => '[a-z][a-z0-9_]{0,62}'])->group(static function (): void {
+            Route::post('/preview', static function (Request $request) {
+                $input = $request->json()->all();
+                if (!Preview::valid($input)) {
+                    return response()->json(['error' => 'Invalid preview request'], 422);
+                }
+                return response()->json(Preview::build($input['orders'], $input['lines'], $input['mode']));
+            });
+            Route::get('/providers/{provider}/register', static function (string $scope, string $provider) {
+                return response()->json((new Store())->register($scope, $provider));
+            });
+        });
+    })
+    ->create();
+
+$app->handleRequest(Request::capture());

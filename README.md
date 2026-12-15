@@ -30,6 +30,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.39 | Reproduce the equal-total swap over Laravel HTTP |
 | v1.0.0.38 | Require verified contiguous completion history |
 | v1.0.0.37 | Import provider-scoped approved work orders |
 | v1.0.0.36 | Require fresh evidence for continuation and support supervised rollback |

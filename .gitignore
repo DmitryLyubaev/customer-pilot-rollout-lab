@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 .vs/
 .env
+billing-simulator/vendor/
+billing-simulator/storage/
+billing-simulator/.phpunit.result.cache
