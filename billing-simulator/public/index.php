@@ -38,6 +38,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 if ($receipt === null) {
                     return response()->json(['error'=>'Existing invoice has different evidence'], 409);
                 }
+                if ($request->header('X-Billing-Drill') === 'LoseReply') {
+                    // Commit succeeded. Deliberately close with an incomplete response body.
+                    return response('', 200, ['Content-Type'=>'application/json', 'Content-Length'=>'64', 'Connection'=>'close']);
+                }
                 return response()->json($receipt);
             });
             Route::get('/providers/{provider}/register', static function (string $scope, string $provider) {
