@@ -4,6 +4,12 @@ internal static class BillingApi
     {
         var billing = app.MapGroup("/api/billing");
         billing.MapGet("/", () => new { enabled = true });
+        billing.MapGet("/dataset", () =>
+        {
+            var fixture = BillingDataset.Create();
+            return new { seed=BillingDataset.Seed, visits=fixture.Visits.Length,
+                previewRows=fixture.Preview.Length, labelledDiscrepancies=fixture.Visits.Count(v => v.ExpectedHold) };
+        });
         billing.MapPost("/prepare", (BillingFixture fixture) => fixture.Prepare());
         billing.MapPost("/{provider}/prepare", (string provider, BillingFixture fixture) => fixture.Prepare(provider));
         billing.MapGet("/{provider}/preview", (string provider, string mode, BillingDesk desk) => desk.Compare(provider, mode));
