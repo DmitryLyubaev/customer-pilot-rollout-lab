@@ -11,6 +11,7 @@
     "south": "node scripts/demo.mjs --south",
     "billing": "node scripts/demo.mjs --billing",
     "support": "node mcp/read.ts",
+    "billing-support": "node mcp/billing-read.ts",
     "build": "tsc --noEmit && vite build web && dotnet build server/PilotRollout.csproj --configuration Release --nologo",
     "start": "dotnet server/bin/Release/net10.0/PilotRollout.dll --urls http://127.0.0.1:5080",
     "test": "npm run build && playwright test"

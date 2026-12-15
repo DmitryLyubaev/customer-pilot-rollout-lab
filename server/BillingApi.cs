@@ -9,6 +9,8 @@ internal static class BillingApi
         billing.MapGet("/{provider}/register", (string provider, BillingDesk desk) => desk.Register(provider));
         billing.MapPost("/{provider}/activate", (string provider, SelectInvoice input, BillingDesk desk) => desk.Activate(provider,input))
             .RequireBillingRole("supervisor");
+        billing.MapGet("/{provider}/support/{visit}", (string provider, string visit, BillingDesk desk) => desk.Explain(provider,visit))
+            .RequireBillingRole("operator");
         billing.MapGet("/{provider}/incidents", (string provider, BillingDesk desk) => desk.Incidents(provider));
         billing.MapPost("/{provider}/incidents/sweep", (string provider, IncidentSweep input, BillingDesk desk) => desk.Sweep(provider,input))
             .RequireBillingRole("operator");
