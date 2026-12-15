@@ -5,6 +5,7 @@ import { CallbackRecoveryView } from "./recovery";
 import { dateTime, errorMessage, request } from "./shared";
 import { DispatchView } from "./dispatch";
 import { South } from "./south";
+import { BillingView } from "./billing";
 import "./style.css";
 
 type TimeBasis = "UTC" | "Local";
@@ -48,6 +49,7 @@ const views = [
   { hash: "#recovery", link: "Callback recovery", title: "Callback recovery", subtitle: "Juniper Field Services", View: CallbackRecoveryView },
   { hash: "#dispatch", link: "Dispatch pilot", title: "Rivergum Mobile Repairs", subtitle: "Brisbane dispatch pilot · Local simulation", View: DispatchView },
   { hash: "#south", link: "South field pilot", title: "South field desk", subtitle: "Rivergum Mobile Repairs · Rehearsal", View: South },
+  { hash: "#billing", link: "Billing pilot", title: "Rivergum finance desk", subtitle: "Synthetic billing rehearsal", View: BillingView },
 ];
 
 function currentView() {

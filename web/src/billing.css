@@ -1,0 +1,17 @@
+.billing { padding-block: 2rem; }
+.billing-panel { background: white; border: 1px solid #c9d6dd; border-radius: 12px; padding: clamp(1rem, 3vw, 2rem); margin-bottom: 1rem; }
+.billing-title, .billing-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; }
+.billing-actions { justify-content: flex-start; margin-block: 1rem; }
+.billing-title h2 { margin: 0; }
+.billing-title p { margin: .4rem 0; }
+.billing-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .8rem; margin-block: 1.2rem; }
+.billing-totals div { border: 1px solid #d9e4e8; background: #f5fafb; padding: .8rem; border-radius: 8px; }
+.billing-totals span, .billing-totals strong, .billing-table small { display: block; }
+.billing-totals strong { margin-top: .25rem; font-size: 1.15rem; }
+.billing-table { overflow-x: auto; }
+.billing-table td, .billing-table th { text-align: left; }
+.billing-table small { color: #4b5860; margin-top: .2rem; }
+.billing-held { color: #921b30; font-weight: 650; }
+.billing-clear { color: #125d45; }
+.billing button, .billing input, .billing select { max-width: 100%; }
+.billing label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-right: .7rem; }

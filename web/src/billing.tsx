@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+import { errorMessage, request } from "./shared";
+import "./billing.css";
+
+type Line = { payer: string; currency: string; cents: number };
+type Row = { provider: string; visit: string; expected?: Line; observed: Line[]; completion?: { reason: string }; hold: boolean; reason: string };
+type Report = { evidence: string; expectedCents: number; observedCents: number; rows: Row[]; totalsMatch: boolean; clear: boolean };
+const money = (cents?: number) => cents === undefined ? "Missing" : "A$" + (cents / 100).toFixed(2);
+const base = "/api/billing";
+
+export function BillingView() {
+  const [enabled, setEnabled] = useState<boolean>();
+  const [report, setReport] = useState<Report>();
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void request<{ enabled: boolean }>(base).then(r => setEnabled(r.enabled)).catch(() => setEnabled(false)); }, []);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try { await action(); }
+    catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  }
+
+  async function compare(mode: string) {
+    setReport(undefined);
+    setReport(await request<Report>(base + "/rivergum/preview?mode=" + mode));
+  }
+
+  if (enabled !== true) return <main className="workspace billing"><p>{enabled === false ?
+    "Start the finance rehearsal with npm run billing." : "Checking billing availability."}</p></main>;
+  return <main className="workspace billing">
+    <section className="billing-panel">
+      <div className="billing-title"><div><h2>Can we release these invoices?</h2>
+        <p>Compare the approved work orders with the billing preview by visit and payer.</p></div>
+        <button disabled={busy} onClick={() => void run(async () => {
+          setReport(undefined);
+          await request(base + "/prepare", {});
+          setMessage("Three visits prepared");
+        })}>Prepare completed visits</button></div>
+      <div className="billing-actions">
+        <button disabled={busy} onClick={() => void run(() => compare("positional"))}>Compare faulty preview</button>
+        <button disabled={busy} onClick={() => void run(() => compare("identity"))}>Compare corrected preview</button>
+      </div>
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+      {report && <>
+        <div className="billing-totals">
+          <div><span>Approved work orders</span><strong>{money(report.expectedCents)}</strong></div>
+          <div><span>Partner preview</span><strong>{money(report.observedCents)}</strong></div>
+          <div><span>{report.totalsMatch ? "Matching totals" : "Totals differ"}</span>
+            <strong className={report.clear ? "billing-clear" : "billing-held"}>{report.clear ? "Eligible for review" : "Hold release"}</strong></div>
+        </div>
+        <div className="billing-table"><table>
+          <thead><tr><th>Visit</th><th>Expected payer and amount</th><th>Preview payer and amount</th><th>Decision</th></tr></thead>
+          <tbody>{report.rows.map(row => <tr key={row.provider + "/" + row.visit}>
+            <th scope="row">{row.visit}</th>
+            <td>{row.expected?.payer} {money(row.expected?.cents)}</td>
+            <td>{row.observed.length ? row.observed.map(line => line.payer + " " + money(line.cents)).join(", ") : "No preview row"}</td>
+            <td className={row.hold ? "billing-held" : ""}>{row.reason}<small>{row.completion?.reason}</small></td>
+          </tr>)}</tbody>
+        </table></div>
+      </>}
+    </section>
+  </main>;
+}

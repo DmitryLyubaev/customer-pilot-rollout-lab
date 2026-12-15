@@ -19,6 +19,15 @@ builder.Services.AddSingleton<RecoveryStore>();
 builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddSingleton<DispatcherClient>();
 builder.Services.AddSingleton<SouthService>();
+var billingEnabled = Environment.GetEnvironmentVariable("PILOT_BILLING") == "1" && schema != "pilot";
+if (billingEnabled)
+{
+    builder.Services.AddSingleton(_ => new BillingPartner(new Uri("http://127.0.0.1:15890"), schema));
+    builder.Services.AddSingleton<BillingStore>();
+    builder.Services.AddSingleton<BillingFixture>();
+    builder.Services.AddSingleton<BillingCompletion>();
+    builder.Services.AddSingleton<BillingDesk>();
+}
 builder.Services.AddHostedService<BookingWorker>();
 builder.Services.AddHostedService<DispatchWorker>();
 
@@ -100,5 +109,8 @@ if (Environment.GetEnvironmentVariable("PILOT_SOUTH") == "1" && schema != "pilot
     app.MapSouth();
 else
     app.MapGet("/api/south", () => new { enabled = false });
+
+if (billingEnabled) app.MapBilling();
+else app.MapGet("/api/billing", () => new { enabled = false });
 
 app.Run();
