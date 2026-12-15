@@ -1,0 +1,44 @@
+{
+  "operation": "efa14865-ce3c-484d-a964-581cc0551459",
+  "issueStatus": 2,
+  "spans": [
+    {
+      "name": "billing.partner.issue",
+      "traceId": "e2459ef697507535f7a4fd35d1dcc7ca",
+      "spanId": "534106d39c4a5b2e",
+      "parentSpanId": "b2f1fb2569420773"
+    },
+    {
+      "name": "billing.partner.lookup",
+      "traceId": "fba170c64ea8a1ee256edbc0963c00fa",
+      "spanId": "e3dff1cabf52a009",
+      "parentSpanId": "2f4cd2daca7da73d"
+    },
+    {
+      "name": "billing.invoice.issue",
+      "traceId": "e2459ef697507535f7a4fd35d1dcc7ca",
+      "spanId": "b2f1fb2569420773",
+      "parentSpanId": "56ac86a747f60acd"
+    },
+    {
+      "name": "billing.invoice.lookup",
+      "traceId": "fba170c64ea8a1ee256edbc0963c00fa",
+      "spanId": "2f4cd2daca7da73d",
+      "parentSpanId": "5595abd6054e0e5a",
+      "links": [
+        {
+          "traceId": "e2459ef697507535f7a4fd35d1dcc7ca",
+          "spanId": "b2f1fb2569420773",
+          "traceState": ""
+        }
+      ]
+    },
+    {
+      "name": "billing.invoice.recovered",
+      "traceId": "fba170c64ea8a1ee256edbc0963c00fa",
+      "spanId": "38fa5a154670aabe",
+      "parentSpanId": "2f4cd2daca7da73d"
+    }
+  ],
+  "partnerOutcome": "Committed"
+}

@@ -13,7 +13,7 @@ Two customers would receive the wrong amounts even though both systems total A$2
 
 Run `npm run billing` with Node.js 24, .NET 10 and Docker Compose v2. Laravel 13 runs in a separate PHP 8.4 container with its own SQLite volume. It starts only for the billing rehearsal. The portal owns approval and intent in PostgreSQL. The simulated billing partner owns its receipts.
 
-[90-second and five-minute walkthrough](docs/billing-walkthrough.md) · [Customer brief](docs/billing-brief.md) · [Support runbook](docs/billing-support.md) · [Verification](docs/billing-verification.md)
+[90-second and five-minute walkthrough](docs/billing-walkthrough.md) · [Customer brief](docs/billing-brief.md) · [Support runbook](docs/billing-support.md) · [Verification](docs/billing-verification.md) · [Before](docs/evidence/billing/before.png) · [After](docs/evidence/billing/after.png)
 
 ## Supervisor | Can I send another technician?
 

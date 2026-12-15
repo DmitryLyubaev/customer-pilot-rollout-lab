@@ -1,0 +1,33 @@
+{
+  "seed": 3760,
+  "visits": 10000,
+  "previewRows": 9990,
+  "warrantyVisits": 20,
+  "expectedCents": 129840270,
+  "observedCents": 129840270,
+  "machine": "Microsoft Windows 10.0.19045, X64, 8 logical CPUs, .NET 10.0.5",
+  "totalsOnly": {
+    "caught": 0,
+    "missed": 50,
+    "falseHolds": 0,
+    "flagged": 0,
+    "elapsedMilliseconds": 0.8354,
+    "visitsPerSecond": 11970313.6222169
+  },
+  "fullScan": {
+    "caught": 50,
+    "missed": 0,
+    "falseHolds": 0,
+    "flagged": 50,
+    "elapsedMilliseconds": 684.4106,
+    "visitsPerSecond": 14611.11210141982
+  },
+  "indexed": {
+    "caught": 50,
+    "missed": 0,
+    "falseHolds": 0,
+    "flagged": 50,
+    "elapsedMilliseconds": 11.4443,
+    "visitsPerSecond": 873797.436278322
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "provider": "rivergum",
+  "decision": "HOLD",
+  "visits": 3,
+  "invoices": 2,
+  "warrantyExcluded": 1,
+  "netCents": 20000,
+  "duplicateReceipts": 0,
+  "openDiscrepancies": 0,
+  "reasons": [
+    "New invoice issues are paused"
+  ],
+  "register": {
+    "receipts": [
+      {
+        "invoiceId": "INV-94affa89c9ca1edc",
+        "operation": "efa14865-ce3c-484d-a964-581cc0551459",
+        "line": {
+          "provider": "rivergum",
+          "visit": "FIN-101",
+          "payer": "A",
+          "currency": "AUD",
+          "cents": 12000
+        },
+        "revision": 1,
+        "mapping": "rivergum-1"
+      },
+      {
+        "invoiceId": "INV-918d483e55dd5622",
+        "operation": "40b71a4c-23eb-4dd7-a7cb-435022a9d65a",
+        "line": {
+          "provider": "rivergum",
+          "visit": "FIN-102",
+          "payer": "B",
+          "currency": "AUD",
+          "cents": 8000
+        },
+        "revision": 1,
+        "mapping": "rivergum-1"
+      }
+    ],
+    "issueRequests": 2
+  },
+  "history": [
+    {
+      "action": "Activate",
+      "visit": "FIN-101",
+      "evidence": "DD3DF09FF75DE0BF302B2275283E0D9F03A94A6525ED52ECBF4D294B846F85B9",
+      "reason": "Verified against the approved work order",
+      "at": "2026-12-15T23:01:06.798818+00:00"
+    },
+    {
+      "action": "Issue intent",
+      "visit": "FIN-101",
+      "evidence": "efa14865-ce3c-484d-a964-581cc0551459",
+      "reason": "Exact approved work order saved",
+      "at": "2026-12-15T23:01:07.202837+00:00"
+    },
+    {
+      "action": "Verified receipt",
+      "visit": "FIN-101",
+      "evidence": "efa14865-ce3c-484d-a964-581cc0551459",
+      "reason": "INV-94affa89c9ca1edc",
+      "at": "2026-12-15T23:01:09.74534+00:00"
+    },
+    {
+      "action": "Activate",
+      "visit": "FIN-102",
+      "evidence": "DD3DF09FF75DE0BF302B2275283E0D9F03A94A6525ED52ECBF4D294B846F85B9",
+      "reason": "Verified against the approved work order",
+      "at": "2026-12-15T23:01:11.657016+00:00"
+    },
+    {
+      "action": "Issue intent",
+      "visit": "FIN-102",
+      "evidence": "40b71a4c-23eb-4dd7-a7cb-435022a9d65a",
+      "reason": "Exact approved work order saved",
+      "at": "2026-12-15T23:01:12.063883+00:00"
+    },
+    {
+      "action": "Verified receipt",
+      "visit": "FIN-102",
+      "evidence": "40b71a4c-23eb-4dd7-a7cb-435022a9d65a",
+      "reason": "INV-918d483e55dd5622",
+      "at": "2026-12-15T23:01:12.121166+00:00"
+    },
+    {
+      "action": "Customer retest",
+      "visit": null,
+      "evidence": "9F853233023C206FB2DF048EDD6E8D1608F6D276FA0A864186F78D391F8BFD06",
+      "reason": "Customer checked both simulated invoice IDs, payers and amounts",
+      "at": "2026-12-15T23:01:13.746246+00:00"
+    },
+    {
+      "action": "Disable",
+      "visit": "FIN-102",
+      "evidence": null,
+      "reason": "Supervisor reviewed current evidence",
+      "at": "2026-12-15T23:01:13.923397+00:00"
+    }
+  ],
+  "evidence": "8D284548A00CBAD49C0B51D8438FD2937D86E60AC3F0EE3E685B1D15E6B2BA06"
+}

@@ -1,0 +1,49 @@
+{
+  "provider": "rivergum",
+  "decision": "HOLD",
+  "visits": 3,
+  "invoices": 1,
+  "warrantyExcluded": 1,
+  "netCents": 12000,
+  "duplicateReceipts": 0,
+  "openDiscrepancies": 2,
+  "reasons": [
+    "FIN-101 · Verify the original invoice for this approved work order",
+    "FIN-102 · Verify the original invoice for this approved work order"
+  ],
+  "register": {
+    "receipts": [
+      {
+        "invoiceId": "INV-94affa89c9ca1edc",
+        "operation": "efa14865-ce3c-484d-a964-581cc0551459",
+        "line": {
+          "provider": "rivergum",
+          "visit": "FIN-101",
+          "payer": "A",
+          "currency": "AUD",
+          "cents": 12000
+        },
+        "revision": 1,
+        "mapping": "rivergum-1"
+      }
+    ],
+    "issueRequests": 1
+  },
+  "history": [
+    {
+      "action": "Activate",
+      "visit": "FIN-101",
+      "evidence": "DD3DF09FF75DE0BF302B2275283E0D9F03A94A6525ED52ECBF4D294B846F85B9",
+      "reason": "Verified against the approved work order",
+      "at": "2026-12-15T23:01:06.798818+00:00"
+    },
+    {
+      "action": "Issue intent",
+      "visit": "FIN-101",
+      "evidence": "efa14865-ce3c-484d-a964-581cc0551459",
+      "reason": "Exact approved work order saved",
+      "at": "2026-12-15T23:01:07.202837+00:00"
+    }
+  ],
+  "evidence": "012CE810DA3094FABCC094D3351F622A95D0719B4AAEE32695D7CE1851AFC2B4"
+}
