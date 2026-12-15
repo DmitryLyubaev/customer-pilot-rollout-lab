@@ -39,7 +39,8 @@ internal static class PilotDatabase
             "PilotRollout.Billing37",
             "PilotRollout.Billing44",
             "PilotRollout.Billing45",
-            "PilotRollout.Billing46"
+            "PilotRollout.Billing46",
+            "PilotRollout.Billing50"
         })
         {
             using var script = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)!);

@@ -108,6 +108,9 @@ internal sealed partial class BillingStore
                 UPDATE billing_intent SET state='Verified',receipt=$3::jsonb,verified_at=clock_timestamp()
                 WHERE provider=$1 AND operation=$2
                 """, provider, receipt.Operation,JsonSerializer.Serialize(receipt,Json));
+            await ExecuteAsync(db,tx,default, """
+                UPDATE billing_incident SET resolved_at=clock_timestamp() WHERE provider=$1 AND operation=$2 AND resolved_at IS NULL
+                """,provider,receipt.Operation);
             await Log(db,tx,provider,"Verified receipt",receipt.Line.Visit,receipt.Operation.ToString(),receipt.InvoiceId);
         }
         await tx.CommitAsync();
