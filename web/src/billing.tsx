@@ -12,6 +12,8 @@ const base = "/api/billing";
 export function BillingView() {
   const [enabled, setEnabled] = useState<boolean>();
   const [report, setReport] = useState<Report>();
+  const [provider, setProvider] = useState("rivergum");
+  const scoped = base + "/" + provider;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,18 +29,24 @@ export function BillingView() {
 
   async function compare(mode: string) {
     setReport(undefined);
-    setReport(await request<Report>(base + "/rivergum/preview?mode=" + mode));
+    setReport(await request<Report>(scoped + "/preview?mode=" + mode));
   }
 
   if (enabled !== true) return <main className="workspace billing"><p>{enabled === false ?
     "Start the finance rehearsal with npm run billing." : "Checking billing availability."}</p></main>;
   return <main className="workspace billing">
     <section className="billing-panel">
+      <label>Billing provider <select value={provider} disabled={busy} onChange={e => {
+        setProvider(e.target.value);
+        setReport(undefined);
+        setMessage("");
+        setError("");
+      }}><option value="rivergum">Rivergum</option><option value="wattle">Wattle</option></select></label>
       <div className="billing-title"><div><h2>Can we release these invoices?</h2>
         <p>Compare the approved work orders with the billing preview by visit and payer.</p></div>
         <button disabled={busy} onClick={() => void run(async () => {
           setReport(undefined);
-          await request(base + "/prepare", {});
+          await request(scoped + "/prepare", {});
           setMessage("Three visits prepared");
         })}>Prepare completed visits</button></div>
       <div className="billing-actions">
@@ -46,6 +54,7 @@ export function BillingView() {
         <button disabled={busy} onClick={() => void run(() => compare("identity"))}>Compare corrected preview</button>
         <button disabled={busy} onClick={() => void run(() => compare("warranty"))}>Check warranty UAT</button>
       </div>
+      <p><a href={scoped + "/export"} download={provider + "-billing-evidence.json"}>Download provider evidence</a></p>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       {report && <>
@@ -66,7 +75,7 @@ export function BillingView() {
         </table></div>
       </>}
     </section>
-    <BillingRelease provider="rivergum" evidence={report?.clear ? report.evidence : undefined}
+    <BillingRelease key={provider} provider={provider} evidence={report?.clear ? report.evidence : undefined}
       visits={report?.rows.flatMap(row => row.expected && !row.expected.warranty ? [{visit: row.visit, payer: row.expected.payer}] : []) ?? []} />
   </main>;
 }

@@ -7,6 +7,9 @@ internal static class BillingApi
         billing.MapPost("/prepare", (BillingFixture fixture) => fixture.Prepare());
         billing.MapPost("/{provider}/prepare", (string provider, BillingFixture fixture) => fixture.Prepare(provider));
         billing.MapGet("/{provider}/preview", (string provider, string mode, BillingDesk desk) => desk.Compare(provider, mode));
+        billing.MapGet("/{provider}/export", (string provider, BillingDesk desk) => desk.Export(provider));
+        billing.MapPost("/{provider}/amend", (string provider, WorkOrderAmendment input, BillingDesk desk) => desk.Amend(provider,input))
+            .RequireBillingRole("supervisor");
         billing.MapGet("/{provider}/register", (string provider, BillingDesk desk) => desk.Register(provider));
         billing.MapPost("/{provider}/control", (string provider, BillingPause input, BillingDesk desk) => desk.PauseControl(provider,input))
             .RequireBillingRole("supervisor");

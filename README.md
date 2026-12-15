@@ -30,6 +30,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.56 | Keep overlapping provider visits separate through receipts, exports and MCP |
 | v1.0.0.55 | Map a second provider through a versioned source contract |
 | v1.0.0.54 | Hand over invoice recovery to a fresh support operator |
 | v1.0.0.53 | Pause new issues during receipt outages and recheck before resuming |

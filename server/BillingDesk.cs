@@ -34,7 +34,13 @@ internal sealed partial class BillingDesk(BillingStore store, BillingCompletion 
     internal async Task<BillingRegistry> Register(string provider)
     {
         RequireProvider(provider);
-        try { return await partner.Register(provider); }
+        try
+        {
+            var register = await partner.Register(provider);
+            if (register.Receipts == null || register.Receipts.Any(row => row?.Line?.Provider != provider))
+                throw new RolloutConflict("Partner register returned out-of-scope evidence. Keep release on hold.");
+            return register;
+        }
         catch (Exception error) when (PartnerUnavailable(error))
         {
             throw new RolloutConflict("Partner register unavailable. Receipt status is unknown.");
