@@ -10,7 +10,7 @@ permissions:
 jobs:
   rollout:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
@@ -23,8 +23,14 @@ jobs:
       - run: npm ci
       - run: dotnet restore tests/PilotRollout.Tests/PilotRollout.Tests.csproj --locked-mode
       - run: npx playwright install --with-deps chromium
-      - run: docker compose up -d --wait postgres
+      - run: docker compose up -d --build --wait postgres billing-simulator
+        env:
+          BILLING_OTLP_ENDPOINT: ""
+      - run: docker compose exec -T billing-simulator vendor/bin/phpunit --bootstrap vendor/autoload.php tests
+      - run: node --test tests/billing-draft.test.mjs
       - run: dotnet test tests/PilotRollout.Tests/PilotRollout.Tests.csproj --configuration Release --no-restore
       - run: npm test
-      - run: docker compose down --volumes
+        env:
+          BILLING_TEST: "1"
+      - run: docker compose --profile billing down --volumes
         if: always()

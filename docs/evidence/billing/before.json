@@ -1,0 +1,97 @@
+{
+  "evidence": "F55B2242809CD0B374DA4AF2510EC6D49013E4E6D3B77767876365A35476FE8F",
+  "expectedCents": 20000,
+  "observedCents": 20000,
+  "rows": [
+    {
+      "provider": "rivergum",
+      "visit": "FIN-101",
+      "expected": {
+        "provider": "rivergum",
+        "visit": "FIN-101",
+        "depot": "South",
+        "payer": "A",
+        "cents": 12000,
+        "currency": "AUD",
+        "revision": 1,
+        "mapping": "rivergum-1",
+        "warranty": false
+      },
+      "observed": [
+        {
+          "provider": "rivergum",
+          "visit": "FIN-101",
+          "payer": "A",
+          "currency": "AUD",
+          "cents": 8000
+        }
+      ],
+      "completion": {
+        "ready": true,
+        "eventId": "9665671c-c3b6-430b-9847-3863cb8095a1",
+        "revision": 4,
+        "reason": "Completed with contiguous history"
+      },
+      "hold": true,
+      "reason": "Payer, currency or amount differs"
+    },
+    {
+      "provider": "rivergum",
+      "visit": "FIN-102",
+      "expected": {
+        "provider": "rivergum",
+        "visit": "FIN-102",
+        "depot": "South",
+        "payer": "B",
+        "cents": 8000,
+        "currency": "AUD",
+        "revision": 1,
+        "mapping": "rivergum-1",
+        "warranty": false
+      },
+      "observed": [
+        {
+          "provider": "rivergum",
+          "visit": "FIN-102",
+          "payer": "B",
+          "currency": "AUD",
+          "cents": 12000
+        }
+      ],
+      "completion": {
+        "ready": true,
+        "eventId": "c2e00a87-084b-4710-b771-85757c74cd00",
+        "revision": 4,
+        "reason": "Completed with contiguous history"
+      },
+      "hold": true,
+      "reason": "Payer, currency or amount differs"
+    },
+    {
+      "provider": "rivergum",
+      "visit": "FIN-103",
+      "expected": {
+        "provider": "rivergum",
+        "visit": "FIN-103",
+        "depot": "South",
+        "payer": "Warranty",
+        "cents": 0,
+        "currency": "AUD",
+        "revision": 1,
+        "mapping": "rivergum-1",
+        "warranty": true
+      },
+      "observed": [],
+      "completion": {
+        "ready": true,
+        "eventId": "2778db16-0ee2-4fe5-8522-a4b445161a3a",
+        "revision": 4,
+        "reason": "Completed with contiguous history"
+      },
+      "hold": false,
+      "reason": "Warranty excluded from customer release"
+    }
+  ],
+  "totalsMatch": true,
+  "clear": false
+}

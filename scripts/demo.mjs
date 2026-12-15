@@ -14,24 +14,26 @@ function run(program, args) {
 }
 
 const south = process.argv.includes("--south");
+const billing = process.argv.includes("--billing");
 const env = {
   ...Object.fromEntries(Object.entries(process.env).filter(([key]) =>
     !/^(OTEL_|PILOT_DB_|ASPNETCORE_URLS$)/i.test(key))),
   PILOT_SOUTH: south ? "1" : "0",
+  PILOT_BILLING: billing ? "1" : "0",
   PILOT_DB_SCHEMA: "pilot_demo_" + randomBytes(10).toString("hex"),
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:14318",
   OTEL_BSP_SCHEDULE_DELAY: "250",
   Logging__LogLevel__Default: "Warning",
   "Logging__LogLevel__Microsoft.Hosting.Lifetime": "Information",
 };
-run(docker, [...compose, "up", "-d", "--wait"]);
+run(docker, [...compose, "up", "-d", "--wait", ...(billing ? ["--build", "postgres", "aspire", "billing-simulator"] : [])]);
 const keeper = wsl && spawn(docker, [...compose, "logs", "--follow", "--tail", "0", "postgres"],
   { windowsHide: true, stdio: "ignore" });
 let child;
 let closing = false;
 const input = createInterface({ input: process.stdin });
 function start() {
-  console.log("Open http://127.0.0.1:5080/#" + (south ? "south" : "dispatch") +
+  console.log("Open http://127.0.0.1:5080/#" + (billing ? "billing" : south ? "south" : "dispatch") +
     " after startup. Type restart to keep this pilot or quit to stop.");
   const app = spawn("dotnet", ["server/bin/Release/net10.0/PilotRollout.dll", "--urls", "http://127.0.0.1:5080"],
     { env, windowsHide: true, stdio: ["ignore", "inherit", "inherit"] });

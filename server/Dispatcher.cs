@@ -148,7 +148,8 @@ internal static class PartnerBook
             INSERT INTO partner_job(external_key,payload,original_request)
             VALUES ($1,$2::jsonb,$3::jsonb) ON CONFLICT DO NOTHING RETURNING id
             """, key, json, System.Text.Json.JsonSerializer.Serialize(fields, DispatchStore.Json));
-        if (inserted is long id && fields.Depot == "South" && fields.Booking is "RG-S-202" or "RG-S-203" or "RG-S-204")
+        if (inserted is long id && fields.Depot == "South" &&
+            (fields.Booking is "RG-S-202" or "RG-S-203" or "RG-S-204" || BillingProfiles.IsFixtureReference(fields.Booking)))
             await TechnicianLog.Assign(db, tx, id, fields.Booking);
         var identical = await ScalarAsync(db, tx, default,
             "SELECT original_request=$2::jsonb FROM partner_job WHERE external_key=$1", key,

@@ -22,5 +22,23 @@ services:
       - "127.0.0.1:18888:18888"
       - "127.0.0.1:14318:18890"
 
+  billing-simulator:
+    profiles: ["billing"]
+    build: ./billing-simulator
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "false"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${BILLING_OTLP_ENDPOINT-http://aspire:18890}
+    ports:
+      - "127.0.0.1:15890:8090"
+    volumes:
+      - billing-data:/data
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8090/health') === false ? 1 : 0);"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
 volumes:
   pilot-data:
+  billing-data:

@@ -1,0 +1,16 @@
+{
+    "name": "rivergum/billing-simulator",
+    "description": "Local synthetic billing partner for Customer Pilot Rollout Lab",
+    "type": "project",
+    "require": {
+        "php": "~8.4.0",
+        "ext-pdo_sqlite": "*",
+        "laravel/framework": "^13.0",
+        "guzzlehttp/guzzle": "^7.9",
+        "open-telemetry/sdk": "^1.0",
+        "open-telemetry/exporter-otlp": "^1.0"
+    },
+    "require-dev": { "phpunit/phpunit": "^12.0" },
+    "autoload": { "psr-4": { "BillingSim\\": "src/" } },
+    "config": { "platform": { "php": "8.4.16" }, "sort-packages": true }
+}

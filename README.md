@@ -1,5 +1,20 @@
 # Customer Pilot Rollout Lab
 
+## Finance pilot | Can I release these invoices?
+
+Two customers would receive the wrong amounts even though both systems total A$200. The finance desk starts with a read-only preview, checks each work order and recovers an original invoice receipt after a lost response.
+
+| Visit | Faulty preview | Approved amount | Recovered pilot |
+| --- | ---: | ---: | --- |
+| FIN-101 · A | A$80.00 | A$120.00 | Original A$120.00 receipt verified after restart |
+| FIN-102 · B | A$120.00 | A$80.00 | A$80.00 invoice released after reconciliation |
+| FIN-103 · Warranty | Excluded | A$0.00 | Excluded |
+| **Decision** | **Hold despite A$200.00 total** | **A$200.00 total** | **Two original invoices, zero duplicates** |
+
+Run `npm run billing` with Node.js 24, .NET 10 and Docker Compose v2. Laravel 13 runs in a separate PHP 8.4 container with its own SQLite volume. It starts only for the billing rehearsal. The portal owns approval and intent in PostgreSQL. The simulated billing partner owns its receipts.
+
+[90-second and five-minute walkthrough](docs/billing-walkthrough.md) · [Customer brief](docs/billing-brief.md) · [Support runbook](docs/billing-support.md) · [Verification](docs/billing-verification.md) · [Before](docs/evidence/billing/before.png) · [After](docs/evidence/billing/after.png)
+
 ## Supervisor | Can I send another technician?
 
 Rivergum South still shows Assigned. A technician might already be on the road. Use the [five-minute rehearsal](docs/south-walkthrough.md) to recover a missing departure, see a stale change refused and verify a lost receipt on the original job. All people, depots, devices and roles are fictional.
@@ -30,6 +45,30 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.60 | Record supervisor go no-go and disable new billing without losing receipts |
+| v1.0.0.59 | Measure missed discrepancies and benchmark indexed matching |
+| v1.0.0.58 | Resume bounded comparison pages from a durable checkpoint |
+| v1.0.0.57 | Generate the fixed-seed 10000-visit dataset and independent labels |
+| v1.0.0.56 | Keep overlapping provider visits separate through receipts, exports and MCP |
+| v1.0.0.55 | Map a second provider through a versioned source contract |
+| v1.0.0.54 | Hand over invoice recovery to a fresh support operator |
+| v1.0.0.53 | Pause new issues during receipt outages and recheck before resuming |
+| v1.0.0.52 | Evaluate offline support drafts against a plain template |
+| v1.0.0.51 | Expose scoped read-only billing evidence through MCP |
+| v1.0.0.50 | Group aged receipt alerts and retain incident ownership |
+| v1.0.0.49 | Trace .NET issue and Laravel receipt recovery across restart |
+| v1.0.0.48 | Recover the original receipt after portal restart |
+| v1.0.0.47 | Lose the response after the partner commits the invoice |
+| v1.0.0.46 | Commit immutable billing intent and deduplicate partner issuance |
+| v1.0.0.45 | Activate one reviewed South invoice within pilot scope |
+| v1.0.0.44 | Bind supervisor approval to exact work-order evidence |
+| v1.0.0.43 | Reject zero-dollar warranty invoices during UAT |
+| v1.0.0.42 | Show a read-only finance comparison and hold decision |
+| v1.0.0.41 | Match preview service lines by stable visit identity |
+| v1.0.0.40 | Compare stable billable records despite equal totals |
+| v1.0.0.39 | Reproduce the equal-total swap over Laravel HTTP |
+| v1.0.0.38 | Require verified contiguous completion history |
+| v1.0.0.37 | Import provider-scoped approved work orders |
 | v1.0.0.36 | Require fresh evidence for continuation and support supervised rollback |
 | v1.0.0.35 | Reconcile individual assignments and receipts at shift end |
 | v1.0.0.34 | Export a scoped case bundle with offline integrity checks |
