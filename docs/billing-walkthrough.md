@@ -10,7 +10,7 @@ The launcher uses WSL Docker on Windows when the native Docker CLI is absent. Fi
 
 ## 90-second incident path
 
-1. Select **Compare faulty preview**. Point to the two A$200 totals, the swapped A$80 and A$120 amounts and **Hold release**. Visit FIN-103 is a warranty exclusion.
+1. Select **Compare faulty preview**. Point to the two A$200 totals, the swapped A$80 and A$120 amounts and **Hold release**. Visit FIN-103 is a warranty exclusion. Select **Download comparison evidence** to save those same rows, the comparison mode and the evidence fingerprint.
 2. Explain the positional join. The simulated billing lines arrived in a different order from the approved work orders. The stable visit IDs show which amount belongs to each payer.
 3. Select **Check warranty UAT** to show the supervisor's zero-dollar exclusion rule, then **Compare corrected preview**. A$120 is back on payer A and A$80 is back on payer B. **Eligible for review** means the shadow comparison has cleared. The register is empty at this point.
 

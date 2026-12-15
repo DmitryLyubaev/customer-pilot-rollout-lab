@@ -8,12 +8,14 @@ import "./billing.css";
 type Line = { payer: string; currency: string; cents: number; warranty?: boolean };
 type Row = { provider: string; visit: string; expected?: Line; observed: Line[]; completion?: { reason: string }; hold: boolean; reason: string };
 type Report = { evidence: string; expectedCents: number; observedCents: number; rows: Row[]; totalsMatch: boolean; clear: boolean };
+type ComparisonMode = "positional" | "identity" | "warranty";
+type ComparisonSnapshot = Report & { provider: string; mode: ComparisonMode };
 const money = (cents?: number) => cents === undefined ? "Missing" : "A$" + (cents / 100).toFixed(2);
 const base = "/api/billing";
 
 export function BillingView() {
   const [enabled, setEnabled] = useState<boolean>();
-  const [report, setReport] = useState<Report>();
+  const [report, setReport] = useState<ComparisonSnapshot>();
   const [provider, setProvider] = useState("rivergum");
   const [deskRevision,setDeskRevision] = useState(0);
   const invalidateDecision = () => setDeskRevision(revision => revision + 1);
@@ -31,10 +33,11 @@ export function BillingView() {
     finally { setBusy(false); }
   }
 
-  async function compare(mode: string) {
+  async function compare(mode: ComparisonMode) {
     setReport(undefined);
     invalidateDecision();
-    setReport(await request<Report>(scoped + "/preview?mode=" + mode));
+    const comparison = await request<Report>(scoped + "/preview?mode=" + mode);
+    setReport({ ...comparison, provider, mode });
   }
 
   if (enabled !== true) return <main className="workspace billing"><p>{enabled === false ?
@@ -59,10 +62,11 @@ export function BillingView() {
         <button disabled={busy} onClick={() => void run(() => compare("identity"))}>Compare corrected preview</button>
         <button disabled={busy} onClick={() => void run(() => compare("warranty"))}>Check warranty UAT</button>
       </div>
-      <p><a href={scoped + "/export"} download={provider + "-billing-evidence.json"}>Download provider evidence</a></p>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       {report && <>
+        <p><a href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(report, null, 2) + "\n")}
+          download={report.provider + "-" + report.mode + "-comparison.json"}>Download comparison evidence</a></p>
         <div className="billing-totals">
           <div><span>Approved work orders</span><strong>{money(report.expectedCents)}</strong></div>
           <div><span>Partner preview</span><strong>{money(report.observedCents)}</strong></div>
