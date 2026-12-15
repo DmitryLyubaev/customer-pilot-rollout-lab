@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use BillingSim\Preview;
+use BillingSim\InvoiceRequest;
 use BillingSim\Store;
 
 require dirname(__DIR__).'/vendor/autoload.php';
@@ -24,6 +25,20 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 } catch (InvalidArgumentException $error) {
                     return response()->json(['error' => $error->getMessage()], 422);
                 }
+            });
+            Route::post('/providers/{provider}/issue', static function (Request $request, string $scope, string $provider) {
+                if (!InvoiceRequest::signed($scope, $request->getContent(), $request->header('X-Billing-Signature'))) {
+                    return response()->json(['error'=>'Portal signature required'], 403);
+                }
+                $order = InvoiceRequest::parse($provider, $request->json()->all());
+                if ($order === null) {
+                    return response()->json(['error'=>'Invalid invoice order'], 422);
+                }
+                $receipt = (new Store())->issue($scope, $order);
+                if ($receipt === null) {
+                    return response()->json(['error'=>'Existing invoice has different evidence'], 409);
+                }
+                return response()->json($receipt);
             });
             Route::get('/providers/{provider}/register', static function (string $scope, string $provider) {
                 return response()->json((new Store())->register($scope, $provider));

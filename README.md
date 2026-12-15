@@ -30,6 +30,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.46 | Commit immutable billing intent and deduplicate partner issuance |
 | v1.0.0.45 | Activate one reviewed South invoice within pilot scope |
 | v1.0.0.44 | Bind supervisor approval to exact work-order evidence |
 | v1.0.0.43 | Reject zero-dollar warranty invoices during UAT |

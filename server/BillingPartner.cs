@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 internal sealed record PreviewIdentity(string Provider, string Visit, string Payer, string Currency);
@@ -15,11 +17,27 @@ internal sealed class BillingPartner(Uri address, string scope) : IDisposable
     internal Task<InvoiceLine[]> Preview(PreviewRequest preview) => Send<InvoiceLine[]>("preview", preview);
     internal Task<BillingRegistry> Register(string provider) => Send<BillingRegistry>($"providers/{provider}/register");
 
-    private async Task<T> Send<T>(string path, object? payload = null)
+    internal Task<InvoiceReceipt> Issue(InvoiceOrder order, bool loseReply) =>
+        Send<InvoiceReceipt>($"providers/{order.Line.Provider}/issue",order,sign:true,loseReply:loseReply);
+    internal Task<InvoiceReceipt> Lookup(string provider, Guid operation, string? drill) =>
+        Send<InvoiceReceipt>($"providers/{provider}/receipts/{operation}?drill={Uri.EscapeDataString(drill ?? "")}");
+
+    private async Task<T> Send<T>(string path, object? payload = null, bool sign = false, bool loseReply = false)
     {
         using var request = new HttpRequestMessage(payload == null ? HttpMethod.Get : HttpMethod.Post,
             new Uri(address, $"/runs/{scope}/{path}"));
-        if (payload != null) request.Content = JsonContent.Create(payload);
+        if (payload != null)
+        {
+            var json = JsonSerializer.Serialize(payload,new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            request.Content = new StringContent(json,Encoding.UTF8,"application/json");
+            if (sign)
+            {
+                var key = Environment.GetEnvironmentVariable("BILLING_SIM_KEY") ?? "local-fictional-billing-simulator";
+                var signature = HMACSHA256.HashData(Encoding.UTF8.GetBytes(key),Encoding.UTF8.GetBytes(scope + "\n" + json));
+                request.Headers.Add("X-Billing-Signature",Convert.ToHexStringLower(signature));
+            }
+            if (loseReply) request.Headers.Add("X-Billing-Drill","LoseReply");
+        }
         using var response = await http.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<T>() ?? throw new JsonException("Empty billing response");
