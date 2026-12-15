@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorMessage, request } from "./shared";
+import { BillingBatch } from "./billing-batch";
 import { BillingRelease } from "./billing-release";
 import "./billing.css";
 
@@ -77,5 +78,6 @@ export function BillingView() {
     </section>
     <BillingRelease key={provider} provider={provider} evidence={report?.clear ? report.evidence : undefined}
       visits={report?.rows.flatMap(row => row.expected && !row.expected.warranty ? [{visit: row.visit, payer: row.expected.payer}] : []) ?? []} />
+    <BillingBatch />
   </main>;
 }

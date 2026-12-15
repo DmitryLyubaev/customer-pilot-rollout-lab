@@ -27,7 +27,7 @@ internal static class BillingComparison
         return new(Digest(rows), expected.Sum(order => (long)order.Cents), observed.Sum(line => (long)line.Cents), rows.ToArray());
     }
 
-    private static BillingRow CompareRow(WorkOrder order, InvoiceLine[] lines, CompletionEvidence? evidence)
+    internal static BillingRow CompareRow(WorkOrder order, InvoiceLine[] lines, CompletionEvidence? evidence)
     {
         var error = lines.Length switch
         {

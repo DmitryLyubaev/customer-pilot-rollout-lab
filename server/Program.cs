@@ -27,6 +27,7 @@ if (billingEnabled)
     builder.Services.AddSingleton<BillingFixture>();
     builder.Services.AddSingleton<BillingCompletion>();
     builder.Services.AddSingleton<BillingDesk>();
+    builder.Services.AddSingleton<BillingBatchStore>();
 }
 builder.Services.AddHostedService<BookingWorker>();
 builder.Services.AddHostedService<DispatchWorker>();

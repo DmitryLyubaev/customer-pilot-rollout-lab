@@ -10,6 +10,10 @@ internal static class BillingApi
             return new { seed=BillingDataset.Seed, visits=fixture.Visits.Length,
                 previewRows=fixture.Preview.Length, labelledDiscrepancies=fixture.Visits.Count(v => v.ExpectedHold) };
         });
+        billing.MapGet("/batches/latest", async (BillingBatchStore batches) => new { batch = await batches.Latest() });
+        billing.MapPost("/batches", (BillingBatchStore batches) => batches.Start());
+        billing.MapPost("/batches/{id:guid}/page", (Guid id, BillingBatchStore batches) => batches.Page(id));
+        billing.MapPost("/batches/{id:guid}/finish", (Guid id, BillingBatchStore batches) => batches.Finish(id));
         billing.MapPost("/prepare", (BillingFixture fixture) => fixture.Prepare());
         billing.MapPost("/{provider}/prepare", (string provider, BillingFixture fixture) => fixture.Prepare(provider));
         billing.MapGet("/{provider}/preview", (string provider, string mode, BillingDesk desk) => desk.Compare(provider, mode));
