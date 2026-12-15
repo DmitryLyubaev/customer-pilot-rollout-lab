@@ -8,7 +8,7 @@ final class Preview
 {
     public static function valid(array $input): bool
     {
-        if (($input['mode'] ?? '') !== 'positional' || !is_array($input['orders'] ?? null)
+        if (!in_array($input['mode'] ?? '', ['positional', 'identity'], true) || !is_array($input['orders'] ?? null)
             || !is_array($input['lines'] ?? null) || count($input['orders']) !== count($input['lines'])
             || count($input['orders']) > 1000 || !array_is_list($input['orders']) || !array_is_list($input['lines'])) {
             return false;
@@ -29,6 +29,17 @@ final class Preview
 
     public static function build(array $orders, array $lines, string $mode): array
     {
+        if ($mode === 'identity') {
+            $byVisit = array_column($lines, 'cents', 'visit');
+            if (count($byVisit) !== count($lines) ||
+                array_diff(array_column($orders, 'visit'), array_keys($byVisit)) !== []) {
+                throw new \InvalidArgumentException('Missing, duplicate or unexpected service line');
+            }
+            return array_map(static fn (array $order): array => [
+                ...$order, 'cents' => $byVisit[$order['visit']],
+            ], $orders);
+        }
+
         return array_map(static function (array $order, int $index) use ($lines): array {
             $order['cents'] = $lines[$index]['cents'];
             return $order;

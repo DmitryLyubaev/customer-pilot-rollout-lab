@@ -19,7 +19,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 if (!Preview::valid($input)) {
                     return response()->json(['error' => 'Invalid preview request'], 422);
                 }
-                return response()->json(Preview::build($input['orders'], $input['lines'], $input['mode']));
+                try {
+                    return response()->json(Preview::build($input['orders'], $input['lines'], $input['mode']));
+                } catch (InvalidArgumentException $error) {
+                    return response()->json(['error' => $error->getMessage()], 422);
+                }
             });
             Route::get('/providers/{provider}/register', static function (string $scope, string $provider) {
                 return response()->json((new Store())->register($scope, $provider));
