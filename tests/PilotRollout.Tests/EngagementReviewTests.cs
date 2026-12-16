@@ -48,4 +48,37 @@ public sealed partial class EngagementTests
         Assert.Contains(reopened.History,e=>e is { Action:"Approve", Actor:"wattle-sam" } && e.Evidence.Any(r=>r.Revision=="F1"));
     }
 
+    [Fact]
+    public async Task BankReplacementPreservesFeeApprovalAndRejectsStaleConcurrentActions()
+    {
+        await Signed();
+        var original=EngagementStore.Case(await Store.Read(Team),"WL-042");
+        var stale=Review(original,"cash");
+        var oldFee=original.Tasks.Single(t=>t.Id=="fees").Approval;
+        await Store.Evidence(Team,original.Id,new("B",[new("L01",10000),new("L02",10000)],"Bank replaced"),"wattle-preparer");
+        var errors=await Task.WhenAll(Enumerable.Range(0,2).Select(_ =>
+            Assert.ThrowsAsync<EngagementError>(()=>Store.Approve(Team,original.Id,stale,"wattle-sam"))));
+        Assert.All(errors,e=>Assert.Equal("stale_review",e.Code));
+        var state=await Store.Read(Team);
+        var changed=EngagementStore.Case(state,original.Id);
+        Assert.Equal(2,changed.Revision);
+        Assert.Equal(["cash","reconciliation"],changed.Tasks.Where(t=>t.State=="Reopened").Select(t=>t.Id));
+        Assert.Equal(oldFee,changed.Tasks.Single(t=>t.Id=="fees").Approval);
+        Assert.Equal(1,Assert.Single(changed.SignOffs).Revision);
+        Assert.All(EngagementStore.Case(state,"WL-043").Tasks,t=>Assert.Equal("Open",t.State));
+    }
+
+    [Fact]
+    public async Task MissingDependenciesSendTheAffectedWorkToManualReview()
+    {
+        await Store.Import(Team,EngagementImport.Fixture(Team),false);
+        var id="WL-042";
+        await Store.Evidence(Team,id,new("B",[new("L01",12000)],"Bank imported"),"wattle-preparer");
+        await Store.Evidence(Team,id,new("B",[new("L01",10000)],"Bank replaced"),"wattle-preparer");
+        var changed=EngagementStore.Case(await Store.Read(Team),id);
+        Assert.Equal("Manual review",changed.Tasks.Single(t=>t.Id=="fees").State);
+        var rejected=await Assert.ThrowsAsync<EngagementError>(() =>
+            Store.Submit(Team,id,Review(changed,"fees"),"wattle-preparer"));
+        Assert.Equal("manual_review",rejected.Code);
+    }
 }

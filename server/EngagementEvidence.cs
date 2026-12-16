@@ -30,6 +30,31 @@ internal sealed partial class EngagementStore
             if (current?.Digest == digest) return current;
             var revision = new ScheduleRevision(input.Schedule,(current?.Number ?? 0)+1,digest,actor,input.Reason.Trim(),state.Now,lines);
             engagement.Documents.Add(revision);
+            if (current != null || engagement.SignOffs.Count > 0)
+            {
+                engagement.Revision++;
+                Record(state,engagement,"Replace evidence",null,actor,input.Reason,
+                    [new(revision.Schedule,revision.Revision,revision.Digest)]);
+                foreach (var task in engagement.Tasks)
+                {
+                    var evidence = References(engagement,task);
+                    if (evidence != null && !task.Dependencies.Contains(input.Schedule,StringComparer.Ordinal)) continue;
+                    task.Version++;
+                    task.State = evidence == null ? "Manual review" : "Reopened";
+                    task.Approval = null;
+                    task.SubmittedEvidence = [];
+                    Record(state,engagement,task.State,task.Id,actor,
+                        evidence == null ? "Evidence dependencies are incomplete" : "A reviewed source changed",evidence);
+                }
+            }
+            else
+            {
+                foreach (var task in engagement.Tasks.Where(t=>t.State=="Manual review" && References(engagement,t)!=null))
+                {
+                    task.State="Reopened";
+                    task.Version++;
+                }
+            }
             return revision;
         });
     }
