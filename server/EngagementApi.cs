@@ -12,6 +12,7 @@ internal static partial class EngagementApi
         review.MapGet("/{team}/fixture", (string team, HttpContext context) =>
         {
             Actor(context,team,"preparer");
+            ExistingReviewFixtureOnly(team);
             return new { csv = EngagementImport.Fixture(team) };
         });
         review.MapPost("/{team}/{id}/submit", (string team,string id,TaskReview input,EngagementStore store,HttpContext context) =>
@@ -25,10 +26,21 @@ internal static partial class EngagementApi
         review.MapPost("/{team}/import", (string team, ImportEngagements input, EngagementStore store, HttpContext context) =>
         {
             Actor(context,team,"preparer");
+            ExistingReviewFixtureOnly(team);
             return store.Import(team,input.Csv,input.DryRun);
         });
     }
 
-    private static EngagementActor Actor(HttpContext context,string team,string? role=null) =>
-        EngagementActor.InTeam(team,context.Request.Headers["X-Review-Actor"].ToString(),role);
+    private static EngagementActor Actor(HttpContext context,string team,string? role=null)
+    {
+        if (EnterpriseStore.IsUnit(team) && context.RequestServices.GetService<EnterpriseStore>() is null)
+            throw new EngagementError("unit_missing", "The enterprise workspace is disabled.", 404);
+        return EngagementActor.InTeam(team,context.Request.Headers["X-Review-Actor"].ToString(),role);
+    }
+
+    private static void ExistingReviewFixtureOnly(string team)
+    {
+        if (EnterpriseStore.IsUnit(team))
+            throw new EngagementError("enterprise_scope", "Use the enterprise intake and cutover commands for this unit.");
+    }
 }

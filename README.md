@@ -1,5 +1,27 @@
 # Customer Pilot Rollout Lab
 
+## Enterprise pilot | Can we expand after a lost release reply?
+
+Kestrel Review Services is a synthetic three-unit rehearsal. Reconcile a blocked migration, switch Harbour, recover a lost release reply by its original operation and decide whether Ridge should follow. Ridge can have complete imports and still lack the fee evidence required for expansion. Plains stays on legacy as the control.
+
+Run `npm run enterprise-demo` with Node.js 24, .NET 10, Python 3.14 and local Docker Compose. Start with the [five-minute walkthrough](docs/enterprise-walkthrough.md) or use `npm run enterprise-demo -- --prepare` for the 90-second incident. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png) · [Support](docs/enterprise-support.md) · [Evaluation](docs/enterprise-evaluation.md) · [Gate 2 verification](docs/enterprise-v86-verification.md) · [Operations](docs/enterprise-operations.md) · [Gate 3 verification](docs/enterprise-v93-verification.md) · [Adoption and expansion](docs/enterprise-adoption.md) · [Scripted study](docs/enterprise-study.md) · [Gate 4 verification](docs/enterprise-v100-verification.md)
+
+![Ridge expansion decision showing HOLD despite complete cohort imports](docs/evidence/enterprise/v100/ridge-hold.png)
+
+```mermaid
+flowchart LR
+  UI[React desk] --> Worker[Local Hono Worker]
+  Worker --> API[ASP.NET Core]
+  API --> DB[(PostgreSQL)]
+  API --> Support[Read-only FastAPI and LangGraph]
+  Support --> MCP[Scoped MCP evidence]
+  MCP --> Worker
+  Worker --> Aspire[Aspire traces]
+  API --> Aspire
+  API --> Prometheus[Prometheus]
+  Prometheus --> Grafana[Grafana]
+```
+
 ## Engagement review | Can I release this report?
 
 Wattle Ledger signed off WL-042 before a bank schedule changed. The two allocations move from A$120/A$80 to A$100/A$100 while the total remains A$200. Cash and bank reconciliation need a fresh review. Approval of unchanged fee schedule F1 still stands. The partner's old sign-off is superseded and release stays held.
@@ -53,6 +75,34 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.100 | Require current scoped evidence for an explicit expansion decision |
+| v1.0.0.99 | Open mapping guidance at the reviewed panel and repeat the matched task |
+| v1.0.0.98 | Measure matched browser paths for import, review and recovery |
+| v1.0.0.97 | Offer scoped guidance with evidence-bound dismissals |
+| v1.0.0.96 | Separate stalled reviews, intentional holds and reported detours |
+| v1.0.0.95 | Count scoped workflow use from stable case events |
+| v1.0.0.94 | Freeze the pre-rollout legacy cohort and reporting window |
+| v1.0.0.93 | Export verified incident evidence and provision local metrics |
+| v1.0.0.92 | Exercise unavailable, slow and lost replies with exact receipt recovery |
+| v1.0.0.91 | Correlate incident markers with an aggregate control |
+| v1.0.0.90 | Persist one owned incident and one escalation per deadline |
+| v1.0.0.89 | Detect slow partner, demand burst and missing telemetry |
+| v1.0.0.88 | Evaluate unit objectives with boundary, no-data and sustained checks |
+| v1.0.0.87 | Show scoped health and drill into a matching support case |
+| v1.0.0.86 | Score offline support against the same 24 labelled reports |
+| v1.0.0.85 | Draft customer and technical updates for human review |
+| v1.0.0.84 | Bind a human remediation decision to current scoped evidence |
+| v1.0.0.83 | Ground diagnoses in scoped facts and abstain on conflicting evidence |
+| v1.0.0.82 | Index current runbook guidance with explicit revisions and lexical baseline |
+| v1.0.0.81 | Investigate through the existing MCP server with scoped read-only evidence |
+| v1.0.0.80 | Draft scoped incident intake and ask when a case is ambiguous |
+| v1.0.0.79 | Bind named supervisor GO to current UAT and downloadable decision |
+| v1.0.0.78 | Resume unit cutover and reconcile fallback without replacing receipts |
+| v1.0.0.77 | Reconcile frozen legacy and candidate rows in parallel |
+| v1.0.0.76 | Bind readiness to exact source mapping and policy revisions |
+| v1.0.0.75 | Map legacy rows and preserve scoped source identity |
+| v1.0.0.74 | Version unit review policy and preview scoped changes |
+| v1.0.0.73 | Record scoped enterprise discovery and critical decisions |
 | v1.0.0.72 | Compare matched usability tasks and document the review rehearsal |
 | v1.0.0.71 | Measure completed work rework and abandonment with a labelled fixture |
 | v1.0.0.70 | Gate a second team through UAT and recover original release receipts |
@@ -187,6 +237,8 @@ To rehearse an interruption, compare the batch fixtures and choose **Review batc
 Pause recovery from the pilot panel after verifying the result. The pause blocks new work for Juniper and leaves completed and queued attempts in PostgreSQL. The [end-to-end runbook](docs/recovery-pilot-runbook.md) covers the pilot gate, incident, recovery, customer retest and handover. [V6 verification](docs/verification-v6.md)
 
 ## Automated checks
+
+The [enterprise verification report](docs/enterprise-v100-verification.md#reproduce-the-checks) includes the full offline suite and optional local telemetry checks.
 
 With PostgreSQL running, stop the demo launcher and run the suites in sequence. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.
 

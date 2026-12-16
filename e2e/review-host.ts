@@ -3,7 +3,7 @@ import { createServer } from "node:net";
 import { once } from "node:events";
 import { LabServer } from "./backend";
 
-async function port() {
+export async function freeReviewPort() {
   const server = createServer().listen(0,"127.0.0.1");
   await once(server,"listening");
   const address = server.address();
@@ -13,6 +13,7 @@ async function port() {
 }
 
 export class ReviewLab {
+  constructor(private readonly enterprise = false, private readonly extraEnvironment: Record<string,string> = {}) {}
   private readonly api = new LabServer(false);
   private worker?: ChildProcess;
   private workerPort?: number;
@@ -20,9 +21,10 @@ export class ReviewLab {
   get gatewayPort() { return this.workerPort!; }
 
   async start() {
-    this.workerPort ??= await port();
+    this.workerPort ??= await freeReviewPort();
     await this.api.start(undefined, {
-      PILOT_ENGAGEMENT:"1", PILOT_REVIEW_WORKER:"http://127.0.0.1:" + this.workerPort,
+      ...this.extraEnvironment,
+      PILOT_ENGAGEMENT:"1", PILOT_ENTERPRISE:this.enterprise ? "1" : "0", PILOT_REVIEW_WORKER:"http://127.0.0.1:" + this.workerPort,
     });
     let workerLog = "";
     this.worker = spawn(process.execPath,["node_modules/wrangler/bin/wrangler.js","dev","--config",

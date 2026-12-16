@@ -25,6 +25,11 @@ async function upstream(c: ReviewContext, path: string, body?: object) {
       redirect:"manual", signal:AbortSignal.timeout(4000),
     });
     status=response.status;
+    if (response.status === 503 && body && path.startsWith("/api/engagements/") && path.endsWith("/release")) {
+      const detail=await response.clone().json().catch(()=>null) as {code?:string}|null;
+      if (detail?.code === "partner_unavailable")
+        return new Response(response.body,{status:503,headers:{"content-type":"application/json","cache-control":"no-store"}});
+    }
     if ((response.status >= 300 && response.status < 400) || response.status >= 500)
       throw new Error("Upstream request failed");
     return new Response(response.body,{ status:response.status,headers:{ "content-type":"application/json", "cache-control":"no-store" } });
@@ -112,5 +117,17 @@ app.post("/teams/:team/:id/:command",async c => {
   if (!input.success) return c.json({error:"Review request is missing current evidence or a valid reason."},400);
   return upstream(c,teamPath(c.req.param("team")) + "/" + encodeURIComponent(c.req.param("id")) + "/" + command,
     input.data as object);
+});
+const enterprisePath = (unit: string) => "/api/enterprise/" + encodeURIComponent(unit);
+app.get("/enterprise/:unit", c => upstream(c,enterprisePath(c.req.param("unit"))));
+app.get("/enterprise/:unit/adoption", c => upstream(c,enterprisePath(c.req.param("unit"))+"/adoption"));
+app.get("/enterprise/:unit/operations", c => upstream(c,enterprisePath(c.req.param("unit"))+"/operations"));
+app.get("/enterprise/:unit/decision", c => upstream(c,enterprisePath(c.req.param("unit"))+"/decision"));
+app.get("/enterprise/:unit/evidence/:reference", c =>
+  upstream(c,enterprisePath(c.req.param("unit"))+"/evidence/"+encodeURIComponent(c.req.param("reference"))));
+app.post("/enterprise/:unit/:action", async c => {
+  const input = z.record(z.string(), z.unknown()).safeParse(await c.req.json().catch(() => null));
+  if (!input.success) return c.json({error:"Send an enterprise request object."},400);
+  return upstream(c,enterprisePath(c.req.param("unit")) + "/" + encodeURIComponent(c.req.param("action")),input.data);
 });
 export default app;

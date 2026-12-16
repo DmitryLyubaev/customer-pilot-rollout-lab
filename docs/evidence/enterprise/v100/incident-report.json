@@ -1,0 +1,92 @@
+{
+  "incident": "b1088a62-a373-40fc-87e9-0f20e48471be",
+  "unit": "harbour",
+  "status": "Resolved",
+  "asOf": "2027-01-12T09:00:00+00:00",
+  "scope": "harbour synthetic release and receipt workflow",
+  "impact": "0 unresolved linked receipt(s), 1 affected case(s) with confirmed response loss.",
+  "cause": "The simulated partner committed the report. A lost reply prevented immediate verification.",
+  "workaround": "Keep new releases held as needed. Look up the exact operation before considering a retry.",
+  "timeline": [
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "actor": "harbour-partner",
+      "kind": "Opened",
+      "detail": "Primary support owns this unit's incident.",
+      "reference": null
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "actor": "harbour-partner",
+      "kind": "Alert",
+      "detail": "Response loss",
+      "reference": "signal/94640c36-6614-48ff-84f0-73aecb8962c9"
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "actor": "harbour-partner",
+      "kind": "Committed with lost reply",
+      "detail": "KR-042",
+      "reference": "operation/ac66112e-b7bd-4bb5-b308-be2cfe189b34"
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "actor": "harbour-preparer",
+      "kind": "Verified original receipt",
+      "detail": "KR-042",
+      "reference": "operation/ac66112e-b7bd-4bb5-b308-be2cfe189b34"
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "actor": "harbour-partner",
+      "kind": "Exercise changed",
+      "detail": "off",
+      "reference": null
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "actor": "harbour-partner",
+      "kind": "Normal observation",
+      "detail": "The local recovery sample met the seeded normal period.",
+      "reference": null
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "actor": "harbour-partner",
+      "kind": "Resolved",
+      "detail": "Customer can verify the original report",
+      "reference": null
+    }
+  ],
+  "changes": [
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "kind": "Rollout Frozen",
+      "revision": "268C88DDF24792EA4C5FB53350D17EB94530D6073F7189C1D9710A48D9E3B1EC"
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "kind": "Rollout Applied",
+      "revision": "268C88DDF24792EA4C5FB53350D17EB94530D6073F7189C1D9710A48D9E3B1EC"
+    },
+    {
+      "at": "2027-01-12T09:00:00+00:00",
+      "kind": "Observed application",
+      "revision": "1.0.0.100"
+    }
+  ],
+  "recovery": [
+    {
+      "reference": "KR-042",
+      "operation": "ac66112e-b7bd-4bb5-b308-be2cfe189b34",
+      "receipt": "789db4bb-c80f-4e88-a1ed-ad6dc12ffecc",
+      "verified": true
+    }
+  ],
+  "unresolved": [],
+  "prevention": {
+    "owner": "Primary support",
+    "action": "Repeat the outage and restart drill. Alert when original receipts remain unverified beyond the objective."
+  },
+  "customerSummary": "We recovered the original receipt. Open KR-042 and confirm it shows a verified release receipt."
+}

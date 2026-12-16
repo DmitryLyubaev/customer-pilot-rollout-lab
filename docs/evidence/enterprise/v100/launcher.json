@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0.100",
+  "preparedTwice": true,
+  "appAndWorkerRestart": true,
+  "cleanReset": true,
+  "operation": "2699cdf2-c51d-426a-94f3-e1bec2fe2d49",
+  "originalReceipt": "8334df9a-71b9-45b6-bda4-fb06c3f1cbca",
+  "commitTrace": "41db3522f3246d99a2ce880905624c1a",
+  "harbour": "GO",
+  "ridge": "HOLD",
+  "receiptCount": 1
+}

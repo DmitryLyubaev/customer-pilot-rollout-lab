@@ -1,0 +1,101 @@
+{
+  "uid": "kestrel-operations",
+  "title": "Kestrel operations",
+  "schemaVersion": 40,
+  "timezone": "utc",
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Pending cases",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pilot-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pilot_backlog",
+          "legendFormat": "{{unit}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Unresolved receipts",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pilot-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pilot_unresolved_receipts",
+          "legendFormat": "{{unit}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Verified receipts",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pilot-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pilot_verified_receipts",
+          "legendFormat": "{{unit}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Oldest pending minutes",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pilot-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pilot_oldest_pending_minutes",
+          "legendFormat": "{{unit}}"
+        }
+      ]
+    }
+  ]
+}

@@ -13,9 +13,15 @@ export function EngagementView() {
   return <TeamWorkspace key={team} team={team} onTeamChange={setTeam} layout={layout} onLayoutChange={setLayout} />;
 }
 
+export function EnterpriseReview({unit}: {unit:string}) {
+  const [layout,setLayout] = useState<ReviewLayout>("guided");
+  return <TeamWorkspace key={unit} team={unit} layout={layout} onLayoutChange={setLayout} />;
+}
+
 function TeamWorkspace({team,onTeamChange,layout,onLayoutChange}: {
-  team:string;onTeamChange:(team:string)=>void;layout:ReviewLayout;onLayoutChange:(layout:ReviewLayout)=>void;
+  team:string;onTeamChange?:(team:string)=>void;layout:ReviewLayout;onLayoutChange:(layout:ReviewLayout)=>void;
 }) {
+  const Root = onTeamChange ? "main" : "section";
   const [actor,setActor] = useState(team+"-preparer");
   const [workspace,setWorkspace] = useState<Workspace>();
   const [result,setResult] = useState<ImportResult>();
@@ -54,11 +60,11 @@ function TeamWorkspace({team,onTeamChange,layout,onLayoutChange}: {
     (!due || row.due.slice(0,10) <= due) &&
     (blocker === "any" || (blocker === "open") === (openTasks(row).length > 0))) ?? [];
 
-  return <main className="workspace engagement">
+  return <Root className="workspace engagement">
     <div className="eng-controls">
-      <label>Review team <select value={team} disabled={busy} onChange={e=>onTeamChange(e.target.value)}>
+      {onTeamChange && <label>Review team <select value={team} disabled={busy} onChange={e=>onTeamChange(e.target.value)}>
         <option value="wattle">Wattle Ledger</option><option value="banksia">Banksia Ledger</option>
-      </select></label>
+      </select></label>}
       <label>Simulated persona <select value={actor} disabled={busy} onChange={e=>{setActor(e.target.value);setError("");}}>
         <option value={team+"-preparer"}>Preparer</option><option value={team+"-sam"}>Reviewer Sam</option>
         <option value={team+"-lee"}>Reviewer Lee</option><option value={team+"-partner"}>Partner</option>
@@ -79,7 +85,8 @@ function TeamWorkspace({team,onTeamChange,layout,onLayoutChange}: {
             <option value="any">All engagements</option><option value="open">Open reviews</option><option value="clear">No open reviews</option>
           </select></label>
         </div>
-        {workspace ? rows.length === 0 ? <p>No engagements match these filters.</p> : <div className="eng-table">
+        {workspace ? rows.length === 0 ? <p>{!onTeamChange && workspace.cases.length===0
+          ? "No cases yet. Use Onboarding to preview and import your source." : "No engagements match these filters."}</p> : <div className="eng-table">
           <table><thead><tr><th>Engagement</th><th>Owner</th><th>Due</th><th>Next unresolved task</th></tr></thead><tbody>
             {rows.map(row => <tr key={row.id}><th scope="row"><button onClick={() => {
                 setSelected(row.id);
@@ -88,7 +95,7 @@ function TeamWorkspace({team,onTeamChange,layout,onLayoutChange}: {
               <td>{row.owner}</td><td>{row.due.slice(0,10)}</td><td>{openTasks(row)[0]?.label ?? "No open reviews"}</td></tr>)}
           </tbody></table></div> : error ? <p>Queue unavailable.</p> : <p>Loading queue.</p>}
       </section>
-      {actor.endsWith("-preparer") && <section className="eng-card">
+      {onTeamChange && actor.endsWith("-preparer") && <section className="eng-card">
         <h2>Spreadsheet migration</h2>
         <label>Synthetic CSV {csv ? "(custom)" : "(default fixture)"}<textarea value={csv}
           placeholder="Leave empty to use the Wattle Ledger fixture" onChange={e=>setCsv(e.target.value)} /></label>
@@ -104,5 +111,5 @@ function TeamWorkspace({team,onTeamChange,layout,onLayoutChange}: {
       </section>}
       <PilotMeasures key={team} team={team} actor={actor} />
     </>}
-  </main>;
+  </Root>;
 }

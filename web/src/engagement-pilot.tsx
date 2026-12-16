@@ -32,10 +32,14 @@ export function EngagementRelease({team,actor,row,workspace,signOff,onRefresh}: 
   const [error,setError]=useState("");
   const [lose,setLose]=useState(false);
   const sessionKey="review-operation/"+team+"/"+row.id;
-  const [operation,setOperation]=useState(()=>sessionStorage.getItem(sessionKey) ?? row.receipts.at(-1)?.operation ?? "");
+  const [operation,setOperation]=useState(()=>row.pendingReceiptOperation ?? row.unsentRelease?.operation ?? sessionStorage.getItem(sessionKey) ?? row.receipts.at(-1)?.operation ?? "");
   const [confirmed,setConfirmed]=useState<ReleaseReceipt>();
   const pendingKey=sessionKey+"/unresolved";
   const [holding,setHolding]=useState(()=>sessionStorage.getItem(pendingKey)!==null);
+  const pendingReceipt=row.pendingReceiptOperation;
+  const lastVerified=row.receipts.findLast(receipt=>workspace.enterprise?.receiptVerifications?.[receipt.operation]);
+  const shownReceipt=confirmed ?? lastVerified;
+  const unsent=row.unsentRelease?.revision===row.revision && row.unsentRelease?.signOff===signOff?.id ? row.unsentRelease : undefined;
   const locked=workspace.paused || (team!=="wattle" && !workspace.activated);
 
   async function act(task:()=>Promise<unknown>) {
@@ -45,8 +49,7 @@ export function EngagementRelease({team,actor,row,workspace,signOff,onRefresh}: 
     finally {setBusy(false);}
   }
 
-  function release() {
-    const id=crypto.randomUUID();
+  function release(id:string=crypto.randomUUID()) {
     setOperation(id);
     sessionStorage.setItem(sessionKey,id);
     sessionStorage.setItem(pendingKey,id);
@@ -60,9 +63,10 @@ export function EngagementRelease({team,actor,row,workspace,signOff,onRefresh}: 
         sessionStorage.setItem(sessionKey,receipt.operation);
         sessionStorage.removeItem(pendingKey);
       } catch (e) {
-        if (e instanceof EngagementRequestError && e.status<500) {
+        if (e instanceof EngagementRequestError && (e.status<500 || e.code==="partner_unavailable")) {
           setHolding(false);
           sessionStorage.removeItem(pendingKey);
+          if (e.code==="partner_unavailable") await onRefresh();
         }
         throw e;
       }
@@ -73,15 +77,16 @@ export function EngagementRelease({team,actor,row,workspace,signOff,onRefresh}: 
     <h2>Team pilot and release receipt</h2>
     <p>{locked ? "New releases held for this team" : "Pilot enabled for this team"}</p>
     {partner && <div className="eng-controls">
-      <button disabled={busy || !signOff || row.id!=="WL-042"} onClick={()=>void act(()=>
+      {(team==="wattle" || team==="banksia") && <><button disabled={busy || !signOff || row.id!=="WL-042"} onClick={()=>void act(()=>
         engagementRequest(team,"/uat",{},actor))}>Run team UAT</button>
       <button disabled={busy || !workspace.uat || !locked} onClick={()=>void act(()=>
         engagementRequest(team,"/pilot",{action:"enable",uat:workspace.uat?.id},actor))}>Enable team pilot</button>
       <button disabled={busy || locked} onClick={()=>void act(()=>
-        engagementRequest(team,"/pilot",{action:"pause",uat:null},actor))}>Pause team releases</button>
+        engagementRequest(team,"/pilot",{action:"pause",uat:null},actor))}>Pause team releases</button></>}
       <label><input type="checkbox" checked={lose} onChange={e=>setLose(e.target.checked)} /> Lose release reply after commit</label>
-      <button disabled={busy || locked || !signOff || holding || row.receipts.some(r=>r.revision===row.revision)}
+      <button disabled={busy || locked || !signOff || holding || !!pendingReceipt || !!unsent || row.receipts.some(r=>r.revision===row.revision)}
         onClick={()=>void release()}>Release report</button>
+      {unsent && <button disabled={busy || locked || !!pendingReceipt || holding} onClick={()=>void release(unsent.operation)}>Retry original unsent release</button>}
     </div>}
     {workspace.uat && <p>UAT checks · {workspace.uat.checks.join(" · ")}</p>}
     <div className="eng-controls">
@@ -95,9 +100,9 @@ export function EngagementRelease({team,actor,row,workspace,signOff,onRefresh}: 
         }
       })}>Look up release receipt</button>
     </div>
-    {holding && <p className="eng-hold">Receipt unverified. Keep the hold and look up the original operation.</p>}
+    {(holding || pendingReceipt) && <p className="eng-hold">Receipt unverified. Keep the hold and look up the original operation.</p>}
     {error && <p role="alert" className="eng-hold">{error}</p>}
-    {confirmed && <p role="status">Verified release receipt {confirmed.id} for revision {confirmed.revision}</p>}
+    {shownReceipt && <p role="status">Verified release receipt {shownReceipt.id} for revision {shownReceipt.revision}</p>}
     <p>{row.receipts.length} durable {row.receipts.length===1?"receipt":"receipts"}</p>
   </section>;
 }

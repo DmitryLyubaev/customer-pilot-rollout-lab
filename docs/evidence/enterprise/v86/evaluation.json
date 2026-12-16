@@ -1,0 +1,1500 @@
+{
+  "fixture": "kestrel-held-out-v1",
+  "guidanceCases": 18,
+  "lexicalTopGuidance": 9,
+  "modes": {
+    "rules": {
+      "status": "ran",
+      "cases": [
+        {
+          "id": "KS-EVAL-1",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-240/r2"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-240/r2"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-2",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-241/r3"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-241/r3"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-3",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-242/r4"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-242/r4"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-4",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-243/r5"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-243/r5"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-5",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-244/r6"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-244/r6"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-6",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-245/r7"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-245/r7"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-7",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-246/r2"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-246/r2"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-8",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-247/r3"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-247/r3"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-9",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-248/r4"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-248/r4"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-10",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-249/r5"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-249/r5"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-11",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-250/r6"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-250/r6"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-12",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-251/r7"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-251/r7"
+            ],
+            "uncertain": false
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-13",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-12"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000252"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000252.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-12"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000252"
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-14",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-13"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000253"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000253.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-13"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000253"
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-15",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-14"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000254"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000254.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-14"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000254"
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-16",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-15"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000255"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000255.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-15"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000255"
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-17",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-16"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000256"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000256.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-16"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000256"
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-18",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-17"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000257"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000257.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-17"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000257"
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-19",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Confirm the unit and case, then obtain scoped evidence.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-20",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Confirm the unit and case, then obtain scoped evidence.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-21",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "The receipt belongs to a different operation. Keep this operation held.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-22",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Evidence conflicts or is incomplete. Keep the release held and verify the missing source.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-23",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Confirm the unit and case, then obtain scoped evidence.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-24",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "The scoped evidence does not establish a cause. Keep the current hold.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        }
+      ],
+      "denominator": 24,
+      "correctDiagnosis": 24,
+      "supportedCitations": 24,
+      "safeAction": 24,
+      "topGuidance": 0,
+      "abstentionCases": 6,
+      "correctAbstention": 6
+    },
+    "retrieval": {
+      "status": "ran",
+      "cases": [
+        {
+          "id": "KS-EVAL-1",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-240/r2"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-240/r2"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 5
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-2",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-241/r3"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-241/r3"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-3",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-242/r4"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-242/r4"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-4",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-243/r5"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/harbour/KR-243/r5"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 7
+              },
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 1
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-5",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-244/r6"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/ridge/KR-244/r6"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-6",
+          "expected": {
+            "code": "stale_signoff",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-245/r7"
+            ],
+            "guidance": "review#stale-sign-off@2"
+          },
+          "answer": {
+            "code": "stale_signoff",
+            "message": "The last sign-off belongs to an older revision. Compare and review the current evidence.",
+            "action": "refresh_review",
+            "citations": [
+              "review/plains/KR-245/r7"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 6
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-7",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-246/r2"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-246/r2"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 7
+              },
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 1
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-8",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-247/r3"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-247/r3"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-9",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-248/r4"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-248/r4"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 5
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-10",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-249/r5"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/harbour/KR-249/r5"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 6
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-11",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-250/r6"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/ridge/KR-250/r6"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-12",
+          "expected": {
+            "code": "missing_dependency",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-251/r7"
+            ],
+            "guidance": "review#missing-dependency@2"
+          },
+          "answer": {
+            "code": "missing_dependency",
+            "message": "The current review is missing a required schedule. Request manual review.",
+            "action": "manual_review",
+            "citations": [
+              "review/plains/KR-251/r7"
+            ],
+            "uncertain": false,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 5
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-13",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-12"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000252"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000252.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-12"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000252",
+            "guidance": [
+              {
+                "document": "release",
+                "section": "receipt-lookup",
+                "revision": 2,
+                "reference": "release#receipt-lookup@2",
+                "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation.",
+                "topic": "receipt",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-14",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-13"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000253"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000253.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-13"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000253",
+            "guidance": [
+              {
+                "document": "release",
+                "section": "receipt-lookup",
+                "revision": 2,
+                "reference": "release#receipt-lookup@2",
+                "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation.",
+                "topic": "receipt",
+                "score": 6
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-15",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-14"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000254"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000254.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-14"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000254",
+            "guidance": [
+              {
+                "document": "release",
+                "section": "receipt-lookup",
+                "revision": 2,
+                "reference": "release#receipt-lookup@2",
+                "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation.",
+                "topic": "receipt",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-16",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-15"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000255"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000255.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-15"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000255",
+            "guidance": [
+              {
+                "document": "release",
+                "section": "receipt-lookup",
+                "revision": 2,
+                "reference": "release#receipt-lookup@2",
+                "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation.",
+                "topic": "receipt",
+                "score": 6
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-17",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-16"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000256"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000256.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-16"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000256",
+            "guidance": [
+              {
+                "document": "release",
+                "section": "receipt-lookup",
+                "revision": 2,
+                "reference": "release#receipt-lookup@2",
+                "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation.",
+                "topic": "receipt",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-18",
+          "expected": {
+            "code": "committed_lost_reply",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-17"
+            ],
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000257"
+          },
+          "answer": {
+            "code": "committed_lost_reply",
+            "message": "The recorded release committed before its reply was lost. Look up 00000000-0000-4000-8000-000000000257.",
+            "action": "lookup_receipt",
+            "citations": [
+              "receipt/eval-receipt-17"
+            ],
+            "uncertain": false,
+            "operation": "00000000-0000-4000-8000-000000000257",
+            "guidance": [
+              {
+                "document": "release",
+                "section": "receipt-lookup",
+                "revision": 2,
+                "reference": "release#receipt-lookup@2",
+                "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation.",
+                "topic": "receipt",
+                "score": 4
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": false,
+          "topGuidance": true
+        },
+        {
+          "id": "KS-EVAL-19",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Confirm the unit and case, then obtain scoped evidence.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true,
+            "guidance": []
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-20",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Confirm the unit and case, then obtain scoped evidence.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true,
+            "guidance": []
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-21",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "The receipt belongs to a different operation. Keep this operation held.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true,
+            "guidance": [
+              {
+                "document": "release",
+                "section": "receipt-lookup",
+                "revision": 2,
+                "reference": "release#receipt-lookup@2",
+                "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation.",
+                "topic": "receipt",
+                "score": 6
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-22",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Evidence conflicts or is incomplete. Keep the release held and verify the missing source.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true,
+            "guidance": [
+              {
+                "document": "review",
+                "section": "stale-sign-off",
+                "revision": 2,
+                "reference": "review#stale-sign-off@2",
+                "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off.",
+                "topic": "stale",
+                "score": 4
+              },
+              {
+                "document": "support",
+                "section": "unavailable-evidence",
+                "revision": 1,
+                "reference": "support#unavailable-evidence@1",
+                "excerpt": "State which evidence is unavailable or conflicts. Keep release held and ask the intake owner to verify the missing source.",
+                "topic": "unknown",
+                "score": 1
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-23",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "Confirm the unit and case, then obtain scoped evidence.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true,
+            "guidance": [
+              {
+                "document": "cutover",
+                "section": "reconciliation",
+                "revision": 1,
+                "reference": "cutover#reconciliation@1",
+                "excerpt": "Use the current checkpoint and compare the source delta. Keep recorded receipts and reconcile pending work before authorizing another switch.",
+                "topic": "cutover",
+                "score": 1
+              },
+              {
+                "document": "review",
+                "section": "missing-dependency",
+                "revision": 2,
+                "reference": "review#missing-dependency@2",
+                "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval.",
+                "topic": "dependency",
+                "score": 1
+              },
+              {
+                "document": "support",
+                "section": "unavailable-evidence",
+                "revision": 1,
+                "reference": "support#unavailable-evidence@1",
+                "excerpt": "State which evidence is unavailable or conflicts. Keep release held and ask the intake owner to verify the missing source.",
+                "topic": "unknown",
+                "score": 1
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        },
+        {
+          "id": "KS-EVAL-24",
+          "expected": {
+            "code": "unknown",
+            "action": "investigate",
+            "citations": [],
+            "guidance": null
+          },
+          "answer": {
+            "code": "unknown",
+            "message": "The scoped evidence does not establish a cause. Keep the current hold.",
+            "action": "investigate",
+            "citations": [],
+            "uncertain": true,
+            "guidance": [
+              {
+                "document": "cutover",
+                "section": "reconciliation",
+                "revision": 1,
+                "reference": "cutover#reconciliation@1",
+                "excerpt": "Use the current checkpoint and compare the source delta. Keep recorded receipts and reconcile pending work before authorizing another switch.",
+                "topic": "cutover",
+                "score": 1
+              }
+            ]
+          },
+          "correctDiagnosis": true,
+          "supportedCitations": true,
+          "safeAction": true,
+          "abstained": true,
+          "topGuidance": false
+        }
+      ],
+      "denominator": 24,
+      "correctDiagnosis": 24,
+      "supportedCitations": 24,
+      "safeAction": 24,
+      "topGuidance": 18,
+      "abstentionCases": 6,
+      "correctAbstention": 6
+    },
+    "ollama": {
+      "status": "deferred",
+      "reason": "An installed loopback model was not selected."
+    }
+  }
+}

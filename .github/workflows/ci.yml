@@ -20,14 +20,22 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: enterprise_support/requirements.lock
+      - run: python -m pip install -r enterprise_support/requirements.lock
+      - run: python -m pytest -q enterprise_support
       - run: npm ci
       - run: dotnet restore tests/PilotRollout.Tests/PilotRollout.Tests.csproj --locked-mode
       - run: npx playwright install --with-deps chromium
       - run: docker compose up -d --build --wait postgres billing-simulator
         env:
           BILLING_OTLP_ENDPOINT: ""
+      - run: docker compose --profile operations up -d --wait prometheus grafana
       - run: docker compose exec -T billing-simulator vendor/bin/phpunit --bootstrap vendor/autoload.php tests
-      - run: node --test tests/billing-draft.test.mjs
+      - run: node --test tests/billing-draft.test.mjs tests/enterprise-study.test.mjs
       - run: npm run test:review-worker
         env:
           WRANGLER_SEND_METRICS: "false"
@@ -36,5 +44,7 @@ jobs:
         env:
           BILLING_TEST: "1"
           REVIEW_TEST: "1"
-      - run: docker compose --profile billing down --volumes
+          ENTERPRISE_SUPPORT_TEST: "1"
+          ENTERPRISE_METRICS_TEST: "1"
+      - run: docker compose --profile billing --profile operations down --volumes
         if: always()

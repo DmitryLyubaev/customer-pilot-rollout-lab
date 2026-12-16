@@ -2,6 +2,7 @@ using System.Globalization;
 using Npgsql;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
@@ -20,7 +21,9 @@ builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddSingleton<DispatcherClient>();
 builder.Services.AddSingleton<SouthService>();
 var reviewEnabled = Environment.GetEnvironmentVariable("PILOT_ENGAGEMENT") == "1" && schema != "pilot";
-if (reviewEnabled) builder.Services.AddSingleton<EngagementStore>();
+var enterpriseEnabled = Environment.GetEnvironmentVariable("PILOT_ENTERPRISE") == "1" && schema != "pilot";
+if (reviewEnabled || enterpriseEnabled) builder.Services.AddSingleton<EngagementStore>();
+if (enterpriseEnabled) builder.Services.AddSingleton<EnterpriseStore>();
 var billingEnabled = Environment.GetEnvironmentVariable("PILOT_BILLING") == "1" && schema != "pilot";
 if (billingEnabled)
 {
@@ -36,6 +39,8 @@ builder.Services.AddHostedService<DispatchWorker>();
 
 const string serviceName = "customer-pilot-rollout-lab";
 var exportTelemetry = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+var exportMetrics = enterpriseEnabled && int.TryParse(builder.Configuration["PILOT_METRICS_PORT"], out var port) && port is >= 1024 and <= 65535;
+if (exportMetrics) builder.Services.AddHostedService<EnterpriseMetrics>();
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService(serviceName))
     .WithTracing(tracing =>
@@ -51,6 +56,15 @@ builder.Services.AddOpenTelemetry()
                 context.Request.Path.StartsWithSegments("/api/rivergum") ||
                 context.Request.Path.StartsWithSegments("/api/recovery"));
         if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);
+    })
+    .WithMetrics(metrics =>
+    {
+        if (!exportMetrics) return;
+        metrics.AddMeter(EnterpriseMetrics.MeterName).AddOtlpExporter(options =>
+        {
+            options.Protocol = OtlpExportProtocol.HttpProtobuf;
+            options.Endpoint = new Uri($"http://127.0.0.1:{builder.Configuration["PILOT_METRICS_PORT"]}/api/v1/otlp/v1/metrics");
+        });
     });
 if (exportTelemetry)
 {
@@ -107,11 +121,7 @@ rollout.MapPost("/activate", async (ActivateRequest request, RolloutStore store)
 rollout.MapPost("/rollback", async (RollbackRequest request, RolloutStore store) =>
     Results.Ok(new { eventId = await store.RollbackAsync(request) }));
 
-using (var file = new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("PilotRollout.Version")!))
-{
-    var version = file.ReadToEnd().Trim();
-    app.MapGet("/api/version", () => new { version });
-}
+app.MapGet("/api/version", () => new { version = ProductRelease.Version });
 
 app.MapBookingIncident();
 app.MapRecovery();
@@ -124,10 +134,12 @@ else
 if (billingEnabled) app.MapBilling();
 else app.MapGet("/api/billing", () => new { enabled = false });
 
-if (reviewEnabled)
+if (reviewEnabled || enterpriseEnabled)
 {
     app.MapEngagements();
     app.MapReviewGateway(Environment.GetEnvironmentVariable("PILOT_REVIEW_WORKER"));
 }
+
+if (enterpriseEnabled) app.MapEnterprise();
 
 app.Run();

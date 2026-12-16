@@ -1,0 +1,40 @@
+{
+  "fixture": "Import Harbour with zero releases",
+  "checks": [
+    {
+      "metric": "pilot_backlog",
+      "unit": "harbour",
+      "expected": 10,
+      "prometheus": 10,
+      "grafana": 10
+    },
+    {
+      "metric": "pilot_backlog",
+      "unit": "ridge",
+      "expected": 0,
+      "prometheus": 0,
+      "grafana": 0
+    },
+    {
+      "metric": "pilot_unresolved_receipts",
+      "unit": "harbour",
+      "expected": 0,
+      "prometheus": 0,
+      "grafana": 0
+    },
+    {
+      "metric": "pilot_verified_receipts",
+      "unit": "harbour",
+      "expected": 0,
+      "prometheus": 0,
+      "grafana": 0
+    },
+    {
+      "metric": "pilot_oldest_pending_minutes",
+      "unit": "harbour",
+      "expected": 0,
+      "prometheus": 0,
+      "grafana": 0
+    }
+  ]
+}

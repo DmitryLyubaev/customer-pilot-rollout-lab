@@ -1,0 +1,38 @@
+{
+  "operation": "86da574d-0093-4e6b-8be9-253f1f3c0a85",
+  "releaseStatus": 2,
+  "outcome": "Committed",
+  "spans": [
+    {
+      "name": "engagement.worker",
+      "traceId": "2f1408c2d2b93c6306a3fb8f2cb65b6b",
+      "spanId": "1d4c39a4948bc1b4",
+      "parentSpanId": "41071c955249ebbc"
+    },
+    {
+      "name": "engagement.release",
+      "traceId": "2f1408c2d2b93c6306a3fb8f2cb65b6b",
+      "spanId": "e9a72b9cc6b1acbe",
+      "parentSpanId": "a197f4cb0fb88411"
+    },
+    {
+      "name": "engagement.worker",
+      "traceId": "b234c06a3f962c1f900a74812de1348a",
+      "spanId": "d984b517c4af6d13",
+      "parentSpanId": "44c059792cca0590"
+    },
+    {
+      "name": "engagement.receipt.lookup",
+      "traceId": "b234c06a3f962c1f900a74812de1348a",
+      "spanId": "f82393fc23421657",
+      "parentSpanId": "5d5504482c94241f",
+      "links": [
+        {
+          "traceId": "2f1408c2d2b93c6306a3fb8f2cb65b6b",
+          "spanId": "e9a72b9cc6b1acbe",
+          "traceState": ""
+        }
+      ]
+    }
+  ]
+}

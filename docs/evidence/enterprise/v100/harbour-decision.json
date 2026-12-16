@@ -1,0 +1,486 @@
+{
+  "unit": "harbour",
+  "mode": "Pilot",
+  "recommendation": "GO",
+  "eligible": true,
+  "stamp": "84A668EAA7E49E1D3D93F06D8A7256778DC8C0E778C0B3E25D78BE1B52F3A73C",
+  "candidate": "268C88DDF24792EA4C5FB53350D17EB94530D6073F7189C1D9710A48D9E3B1EC",
+  "start": "2027-01-12T09:00:00+00:00",
+  "end": "2027-01-13T09:00:00+00:00",
+  "legacyEvidence": "3c69c88f-af3a-4061-baf2-39547935fa75",
+  "metrics": [
+    {
+      "id": "coverage",
+      "label": "Cohort import coverage (%)",
+      "baseline": 100,
+      "target": "100%",
+      "observed": 100
+    },
+    {
+      "id": "touches",
+      "label": "Legacy touches and recorded candidate actions",
+      "baseline": 11,
+      "target": "Reduce avoidable touches",
+      "observed": 26
+    },
+    {
+      "id": "rework",
+      "label": "Reopened reviews",
+      "baseline": 1,
+      "target": "Track against the frozen script",
+      "observed": 4
+    },
+    {
+      "id": "handoffs",
+      "label": "Legacy correct handoffs and candidate signed cases",
+      "baseline": 2,
+      "target": "All eligible handoffs correct",
+      "observed": 1
+    },
+    {
+      "id": "blocked",
+      "label": "Currently held cases",
+      "baseline": 1,
+      "target": "Document every hold",
+      "observed": 2
+    }
+  ],
+  "blockers": [],
+  "owner": "Intake lead",
+  "nextStep": "Record a fresh explicit partner decision.",
+  "fallback": "Return the selected unit to legacy, retain committed receipts and reconcile the pending source delta.",
+  "checks": [
+    {
+      "id": "scope",
+      "expected": "Keep the Plains control on its existing workflow",
+      "passed": true
+    },
+    {
+      "id": "baseline",
+      "expected": "Freeze the legacy cohort and measure inside its reporting window",
+      "passed": true
+    },
+    {
+      "id": "readiness",
+      "expected": "Resolve every blocker against current source, mapping and policy",
+      "passed": true
+    },
+    {
+      "id": "parallel",
+      "expected": "Reconcile the current parallel comparison by source row",
+      "passed": true
+    },
+    {
+      "id": "coverage",
+      "expected": "Import every frozen cohort source",
+      "passed": true
+    },
+    {
+      "id": "materialized",
+      "expected": "Refresh imported cases to the current mapped source revision",
+      "passed": true
+    },
+    {
+      "id": "recovery",
+      "expected": "Verify outstanding receipts and close any open incident before expansion",
+      "passed": true
+    }
+  ],
+  "acceptance": {
+    "id": "9ae01a8a-9dc1-4e6a-aad4-efee401d97c0",
+    "stamp": "84A668EAA7E49E1D3D93F06D8A7256778DC8C0E778C0B3E25D78BE1B52F3A73C",
+    "actor": "harbour-partner",
+    "at": "2027-01-12T09:00:00+00:00",
+    "checks": [
+      {
+        "id": "scope",
+        "expected": "Keep the Plains control on its existing workflow",
+        "passed": true
+      },
+      {
+        "id": "baseline",
+        "expected": "Freeze the legacy cohort and measure inside its reporting window",
+        "passed": true
+      },
+      {
+        "id": "readiness",
+        "expected": "Resolve every blocker against current source, mapping and policy",
+        "passed": true
+      },
+      {
+        "id": "parallel",
+        "expected": "Reconcile the current parallel comparison by source row",
+        "passed": true
+      },
+      {
+        "id": "coverage",
+        "expected": "Import every frozen cohort source",
+        "passed": true
+      },
+      {
+        "id": "materialized",
+        "expected": "Refresh imported cases to the current mapped source revision",
+        "passed": true
+      },
+      {
+        "id": "recovery",
+        "expected": "Verify outstanding receipts and close any open incident before expansion",
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "approval": null,
+  "evidence": [
+    {
+      "id": "052176c2-02df-423f-9673-be4d4eff06b1",
+      "workflow": "Review",
+      "kind": "Reopened",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "11204f9b-93e3-4fe5-9aa9-38d4b99fb9bc",
+      "workflow": "Review",
+      "kind": "Submit",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "1517a55b-201e-4e7e-87ca-343af174850b",
+      "workflow": "Review",
+      "kind": "Submit",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "2e34571c-7634-49c3-9e03-e2a9ed965580",
+      "workflow": "Review",
+      "kind": "Submit",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "2e92b6f4-9548-451a-aefc-348b0d2fd079",
+      "workflow": "Review",
+      "kind": "Approve",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-sam",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "3011c6e6-556e-4e44-b9e0-332aa6216447",
+      "workflow": "Review",
+      "kind": "Sign off",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-partner",
+      "role": "Partner",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "6460c911-65c5-43ba-b3fd-6861aef7320f",
+      "workflow": "Review",
+      "kind": "Reopened",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "64f74442-23b7-48d1-bc0a-2241ac6d27c9",
+      "workflow": "Review",
+      "kind": "Submit",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "8db43c08-a50f-4e8a-9342-ca2d5cb51f75",
+      "workflow": "Review",
+      "kind": "Approve",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-sam",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "94e86e76-991f-46e6-833f-e17aaa7f30d2",
+      "workflow": "Review",
+      "kind": "Approve",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-sam",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "9588446d-b112-4d16-8690-4c2260de4936",
+      "workflow": "Review",
+      "kind": "Reopened",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "ad7002f5-d44c-4265-8c3d-2202a57763af",
+      "workflow": "Review",
+      "kind": "Sign off",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-partner",
+      "role": "Partner",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "af7c07d5-397f-42e9-92d7-80ca3ce6875e",
+      "workflow": "Review",
+      "kind": "Approve",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-sam",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "c422bbb5-d322-4ce7-ba01-f7f8abe11633",
+      "workflow": "Review",
+      "kind": "Submit",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "c741a391-9054-408c-a9d2-3a65f1d35ded",
+      "workflow": "Review",
+      "kind": "Submit",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "ccb42b06-7123-4b99-b52e-997301d1f190",
+      "workflow": "Review",
+      "kind": "Submit",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "de41d97b-1eb3-4047-95c4-eeed57dadaea",
+      "workflow": "Review",
+      "kind": "Sign off",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-partner",
+      "role": "Partner",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "e030433d-b52d-42b1-b4d5-3eccb52a7b26",
+      "workflow": "Review",
+      "kind": "Approve",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-sam",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "f0fb25c4-90b7-4568-bc56-b5c2a5319640",
+      "workflow": "Review",
+      "kind": "Approve",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-sam",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "fe06997f-277d-4d6c-b26a-417ae90ad06c",
+      "workflow": "Review",
+      "kind": "Approve",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-sam",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "feded10d-ab60-4ac7-be62-27bf9f97e9f6",
+      "workflow": "Review",
+      "kind": "Reopened",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "import/KS-042",
+      "workflow": "Import",
+      "kind": "Imported",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-partner",
+      "role": "Partner",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "import/KS-043",
+      "workflow": "Import",
+      "kind": "Imported",
+      "source": "KS-043",
+      "reference": "KR-043",
+      "actor": "harbour-partner",
+      "role": "Partner",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "import/KS-044",
+      "workflow": "Import",
+      "kind": "Imported",
+      "source": "KS-044",
+      "reference": "KR-044",
+      "actor": "harbour-partner",
+      "role": "Partner",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "lost/ac66112e-b7bd-4bb5-b308-be2cfe189b34",
+      "workflow": "Recovery",
+      "kind": "Lost reply",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-partner",
+      "role": "Partner",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "verified/ac66112e-b7bd-4bb5-b308-be2cfe189b34",
+      "workflow": "Recovery",
+      "kind": "Verified receipt",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "harbour-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    }
+  ],
+  "legacy": {
+    "unit": "harbour",
+    "seed": "kestrel-cohort-1",
+    "legacyEvidence": "3c69c88f-af3a-4061-baf2-39547935fa75",
+    "candidate": "268C88DDF24792EA4C5FB53350D17EB94530D6073F7189C1D9710A48D9E3B1EC",
+    "start": "2027-01-12T09:00:00+00:00",
+    "end": "2027-01-13T09:00:00+00:00",
+    "cohort": [
+      "KS-042",
+      "KS-043",
+      "KS-044"
+    ],
+    "successCriteria": [
+      "Reconciled source rows",
+      "One receipt per release revision",
+      "Correct handoffs",
+      "Avoidable touches in the scripted cohort"
+    ],
+    "observations": [
+      {
+        "source": "KS-042",
+        "touches": [
+          "Read sheet",
+          "Cross-check evidence",
+          "Forward pack",
+          "Check recipient"
+        ],
+        "rework": 0,
+        "correctHandoff": true,
+        "blocked": false
+      },
+      {
+        "source": "KS-043",
+        "touches": [
+          "Read sheet",
+          "Re-enter evidence",
+          "Correct entry",
+          "Forward pack"
+        ],
+        "rework": 1,
+        "correctHandoff": true,
+        "blocked": false
+      },
+      {
+        "source": "KS-044",
+        "touches": [
+          "Read sheet",
+          "Request schedule",
+          "Place hold"
+        ],
+        "rework": 0,
+        "correctHandoff": false,
+        "blocked": true
+      }
+    ],
+    "counts": {
+      "eligible": 3,
+      "manualTouches": 11,
+      "rework": 1,
+      "correctHandoffs": 2,
+      "blocked": 1
+    }
+  },
+  "friction": [
+    {
+      "reference": "KR-042",
+      "state": "Review complete",
+      "resumed": false,
+      "exports": 0,
+      "manual": 0,
+      "hypothesis": null
+    },
+    {
+      "reference": "KR-043",
+      "state": "Intentional hold",
+      "resumed": false,
+      "exports": 0,
+      "manual": 0,
+      "hypothesis": null
+    },
+    {
+      "reference": "KR-044",
+      "state": "Intentional hold",
+      "resumed": false,
+      "exports": 0,
+      "manual": 0,
+      "hypothesis": null
+    }
+  ],
+  "usage": []
+}

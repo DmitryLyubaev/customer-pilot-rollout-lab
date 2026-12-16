@@ -1,0 +1,266 @@
+{
+  "unit": "ridge",
+  "mode": "Legacy",
+  "recommendation": "GO",
+  "eligible": true,
+  "stamp": "8E4094EC1668F00D6874F0FD02096A40377F25E376A3737DF212E138BDF27328",
+  "candidate": "B0527E6E0124FA9F2519D042749D8A98ED84CCC7F632B6C6E24C7ACE97E90AD6",
+  "start": "2027-01-12T09:00:00+00:00",
+  "end": "2027-01-13T09:00:00+00:00",
+  "legacyEvidence": "0a401909-cc8f-4dcf-8430-27da52234295",
+  "metrics": [
+    {
+      "id": "coverage",
+      "label": "Cohort import coverage (%)",
+      "baseline": 100,
+      "target": "100%",
+      "observed": 100
+    },
+    {
+      "id": "touches",
+      "label": "Legacy touches and recorded candidate actions",
+      "baseline": 11,
+      "target": "Reduce avoidable touches",
+      "observed": 4
+    },
+    {
+      "id": "rework",
+      "label": "Reopened reviews",
+      "baseline": 1,
+      "target": "Track against the frozen script",
+      "observed": 1
+    },
+    {
+      "id": "handoffs",
+      "label": "Legacy correct handoffs and candidate signed cases",
+      "baseline": 2,
+      "target": "All eligible handoffs correct",
+      "observed": 0
+    },
+    {
+      "id": "blocked",
+      "label": "Currently held cases",
+      "baseline": 1,
+      "target": "Document every hold",
+      "observed": 3
+    }
+  ],
+  "blockers": [],
+  "owner": "Intake lead",
+  "nextStep": "Record a fresh explicit partner decision.",
+  "fallback": "Return the selected unit to legacy, retain committed receipts and reconcile the pending source delta.",
+  "checks": [
+    {
+      "id": "scope",
+      "expected": "Keep the Plains control on its existing workflow",
+      "passed": true
+    },
+    {
+      "id": "baseline",
+      "expected": "Freeze the legacy cohort and measure inside its reporting window",
+      "passed": true
+    },
+    {
+      "id": "readiness",
+      "expected": "Resolve every blocker against current source, mapping and policy",
+      "passed": true
+    },
+    {
+      "id": "parallel",
+      "expected": "Reconcile the current parallel comparison by source row",
+      "passed": true
+    },
+    {
+      "id": "coverage",
+      "expected": "Import every frozen cohort source",
+      "passed": true
+    },
+    {
+      "id": "materialized",
+      "expected": "Refresh imported cases to the current mapped source revision",
+      "passed": true
+    },
+    {
+      "id": "recovery",
+      "expected": "Verify outstanding receipts and close any open incident before expansion",
+      "passed": true
+    }
+  ],
+  "acceptance": {
+    "id": "0fcec96c-2345-4aaa-8a96-8bd3b5cb72d3",
+    "stamp": "8E4094EC1668F00D6874F0FD02096A40377F25E376A3737DF212E138BDF27328",
+    "actor": "ridge-partner",
+    "at": "2027-01-12T09:00:00+00:00",
+    "checks": [
+      {
+        "id": "scope",
+        "expected": "Keep the Plains control on its existing workflow",
+        "passed": true
+      },
+      {
+        "id": "baseline",
+        "expected": "Freeze the legacy cohort and measure inside its reporting window",
+        "passed": true
+      },
+      {
+        "id": "readiness",
+        "expected": "Resolve every blocker against current source, mapping and policy",
+        "passed": true
+      },
+      {
+        "id": "parallel",
+        "expected": "Reconcile the current parallel comparison by source row",
+        "passed": true
+      },
+      {
+        "id": "coverage",
+        "expected": "Import every frozen cohort source",
+        "passed": true
+      },
+      {
+        "id": "materialized",
+        "expected": "Refresh imported cases to the current mapped source revision",
+        "passed": true
+      },
+      {
+        "id": "recovery",
+        "expected": "Verify outstanding receipts and close any open incident before expansion",
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "approval": null,
+  "evidence": [
+    {
+      "id": "2faac1e4-b626-48e0-8374-6b6981cf57b9",
+      "workflow": "Review",
+      "kind": "Reopened",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "source-reconciliation",
+      "role": "Reviewer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "import/KS-042",
+      "workflow": "Import",
+      "kind": "Imported",
+      "source": "KS-042",
+      "reference": "KR-042",
+      "actor": "ridge-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "import/KS-043",
+      "workflow": "Import",
+      "kind": "Imported",
+      "source": "KS-043",
+      "reference": "KR-043",
+      "actor": "ridge-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    },
+    {
+      "id": "import/KS-044",
+      "workflow": "Import",
+      "kind": "Imported",
+      "source": "KS-044",
+      "reference": "KR-044",
+      "actor": "ridge-preparer",
+      "role": "Preparer",
+      "at": "2027-01-12T09:00:00+00:00"
+    }
+  ],
+  "legacy": {
+    "unit": "ridge",
+    "seed": "kestrel-cohort-1",
+    "legacyEvidence": "0a401909-cc8f-4dcf-8430-27da52234295",
+    "candidate": "5DF45CB708B31232080EDF5755E957852F20308AA1C51E1B2415EE90562CCB5E",
+    "start": "2027-01-12T09:00:00+00:00",
+    "end": "2027-01-13T09:00:00+00:00",
+    "cohort": [
+      "KS-042",
+      "KS-043",
+      "KS-044"
+    ],
+    "successCriteria": [
+      "Reconciled source rows",
+      "One receipt per release revision",
+      "Correct handoffs",
+      "Avoidable touches in the scripted cohort"
+    ],
+    "observations": [
+      {
+        "source": "KS-042",
+        "touches": [
+          "Read sheet",
+          "Cross-check evidence",
+          "Forward pack",
+          "Check recipient"
+        ],
+        "rework": 0,
+        "correctHandoff": true,
+        "blocked": false
+      },
+      {
+        "source": "KS-043",
+        "touches": [
+          "Read sheet",
+          "Re-enter evidence",
+          "Correct entry",
+          "Forward pack"
+        ],
+        "rework": 1,
+        "correctHandoff": true,
+        "blocked": false
+      },
+      {
+        "source": "KS-044",
+        "touches": [
+          "Read sheet",
+          "Request schedule",
+          "Place hold"
+        ],
+        "rework": 0,
+        "correctHandoff": false,
+        "blocked": true
+      }
+    ],
+    "counts": {
+      "eligible": 3,
+      "manualTouches": 11,
+      "rework": 1,
+      "correctHandoffs": 2,
+      "blocked": 1
+    }
+  },
+  "friction": [
+    {
+      "reference": "KR-042",
+      "state": "Intentional hold",
+      "resumed": false,
+      "exports": 0,
+      "manual": 0,
+      "hypothesis": null
+    },
+    {
+      "reference": "KR-043",
+      "state": "Intentional hold",
+      "resumed": false,
+      "exports": 0,
+      "manual": 0,
+      "hypothesis": null
+    },
+    {
+      "reference": "KR-044",
+      "state": "Intentional hold",
+      "resumed": false,
+      "exports": 0,
+      "manual": 0,
+      "hypothesis": null
+    }
+  ],
+  "usage": []
+}
