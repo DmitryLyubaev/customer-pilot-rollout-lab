@@ -6,7 +6,7 @@ internal sealed partial class EngagementStore(NpgsqlDataSource source)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    internal static string Team(string team) => team is "wattle" or "banksia"
+    internal static string Team(string team) => team is "wattle" or "banksia" || EnterpriseStore.IsUnit(team)
         ? team : throw new RolloutConflict("Select a synthetic review team.");
 
     internal async Task<EngagementWorkspace> Read(string team)

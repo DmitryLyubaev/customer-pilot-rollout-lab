@@ -7,6 +7,7 @@ import { DispatchView } from "./dispatch";
 import { South } from "./south";
 import { BillingView } from "./billing";
 import { EngagementView } from "./engagement";
+import { EnterpriseView } from "./enterprise";
 import "./style.css";
 
 type TimeBasis = "UTC" | "Local";
@@ -44,6 +45,7 @@ type BookingResult = {
 const decision = (eligible: boolean) => eligible ? "Eligible" : "Closed";
 
 const views = [
+  { hash: "#enterprise", link: "Enterprise pilot", title: "Kestrel Review Services", subtitle: "Synthetic three-unit rehearsal", View: EnterpriseView },
   { hash: "#rollout", link: "Pilot rollout", title: "Same-day booking cutoff", subtitle: "Pilot rollout for Juniper Field Services", View: RolloutView },
   { hash: "#booking", link: "Booking status", title: "Booking status", subtitle: "Customer view", View: BookingStatusView },
   { hash: "#support", link: "Support timeline", title: "Support timeline", subtitle: "Local demo operator", View: SupportTimelineView },
@@ -55,7 +57,7 @@ const views = [
 ];
 
 function currentView() {
-  return views.find(view => view.hash === window.location.hash) ?? views[0]!;
+  return views.find(view => view.hash === (window.location.hash || "#rollout")) ?? views[1]!;
 }
 
 function App() {

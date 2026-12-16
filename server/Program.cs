@@ -20,7 +20,9 @@ builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddSingleton<DispatcherClient>();
 builder.Services.AddSingleton<SouthService>();
 var reviewEnabled = Environment.GetEnvironmentVariable("PILOT_ENGAGEMENT") == "1" && schema != "pilot";
-if (reviewEnabled) builder.Services.AddSingleton<EngagementStore>();
+var enterpriseEnabled = Environment.GetEnvironmentVariable("PILOT_ENTERPRISE") == "1" && schema != "pilot";
+if (reviewEnabled || enterpriseEnabled) builder.Services.AddSingleton<EngagementStore>();
+if (enterpriseEnabled) builder.Services.AddSingleton<EnterpriseStore>();
 var billingEnabled = Environment.GetEnvironmentVariable("PILOT_BILLING") == "1" && schema != "pilot";
 if (billingEnabled)
 {
@@ -124,10 +126,12 @@ else
 if (billingEnabled) app.MapBilling();
 else app.MapGet("/api/billing", () => new { enabled = false });
 
-if (reviewEnabled)
+if (reviewEnabled || enterpriseEnabled)
 {
     app.MapEngagements();
     app.MapReviewGateway(Environment.GetEnvironmentVariable("PILOT_REVIEW_WORKER"));
 }
+
+if (enterpriseEnabled) app.MapEnterprise();
 
 app.Run();

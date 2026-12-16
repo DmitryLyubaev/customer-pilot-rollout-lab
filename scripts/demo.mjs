@@ -15,7 +15,8 @@ function run(program, args) {
 
 const south = process.argv.includes("--south");
 const billing = process.argv.includes("--billing");
-const review = process.argv.includes("--review");
+const enterprise = process.argv.includes("--enterprise");
+const review = enterprise || process.argv.includes("--review");
 const workerPort = "8791";
 const env = {
   ...Object.fromEntries(Object.entries(process.env).filter(([key]) =>
@@ -23,6 +24,7 @@ const env = {
   PILOT_SOUTH: south ? "1" : "0",
   PILOT_BILLING: billing ? "1" : "0",
   PILOT_ENGAGEMENT: review ? "1" : "0",
+  PILOT_ENTERPRISE: enterprise ? "1" : "0",
   PILOT_REVIEW_WORKER: review ? "http://127.0.0.1:" + workerPort : "",
   PILOT_DB_SCHEMA: "pilot_demo_" + randomBytes(10).toString("hex"),
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:14318",
@@ -38,7 +40,7 @@ let worker;
 let closing = false;
 const input = createInterface({ input: process.stdin });
 function start() {
-  console.log("Open http://127.0.0.1:5080/#" + (review ? "review" : billing ? "billing" : south ? "south" : "dispatch") +
+  console.log("Open http://127.0.0.1:5080/#" + (enterprise ? "enterprise" : review ? "review" : billing ? "billing" : south ? "south" : "dispatch") +
     " after startup. Type restart to keep this pilot or quit to stop.");
   const app = spawn("dotnet", ["server/bin/Release/net10.0/PilotRollout.dll", "--urls", "http://127.0.0.1:5080"],
     { env, windowsHide: true, stdio: ["ignore", "inherit", "inherit"] });

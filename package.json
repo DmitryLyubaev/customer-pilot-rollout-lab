@@ -14,6 +14,7 @@
     "support": "node mcp/read.ts",
     "billing-support": "node mcp/billing-read.ts",
     "review-demo": "node scripts/demo.mjs --review",
+    "enterprise-demo": "node scripts/demo.mjs --enterprise",
     "review-support": "node mcp/review-read.ts",
     "test:review-worker": "vitest run --config review-worker/vitest.config.ts",
     "build": "tsc --noEmit && vite build web && dotnet build server/PilotRollout.csproj --configuration Release --nologo",

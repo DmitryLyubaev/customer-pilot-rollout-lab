@@ -113,4 +113,11 @@ app.post("/teams/:team/:id/:command",async c => {
   return upstream(c,teamPath(c.req.param("team")) + "/" + encodeURIComponent(c.req.param("id")) + "/" + command,
     input.data as object);
 });
+const enterprisePath = (unit: string) => "/api/enterprise/" + encodeURIComponent(unit);
+app.get("/enterprise/:unit", c => upstream(c,enterprisePath(c.req.param("unit"))));
+app.post("/enterprise/:unit/:action", async c => {
+  const input = z.record(z.string(), z.unknown()).safeParse(await c.req.json().catch(() => null));
+  if (!input.success) return c.json({error:"Send an enterprise request object."},400);
+  return upstream(c,enterprisePath(c.req.param("unit")) + "/" + encodeURIComponent(c.req.param("action")),input.data);
+});
 export default app;

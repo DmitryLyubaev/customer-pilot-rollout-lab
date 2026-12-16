@@ -51,6 +51,7 @@ internal sealed partial class EngagementStore
     internal Task<ReviewUat> Uat(string team,string actor)
     {
         EngagementActor.InTeam(team,actor,"partner");
+        RequireLegacyPilot(team);
         return Change(team,state =>
         {
             var pack=Pack(Case(state,"WL-042"));
@@ -74,6 +75,7 @@ internal sealed partial class EngagementStore
     internal Task<bool> Pilot(string team,string action,Guid? uat,string actor)
     {
         EngagementActor.InTeam(team,actor,"partner");
+        RequireLegacyPilot(team);
         return Change(team,state =>
         {
             if (action=="pause") state.Paused=true;
@@ -90,6 +92,12 @@ internal sealed partial class EngagementStore
                 action=="pause"?"New releases held":"Current team UAT accepted");
             return true;
         });
+    }
+
+    private static void RequireLegacyPilot(string team)
+    {
+        if (EnterpriseStore.IsUnit(team))
+            throw new EngagementError("enterprise_scope", "Use the enterprise cutover gate.");
     }
 
     internal async Task<EngagementReceipt> Release(string team,string id,ReleaseEngagement input,string actor,string? traceparent) =>
