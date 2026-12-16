@@ -46,4 +46,18 @@ app.post("/teams/:team/:id/evidence", async c => {
   if (!input.success) return c.json({error:"Supply a schedule with stable IDs and integer cents."},400);
   return upstream(c,teamPath(c.req.param("team")) + "/" + encodeURIComponent(c.req.param("id")) + "/evidence",input.data);
 });
+const commandSchemas: Record<string,z.ZodType> = {
+  submit:z.strictObject({task:z.string().min(1),version:z.int().positive(),reason:z.string().trim().min(1).max(160),
+    evidence:z.array(z.strictObject({schedule:z.string(),revision:z.string(),digest:z.string()})).max(8)}),
+  "sign-off":z.strictObject({revision:z.int().positive(),reason:z.string().trim().min(1).max(160)}),
+};
+commandSchemas.approve=commandSchemas.submit!;
+app.post("/teams/:team/:id/:command",async c => {
+  const command=c.req.param("command"), schema=commandSchemas[command];
+  if (!Object.hasOwn(commandSchemas,command) || !schema) return c.json({error:"Unknown review command."},404);
+  const input=schema.safeParse(await c.req.json().catch(()=>null));
+  if (!input.success) return c.json({error:"Review request is missing current evidence or a valid reason."},400);
+  return upstream(c,teamPath(c.req.param("team")) + "/" + encodeURIComponent(c.req.param("id")) + "/" + command,
+    input.data as object);
+});
 export default app;

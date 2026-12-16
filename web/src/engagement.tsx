@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "./shared";
 import { engagementRequest, type Engagement, type ImportResult, type Workspace } from "./engagement-client";
+import { EngagementDetail } from "./engagement-detail";
 import "./engagement.css";
 
 const team = "wattle";
 
 export function EngagementView() {
+  const [actor,setActor] = useState("wattle-preparer");
   const [workspace,setWorkspace] = useState<Workspace>();
   const [result,setResult] = useState<ImportResult>();
   const [csv,setCsv] = useState("");
@@ -16,15 +18,15 @@ export function EngagementView() {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
 
-  async function refresh() { setWorkspace(await engagementRequest<Workspace>(team)); }
-  useEffect(() => { void refresh().catch(e => setError(errorMessage(e))); }, []);
+  async function refresh() { setWorkspace(await engagementRequest<Workspace>(team,"",undefined,actor)); }
+  useEffect(() => { void refresh().catch(e => setError(errorMessage(e))); }, [actor]);
 
   async function run(dryRun: boolean) {
     setError("");
     setBusy(true);
     try {
-      const input = csv || (await engagementRequest<{csv:string}>(team,"/fixture")).csv;
-      setResult(await engagementRequest<ImportResult>(team,"/import",{csv:input,dryRun}));
+      const input = csv || (await engagementRequest<{csv:string}>(team,"/fixture",undefined,actor)).csv;
+      setResult(await engagementRequest<ImportResult>(team,"/import",{csv:input,dryRun},actor));
       await refresh();
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
@@ -38,16 +40,13 @@ export function EngagementView() {
     (blocker === "any" || (blocker === "open") === (openTasks(row).length > 0))) ?? [];
 
   return <main className="workspace engagement">
+    <div className="eng-controls"><label>Simulated persona <select value={actor} onChange={e=>{setActor(e.target.value);setError("");}}>
+      <option value="wattle-preparer">Preparer</option><option value="wattle-sam">Reviewer Sam</option>
+      <option value="wattle-lee">Reviewer Lee</option><option value="wattle-partner">Partner</option>
+    </select></label></div>
     {error && <p role="alert" className="eng-hold">{error}</p>}
-    {selectedCase ? <section className="eng-card">
-      <button onClick={() => setSelected(undefined)}>Back to queue</button>
-      <h2>{selectedCase.id}</h2>
-      <p>{selectedCase.owner} · Due {selectedCase.due.slice(0,10)} · Source {selectedCase.source}</p>
-      <p>Spreadsheet status <strong>{selectedCase.legacyStatus}</strong>. Imported for history.</p>
-      <div className="eng-grid">{selectedCase.tasks.map(task => <article key={task.id} tabIndex={-1} id={"review-task-" + task.id}>
-        <h3>{task.label}</h3><p>{task.state}</p>
-      </article>)}</div>
-    </section> : <>
+    {selectedCase && workspace ? <EngagementDetail team={team} actor={actor} row={selectedCase}
+      onBack={()=>setSelected(undefined)} onRefresh={refresh} workspace={workspace} /> : <>
       <section className="eng-card">
         <h2>Engagement queue</h2>
         <div className="eng-controls">
@@ -66,7 +65,7 @@ export function EngagementView() {
               <td>{row.owner}</td><td>{row.due.slice(0,10)}</td><td>{openTasks(row)[0]?.label ?? "No open reviews"}</td></tr>)}
           </tbody></table></div> : error ? <p>Queue unavailable.</p> : <p>Loading queue.</p>}
       </section>
-      <section className="eng-card">
+      {actor.endsWith("-preparer") && <section className="eng-card">
         <h2>Spreadsheet migration</h2>
         <label>Synthetic CSV {csv ? "(custom)" : "(default fixture)"}<textarea value={csv}
           placeholder="Leave empty to use the Wattle Ledger fixture" onChange={e=>setCsv(e.target.value)} /></label>
@@ -79,7 +78,7 @@ export function EngagementView() {
           <p>{result.created} {result.dryRun ? "would be new" : "new"} · {result.unchanged} already present</p>
           {result.held.map(hold => <p key={hold.row}>Row {hold.row} · {hold.source || "No source"} · {hold.reason}</p>)}
         </div>}
-      </section>
+      </section>}
     </>}
   </main>;
 }

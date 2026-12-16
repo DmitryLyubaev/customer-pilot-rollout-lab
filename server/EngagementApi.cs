@@ -13,6 +13,12 @@ internal static partial class EngagementApi
             Actor(context,team,"preparer");
             return new { csv = EngagementImport.Fixture(team) };
         });
+        review.MapPost("/{team}/{id}/submit", (string team,string id,TaskReview input,EngagementStore store,HttpContext context) =>
+            store.Submit(team,id,input,Actor(context,team,"preparer").Id));
+        review.MapPost("/{team}/{id}/approve", (string team,string id,TaskReview input,EngagementStore store,HttpContext context) =>
+            store.Approve(team,id,input,Actor(context,team,"reviewer").Id));
+        review.MapPost("/{team}/{id}/sign-off", (string team,string id,ReviewSignOff input,EngagementStore store,HttpContext context) =>
+            store.SignOff(team,id,input,Actor(context,team,"partner").Id));
         review.MapPost("/{team}/{id}/evidence", (string team, string id, UploadSchedule input, EngagementStore store, HttpContext context) =>
             store.Evidence(team,id,input,Actor(context,team,"preparer").Id));
         review.MapPost("/{team}/import", (string team, ImportEngagements input, EngagementStore store, HttpContext context) =>

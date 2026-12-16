@@ -1,6 +1,13 @@
-export type Task = { id:string; label:string; state:string; version:number };
-export type Engagement = { id:string; source:string; owner:string; due:string; legacyStatus:string; tasks:Task[] };
-export type Workspace = { cases:Engagement[] };
+import type { Schedule, ScheduleComparison } from "../../review-worker/comparison";
+
+export type EvidenceRef = { schedule:string; revision:string; digest:string };
+export type Task = { id:string; label:string; state:string; version:number; dependencies:string[]; assignee?:string|null };
+type Document = Schedule & { digest:string; uploader:string; reason:string };
+type Decision = { id:string; action:string; task?:string; actor:string; at:string; reason:string };
+export type Engagement = { id:string; source:string; owner:string; due:string; legacyStatus:string; tasks:Task[];
+  revision:number; documents:Document[]; history:Decision[]; signOffs:{id:string;revision:number}[];
+  comparison?:ScheduleComparison|null };
+export type Workspace = { cases:Engagement[]; now:string };
 export type ImportResult = { input:number; accepted:number; created:number; unchanged:number;
   held:{row:number;source:string;reason:string}[]; dryRun:boolean };
 
