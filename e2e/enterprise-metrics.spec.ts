@@ -46,6 +46,7 @@ test("Prometheus and the provisioned Grafana source return observed Harbour heal
         prometheus:values,grafana:config.dashboard.uid,grafanaValue:Number((await current(proxy))[0]?.value[1])},null,2)+"\n");
       await page.goto(grafana+"/d/kestrel-operations/kestrel-operations");
       await expect(page.getByText("Pending cases",{exact:true})).toBeVisible();
+      await expect(page.getByText("harbour",{exact:true}).first()).toBeVisible({timeout:10000});
       await page.screenshot({path:join(evidence,"grafana.png")});
     }
   }finally{await lab.stop();}
