@@ -125,6 +125,8 @@ internal sealed partial class EngagementStore
                 throw new EngagementError("stale_sign_off","Record a fresh partner sign-off before release.");
             var receipt=new EngagementReceipt(Guid.NewGuid(),input.Operation,row.Revision,signoff.Id,signoff.Digest,state.Now,actor,traceparent);
             row.Receipts.Add(receipt);
+            if (input.LoseReply && state.Enterprise is { } enterprise)
+                enterprise.LostReplies.Add(receipt.Operation);
             Record(state,row,"Release",null,actor,"Synthetic receipt " + receipt.Id,signoff.Evidence);
             return (receipt,true);
         });

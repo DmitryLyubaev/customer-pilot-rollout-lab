@@ -14,7 +14,8 @@ export function EnterpriseSupport({unit}: {unit: string}) {
   const [report,setReport] = useState("");
   const [draft,setDraft] = useState<IntakeDraft>();
   const [facts,setFacts] = useState<{evidence: {revision:number; mode:string; missingDependencies:string[]; receipts:unknown[]} | null; unknowns:string[];
-    guidance?: {reference:string;excerpt:string}[]; lexicalBaseline?: {reference:string}[] }>();
+    guidance?: {reference:string;excerpt:string}[]; lexicalBaseline?: {reference:string}[];
+    diagnosis?: {code:string;message:string;action:string;citations:string[];uncertain:boolean} }>();
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
 
@@ -44,6 +45,11 @@ export function EnterpriseSupport({unit}: {unit: string}) {
     <button disabled={busy || !report.trim()} onClick={()=>void read(true)}>Read scoped evidence</button>
     {facts?.evidence && <p>Revision {facts.evidence.revision} · {facts.evidence.mode} · {facts.evidence.receipts.length} receipts ·
       Missing {facts.evidence.missingDependencies.join(", ") || "none"}</p>}
+    {facts?.diagnosis && <section>
+      <h3>{facts.diagnosis.uncertain ? "Cause unverified" : "Supported diagnosis"}</h3>
+      <p>{facts.diagnosis.message}</p>
+      {!!facts.diagnosis.citations.length && <p>Evidence · {facts.diagnosis.citations.join(", ")}</p>}
+    </section>}
     {facts?.unknowns.map(unknown=><p key={unknown}>{unknown}</p>)}
     {!!facts?.guidance?.length && <details>
       <summary>Current runbook guidance</summary>

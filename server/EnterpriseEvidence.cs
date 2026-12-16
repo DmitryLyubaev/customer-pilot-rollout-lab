@@ -4,7 +4,11 @@ using System.Text.Json;
 internal sealed record ScopedReviewEvidence(string Unit, string Reference, string Stamp, string Source,
     int Revision, string Mode, Guid? Checkpoint, string[] MissingDependencies, bool StaleSignOff,
     EvidenceRef[] Documents, EngagementSignOff[] Approvals, EngagementDecision[] Timeline,
-    EngagementReceipt[] Receipts, string[] Unknowns);
+    EngagementReceipt[] Receipts, Guid[] LostReplies, string[] Unknowns);
+internal sealed partial class EnterpriseState
+{
+    public HashSet<Guid> LostReplies { get; init; } = [];
+}
 
 internal sealed partial class EnterpriseStore
 {
@@ -28,6 +32,7 @@ internal sealed partial class EnterpriseStore
         })));
         return new(unit, id, stamp, row.Source, row.Revision, state.Mode, state.Checkpoint?.Id, missing,
             row.SignOffs.Count > 0 && row.SignOffs.All(signoff => signoff.Revision != row.Revision),
-            documents, row.SignOffs.ToArray(), row.History.ToArray(), row.Receipts.ToArray(), unknowns);
+            documents, row.SignOffs.ToArray(), row.History.ToArray(), row.Receipts.ToArray(),
+            row.Receipts.Where(receipt => state.LostReplies.Contains(receipt.Operation)).Select(receipt => receipt.Operation).ToArray(), unknowns);
     }
 }

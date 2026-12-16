@@ -3,7 +3,11 @@ import os
 import subprocess
 from pathlib import Path
 
-from enterprise_support.intake import IntakeRequest, draft_intake
+from langgraph.graph import END, START, StateGraph
+from typing_extensions import TypedDict
+
+from enterprise_support.diagnosis import diagnose
+from enterprise_support.intake import IntakeDraft, IntakeRequest, draft_intake
 from enterprise_support.retrieval import retrieve
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,14 +28,54 @@ def load_evidence(unit: str, reference: str, actor: str) -> dict | None:
     return None
 
 
-def investigate(data: IntakeRequest) -> dict:
-    draft = draft_intake(data)
-    if draft.clarification or not draft.reference or not draft.unit:
-        return {"draft": draft, "evidence": None, "unknowns": [], **retrieve("")}
-    evidence = load_evidence(draft.unit, draft.reference, data.actor or f"{draft.unit}-partner")
+class Investigation(TypedDict, total=False):
+    input: IntakeRequest
+    draft: IntakeDraft
+    evidence: dict | None
+    unknowns: list[str]
+    diagnosis: dict
+    indexVersion: str
+    guidance: list[dict]
+    lexicalBaseline: list[dict]
+
+
+def intake_node(state: Investigation):
+    return {"draft": draft_intake(state["input"])}
+
+
+def next_step(state: Investigation):
+    return "conclude" if state["draft"].clarification else "collect"
+
+
+def collect(state: Investigation):
+    draft = state["draft"]
+    evidence = load_evidence(draft.unit, draft.reference, state["input"].actor or f"{draft.unit}-partner")
+    return {"evidence": evidence, "unknowns": evidence.get("unknowns", []) if evidence else ["Scoped evidence unavailable"]}
+
+
+def conclude(state: Investigation):
+    draft = state["draft"]
+    evidence = state.get("evidence")
     return {
-        "draft": draft,
-        "evidence": evidence,
-        "unknowns": evidence.get("unknowns", []) if evidence else ["Scoped evidence unavailable"],
-        **retrieve(draft.symptom, evidence),
+        "evidence": evidence, "unknowns": state.get("unknowns", []),
+        "diagnosis": diagnose(draft.symptom, evidence),
+        **retrieve(draft.symptom if not draft.clarification else "", evidence),
     }
+
+
+workflow = (
+    StateGraph(Investigation)
+    .add_node("intake", intake_node)
+    .add_node("collect", collect)
+    .add_node("conclude", conclude)
+    .add_edge(START, "intake")
+    .add_conditional_edges("intake", next_step, {"collect": "collect", "conclude": "conclude"})
+    .add_edge("collect", "conclude")
+    .add_edge("conclude", END)
+    .compile()
+)
+
+
+def investigate(data: IntakeRequest) -> dict:
+    result = workflow.invoke({"input": data}, {"recursion_limit": 6})
+    return {key: value for key, value in result.items() if key != "input"}
