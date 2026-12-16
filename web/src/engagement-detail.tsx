@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { engagementRequest, type Engagement, type EvidenceRef, type Task, type Workspace } from "./engagement-client";
 import { errorMessage } from "./shared";
+import { EngagementRelease } from "./engagement-pilot";
 
 const aud = (value: number | null) => value === null ? "Absent" : "A$" + (value / 100).toFixed(2);
 const bank = [{ id:"L01",cents:12000 },{ id:"L02",cents:8000 }];
@@ -38,14 +39,15 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
   }
 
   const compare=row.comparison;
+  const held=workspace.paused || (team!=="wattle" && !workspace.activated);
   return <>
     <section className="eng-card">
       <button onClick={onBack}>Back to queue</button>
       <h2>{row.id}</h2>
       <p>{row.owner} · Due {row.due.slice(0,10)} · Source {row.source}</p>
       <p>Spreadsheet status <strong>{row.legacyStatus}</strong>. Imported for history.</p>
-      <p>Engagement revision {row.revision} · <strong className={approval ? "" : "eng-hold"}>
-        {approval ? "Partner sign-off recorded" : "Release blocked"}
+      <p>Engagement revision {row.revision} · <strong className={approval && !held ? "" : "eng-hold"}>
+        {approval && !held ? "Partner sign-off recorded" : "Release blocked"}
       </strong></p>
       {error && <p role="alert" className="eng-hold">{error}</p>}
       <div className="eng-controls">
@@ -77,6 +79,8 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
             Reassign {task.label}</button>}
       </article>)}</div>
     </section>
+    <EngagementRelease key={team+"/"+row.id} team={team} actor={actor} row={row}
+      workspace={workspace} signOff={approval} onRefresh={onRefresh} />
     {compare && <section className="eng-card">
       <h2>Bank evidence comparison</h2>
       <p>{aud(compare.beforeTotal)} → {aud(compare.afterTotal)} · {compare.beforeTotal===compare.afterTotal?"Total unchanged":"Total changed"}</p>

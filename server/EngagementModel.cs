@@ -23,12 +23,16 @@ internal sealed record EngagementCase
     public int Revision { get; set; } = 1;
     public List<EngagementDecision> History { get; init; } = [];
     public List<EngagementSignOff> SignOffs { get; init; } = [];
+    public List<EngagementReceipt> Receipts { get; init; } = [];
 }
 
 internal sealed class EngagementWorkspace
 {
     public List<EngagementCase> Cases { get; init; } = [];
     public DateTimeOffset Now { get; set; } = new(2027,1,12,9,0,0,TimeSpan.Zero);
+    public bool Activated { get; set; }
+    public bool Paused { get; set; }
+    public ReviewUat? Uat { get; set; }
 }
 
 internal sealed record EngagementDecision(Guid Id,string Action,string? Task,string Actor,DateTimeOffset At,

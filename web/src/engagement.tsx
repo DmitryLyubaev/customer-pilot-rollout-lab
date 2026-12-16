@@ -4,9 +4,8 @@ import { engagementRequest, type Engagement, type ImportResult, type Workspace }
 import { EngagementDetail } from "./engagement-detail";
 import "./engagement.css";
 
-const team = "wattle";
-
 export function EngagementView() {
+  const [team,setTeam] = useState("wattle");
   const [actor,setActor] = useState("wattle-preparer");
   const [workspace,setWorkspace] = useState<Workspace>();
   const [result,setResult] = useState<ImportResult>();
@@ -19,7 +18,13 @@ export function EngagementView() {
   const [error,setError] = useState("");
 
   async function refresh() { setWorkspace(await engagementRequest<Workspace>(team,"",undefined,actor)); }
-  useEffect(() => { void refresh().catch(e => setError(errorMessage(e))); }, [actor]);
+  useEffect(() => {
+    let live=true;
+    void engagementRequest<Workspace>(team,"",undefined,actor)
+      .then(next=>{if (live)setWorkspace(next);})
+      .catch(e=>{if (live){setWorkspace(undefined);setError(errorMessage(e));}});
+    return ()=>{live=false;};
+  }, [team,actor]);
 
   async function run(dryRun: boolean) {
     setError("");
@@ -40,12 +45,18 @@ export function EngagementView() {
     (blocker === "any" || (blocker === "open") === (openTasks(row).length > 0))) ?? [];
 
   return <main className="workspace engagement">
-    <div className="eng-controls"><label>Simulated persona <select value={actor} onChange={e=>{setActor(e.target.value);setError("");}}>
-      <option value="wattle-preparer">Preparer</option><option value="wattle-sam">Reviewer Sam</option>
-      <option value="wattle-lee">Reviewer Lee</option><option value="wattle-partner">Partner</option>
-    </select></label></div>
+    <div className="eng-controls">
+      <label>Review team <select value={team} disabled={busy} onChange={e=>{
+        const next=e.target.value;setTeam(next);setActor(next+"-preparer");setWorkspace(undefined);
+        setSelected(undefined);setResult(undefined);setCsv("");setOwner("");setError("");
+      }}><option value="wattle">Wattle Ledger</option><option value="banksia">Banksia Ledger</option></select></label>
+      <label>Simulated persona <select value={actor} disabled={busy} onChange={e=>{setActor(e.target.value);setError("");}}>
+        <option value={team+"-preparer"}>Preparer</option><option value={team+"-sam"}>Reviewer Sam</option>
+        <option value={team+"-lee"}>Reviewer Lee</option><option value={team+"-partner"}>Partner</option>
+      </select></label>
+    </div>
     {error && <p role="alert" className="eng-hold">{error}</p>}
-    {selectedCase && workspace ? <EngagementDetail team={team} actor={actor} row={selectedCase}
+    {selectedCase && workspace ? <EngagementDetail key={team+"/"+selectedCase.id} team={team} actor={actor} row={selectedCase}
       onBack={()=>setSelected(undefined)} onRefresh={refresh} workspace={workspace} /> : <>
       <section className="eng-card">
         <h2>Engagement queue</h2>

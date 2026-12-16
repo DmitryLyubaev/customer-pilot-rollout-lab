@@ -87,10 +87,22 @@ const commandSchemas: Record<string,z.ZodType> = {
 };
 commandSchemas.approve=commandSchemas.submit!;
 commandSchemas.reassign=z.strictObject({task:z.string().min(1),version:z.int().positive(),to:z.string().min(1),reason:z.string().trim().min(1).max(160)});
+commandSchemas.release=z.strictObject({revision:z.int().positive(),signOff:z.uuid(),operation:z.uuid(),loseReply:z.boolean().optional()});
 app.post("/teams/:team/advance",async c=>{
   const input=z.strictObject({minutes:z.int().min(1).max(10080)}).safeParse(await c.req.json().catch(()=>null));
   if (!input.success) return c.json({error:"Supply a positive simulated minute increment."},400);
   return upstream(c,teamPath(c.req.param("team"))+"/advance",input.data);
+});
+app.post("/teams/:team/uat",c=>upstream(c,teamPath(c.req.param("team"))+"/uat",{}));
+app.post("/teams/:team/pilot",async c=>{
+  const input=z.strictObject({action:z.enum(["pause","enable"]),uat:z.uuid().nullable()}).safeParse(await c.req.json().catch(()=>null));
+  if (!input.success) return c.json({error:"Choose pause or enable with a team UAT record."},400);
+  return upstream(c,teamPath(c.req.param("team"))+"/pilot",input.data);
+});
+app.get("/teams/:team/:id/receipt/:op",c=>{
+  const operation=z.uuid().safeParse(c.req.param("op"));
+  if (!operation.success) return c.json({error:"Use the original operation ID."},400);
+  return upstream(c,teamPath(c.req.param("team"))+"/"+encodeURIComponent(c.req.param("id"))+"/receipt/"+operation.data);
 });
 app.post("/teams/:team/:id/:command",async c => {
   const command=c.req.param("command"), schema=commandSchemas[command];

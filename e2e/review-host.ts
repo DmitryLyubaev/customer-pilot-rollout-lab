@@ -17,6 +17,7 @@ export class ReviewLab {
   private worker?: ChildProcess;
   private workerPort?: number;
   get origin() { return this.api.origin; }
+  get gatewayPort() { return this.workerPort!; }
 
   async start() {
     this.workerPort ??= await port();
@@ -26,7 +27,8 @@ export class ReviewLab {
     let workerLog = "";
     this.worker = spawn(process.execPath,["node_modules/wrangler/bin/wrangler.js","dev","--config",
       "review-worker/wrangler.jsonc","--local","--ip","127.0.0.1","--port",String(this.workerPort),
-      "--var","REVIEW_API:" + this.api.origin],
+      "--var","REVIEW_API:" + this.api.origin,
+      ...(process.env.REVIEW_VERIFY_ASPIRE==="1" ? ["--var","REVIEW_OTLP:http://127.0.0.1:14318"] : [])],
       { env:{...process.env,WRANGLER_SEND_METRICS:"false",WRANGLER_HIDE_BANNER:"true"}, windowsHide:true,
         stdio:["ignore","pipe","pipe"] });
     this.worker.stdout?.on("data",bytes => {workerLog = (workerLog + String(bytes)).slice(-3000);});

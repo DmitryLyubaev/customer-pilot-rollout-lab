@@ -48,4 +48,84 @@ internal sealed partial class EngagementStore
         });
     }
 
+    internal Task<ReviewUat> Uat(string team,string actor)
+    {
+        EngagementActor.InTeam(team,actor,"partner");
+        return Change(team,state =>
+        {
+            var pack=Pack(Case(state,"WL-042"));
+            var control=Case(state,"WL-043");
+            if (control.Tasks.All(t=>t.State=="Approved"))
+                throw new EngagementError("control_invalid","Keep the UAT control open for the blocked-release check.");
+            var foreign = team=="wattle" ? "banksia-partner" : "wattle-partner";
+            try
+            {
+                EngagementActor.InTeam(team,foreign,"partner");
+                throw new EngagementError("scope_invalid","Another team was allowed in.");
+            }
+            catch (EngagementError error) when(error.Status==403) { }
+            var result=new ReviewUat(Guid.NewGuid(),team,pack.Digest,state.Now,actor,
+                ["Complete review pack","Incomplete control blocked","Foreign persona denied"]);
+            state.Uat=result;
+            return result;
+        });
+    }
+
+    internal Task<bool> Pilot(string team,string action,Guid? uat,string actor)
+    {
+        EngagementActor.InTeam(team,actor,"partner");
+        return Change(team,state =>
+        {
+            if (action=="pause") state.Paused=true;
+            else if (action=="enable")
+            {
+                if (state.Uat==null || state.Uat.Id!=uat || state.Uat.Pack!=Pack(Case(state,"WL-042")).Digest)
+                    throw new EngagementError("fresh_uat_required","Complete team UAT against the current review pack.");
+                state.Activated=true;
+                state.Paused=false;
+            }
+            else throw new EngagementError("invalid_pilot_action","Choose pause or enable.",400);
+            var row=Case(state,"WL-042");
+            Record(state,row,action=="pause"?"Pause team releases":"Enable team releases",null,actor,
+                action=="pause"?"New releases held":"Current team UAT accepted");
+            return true;
+        });
+    }
+
+    internal async Task<EngagementReceipt> Release(string team,string id,ReleaseEngagement input,string actor,string? traceparent) =>
+        (await Issue(team,id,input,actor,traceparent)).Receipt;
+
+    internal Task<(EngagementReceipt Receipt,bool Created)> Issue(string team,string id,ReleaseEngagement input,string actor,string? traceparent)
+    {
+        EngagementActor.InTeam(team,actor,"partner");
+        if (input.Operation==Guid.Empty) throw new EngagementError("operation_required","Use an operation ID for release.",400);
+        return Change(team,state =>
+        {
+            var row=Case(state,id);
+            var prior=state.Cases.SelectMany(c=>c.Receipts.Select(r=>(Case:c.Id,Receipt:r)))
+                .FirstOrDefault(pair=>pair.Receipt.Operation==input.Operation);
+            if (prior.Receipt!=null)
+                return prior.Case==id && prior.Receipt.Revision==input.Revision && prior.Receipt.SignOff==input.SignOff
+                    ? (prior.Receipt,false) : throw new EngagementError("stale_operation","That operation belongs to another release.");
+            var equivalent=row.Receipts.SingleOrDefault(r=>r.Revision==input.Revision && r.SignOff==input.SignOff);
+            if (equivalent!=null) return (equivalent,false);
+            if (state.Paused || team!="wattle" && !state.Activated)
+                throw new EngagementError("release_paused","New releases are held for this team.");
+            var signoff=row.SignOffs.SingleOrDefault(s=>s.Id==input.SignOff && s.Revision==row.Revision);
+            if (input.Revision!=row.Revision || signoff==null || signoff.Digest!=Pack(row).Digest)
+                throw new EngagementError("stale_sign_off","Record a fresh partner sign-off before release.");
+            var receipt=new EngagementReceipt(Guid.NewGuid(),input.Operation,row.Revision,signoff.Id,signoff.Digest,state.Now,actor,traceparent);
+            row.Receipts.Add(receipt);
+            Record(state,row,"Release",null,actor,"Synthetic receipt " + receipt.Id,signoff.Evidence);
+            return (receipt,true);
+        });
+    }
+
+    internal async Task<EngagementReceipt> Receipt(string team,string id,Guid operation,string actor)
+    {
+        EngagementActor.InTeam(team,actor);
+        var row=Case(await Read(team),id);
+        return row.Receipts.SingleOrDefault(r=>r.Operation==operation) ??
+            throw new EngagementError("outcome_unknown","The original release outcome is unknown. Keep the hold and retry lookup.",404);
+    }
 }

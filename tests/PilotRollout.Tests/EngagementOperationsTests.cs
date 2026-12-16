@@ -19,4 +19,23 @@ public sealed partial class EngagementTests
         Assert.Contains(EngagementStore.Case(await Store.Read(Team),row.Id).History,e=>e.Action=="Approve" && e.Actor=="wattle-lee");
     }
 
+    [Fact]
+    public async Task ReleaseIsUniqueAndTheOriginalReceiptSurvivesPauseAndRestart()
+    {
+        await Signed();
+        var row=EngagementStore.Case(await Store.Read(Team),"WL-042");
+        var id=Guid.NewGuid();
+        var request=new ReleaseEngagement(row.Revision,row.SignOffs[0].Id,id,false);
+        var two=await Task.WhenAll(
+            Store.Release(Team,row.Id,request,"wattle-partner",null),
+            Store.Release(Team,row.Id,request,"wattle-partner",null));
+        Assert.Equal(two[0],two[1]);
+        await Store.Pilot(Team,"pause",null,"wattle-partner");
+        var reopened=new EngagementStore(source);
+        Assert.Equal(two[0],await reopened.Receipt(Team,row.Id,id,"wattle-sam"));
+        Assert.Equal(two[0],await reopened.Release(Team,row.Id,request,"wattle-partner",null));
+        Assert.Equal("stale_operation",(await Assert.ThrowsAsync<EngagementError>(() =>
+            reopened.Release(Team,row.Id,request with { Revision=2 },"wattle-partner",null))).Code);
+        Assert.Single(EngagementStore.Case(await reopened.Read(Team),row.Id).Receipts);
+    }
 }
