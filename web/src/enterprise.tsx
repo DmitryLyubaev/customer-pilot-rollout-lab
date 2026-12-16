@@ -3,9 +3,17 @@ import { errorMessage } from "./shared";
 
 const units = ["harbour", "ridge", "plains"] as const;
 type Unit = (typeof units)[number];
+type SourceMapping = {
+  revision: number; idColumn: string; amountColumn: string; datePattern: string;
+  owners: { code: string; value: string }[]; statuses: { code: string; value: string }[];
+};
+type MappedPreview = { input: number; accepted: number; repeated: number;
+  rows: { id: string; source: string; cents: number; owner: string }[];
+  holds: { source: string; code: string; reason: string }[] };
 type Brief = {
   unit: Unit;
   mode: string;
+  mapping: SourceMapping;
   policy: { revision: number; deadlineMinutes: number; cashReviewer: string; bankNeedsFee: boolean };
   discovery: {
     owner: string;
@@ -107,6 +115,7 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
         <button disabled={busy} onClick={() => void changePolicy(false)}>Apply unit policy</button>
         {policyPreview && <p role="status">Proposed revision {policyPreview.revision} · Reviewer {policyPreview.cashReviewer} · {policyPreview.deadlineMinutes} minutes · Evidence {policyPreview.bankNeedsFee ? "B and F" : "B"}</p>}
       </details>
+      <MappingPanel unit={unit} mapping={brief.mapping} />
       <p>{brief.discovery.owner} · {brief.discovery.volume} synthetic source rows</p>
       <p>{brief.discovery.workflow}. {brief.discovery.exceptionPolicy}.</p>
       <ul>{brief.discovery.successMeasures.map(measure => <li key={measure}>{measure}</li>)}</ul>
@@ -120,4 +129,53 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
       </div>)}
     </>}
   </section>;
+}
+
+function MappingPanel({ unit, mapping }: { unit: Unit; mapping: SourceMapping }) {
+  const [configured, setConfigured] = useState(mapping);
+  const [source, setSource] = useState(JSON.stringify(mapping, null, 2));
+  const [preview, setPreview] = useState<MappedPreview>();
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: "mapping" | "map-preview" | "import") {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      if (action === "mapping") {
+        const saved = await enterpriseRequest<SourceMapping>(unit, "partner", "/mapping", JSON.parse(source));
+        setConfigured(saved);
+        setSource(JSON.stringify(saved, null, 2));
+        setPreview(undefined);
+      } else if (action === "map-preview") {
+        setPreview(await enterpriseRequest<MappedPreview>(unit, "partner", "/map-preview", {}));
+      } else {
+        const result = await enterpriseRequest<{ created: number; unchanged: number }>(unit, "preparer", "/import", {});
+        setMessage(result.created + " new cases · " + result.unchanged + " already present");
+      }
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <details>
+    <summary>Legacy mapping revision {configured.revision}</summary>
+    <label>Column, date, owner and status mappings <textarea rows={8} value={source} onChange={event => setSource(event.target.value)} /></label>
+    <button disabled={busy} onClick={() => void run("mapping")}>Save mapping</button>
+    <button disabled={busy} onClick={() => void run("map-preview")}>Preview transformed rows</button>
+    <button disabled={busy} onClick={() => void run("import")}>Import mapped cases</button>
+    {message && <p role="status">{message}</p>}
+    {error && <p role="alert">{error}</p>}
+    {preview && <>
+      <p>{preview.input} source rows · {preview.accepted} mapped · {preview.repeated} duplicate rows</p>
+      {preview.holds.map(hold => <p key={hold.source + hold.code}>{hold.source} · {hold.reason}</p>)}
+      <table><caption>Transformed rows</caption><thead><tr><th scope="col">Case</th><th scope="col">Source</th><th scope="col">Owner</th><th scope="col">Amount</th></tr></thead>
+        <tbody>{preview.rows.map(row => <tr key={row.source}><th scope="row">{row.id}</th><td>{row.source}</td><td>{row.owner}</td><td>A${(row.cents / 100).toFixed(2)}</td></tr>)}</tbody>
+      </table>
+    </>}
+  </details>;
 }

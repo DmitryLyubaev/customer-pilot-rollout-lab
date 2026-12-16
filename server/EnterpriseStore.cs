@@ -35,13 +35,13 @@ internal sealed partial class EnterpriseStore(EngagementStore engagements)
     internal async Task<EnterpriseState> Read(string unit)
     {
         RequireUnit(unit);
-        return (await engagements.Read(unit)).Enterprise ?? new();
+        return Scope(unit, (await engagements.Read(unit)).Enterprise);
     }
 
     internal Task<T> Change<T>(string unit, Func<EngagementWorkspace, EnterpriseState, T> change)
     {
         RequireUnit(unit);
-        return engagements.Change(unit, workspace => change(workspace, workspace.Enterprise ??= new()));
+        return engagements.Change(unit, workspace => change(workspace, workspace.Enterprise = Scope(unit, workspace.Enterprise)));
     }
 
     internal Task<EnterpriseDiscovery> Resolve(string unit, string actor, DiscoveryResolution input) =>

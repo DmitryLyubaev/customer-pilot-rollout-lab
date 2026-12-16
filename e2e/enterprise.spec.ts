@@ -48,3 +48,35 @@ test("unit policy is versioned and preview changes no unit", async ({ request })
     await server.stop();
   }
 });
+
+test("legacy mapping reconciles ambiguous rows and stable reimports", async ({ request }) => {
+  const server = new LabServer();
+  try {
+    await server.start(undefined, { PILOT_ENTERPRISE: "1" });
+    const root = server.origin + "/api/enterprise/harbour/";
+    const headers = { "X-Review-Actor": "harbour-partner" };
+    const preview = await request.post(root + "map-preview", { headers, data: {} });
+    expect(preview.status()).toBe(200);
+    const view = await preview.json();
+    expect(view).toMatchObject({ input: 12, accepted: 10, repeated: 1 });
+    expect(view.rows[0]).toMatchObject({ id: "KR-042", source: "KS-042", cents: 12000, status: "approved" });
+    expect(view.holds).toEqual([expect.objectContaining({ source: "KS-052", code: "owner" })]);
+    const invalid = await request.post(root + "mapping", { headers, data: {
+      revision: 1, idColumn: "reference", amountColumn: "gross", datePattern: "yyyy-MM-dd",
+      owners: [{ code: "TEAM", value: "Lee" }, { code: "TEAM", value: "Sam" }],
+      statuses: [{ code: "OK", value: "approved" }, { code: "OPEN", value: "open" }],
+    } });
+    expect(invalid.status()).toBe(400);
+    for (const [created, unchanged] of [[10, 0], [0, 10]]) {
+      const imported = await request.post(root + "import", { headers: { "X-Review-Actor": "harbour-preparer" }, data: {} });
+      expect(await imported.json()).toMatchObject({ created, unchanged });
+    }
+    const scoped = (unit: string) => request.get(server.origin + "/api/engagements/" + unit, {
+      headers: { "X-Review-Actor": unit + "-partner" },
+    }).then(response => response.json());
+    expect((await scoped("harbour")).cases).toHaveLength(10);
+    expect((await scoped("ridge")).cases).toHaveLength(0);
+  } finally {
+    await server.stop();
+  }
+});
