@@ -11,7 +11,9 @@ type ObjectiveConfig = {revision:number;windowMinutes:number;verificationPercent
 type Objective = {state:string;observed:number|null;target:number;denominator:number};
 type Signal = {classification:string;baseline:{attempts:number;verified:number;p95Minutes:number;minimumSamples:number};
   current:{arrivals:number;attempts:number;verified:number;p95Minutes:number|null}|null;alerts:{id:string;kind:string;notifications:number}[]};
-type Operations = {health:Health;signal:Signal;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
+type Incident = {id:string;status:string;severity:string;owner:string;deadline:string;
+  timeline:{at:string;actor:string;kind:string;detail:string;reference?:string}[]};
+type Operations = {health:Health;signal:Signal;incident:Incident|null;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
 
 export function EnterpriseOperations({unit, investigate}: {unit:string; investigate:(reference:string)=>void}) {
   const [ops,setOps]=useState<Operations>();
@@ -19,6 +21,7 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
   const [reload,setReload]=useState(0);
   const [busy,setBusy]=useState(false);
   const [draft,setDraft]=useState<ObjectiveConfig>();
+  const [reason,setReason]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
     setError("");
@@ -65,6 +68,8 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
       {([["normal","Normal"],["slow","Slow partner"],["burst","Demand burst"],["missing","Missing telemetry"],["low-sample","Low sample"]] as const)
         .map(([profile,label])=><button key={profile} disabled={busy} onClick={()=>void command("/observe",{profile})}>{label}</button>)}
     </details>}
+    {ops?.incident && <IncidentPanel incident={ops.incident} reason={reason} onReason={setReason}
+      busy={busy} act={(action,fields)=>void command("/incident",{id:ops.incident!.id,action,...fields})} />}
     {health && <>
       <p role="status">{health.backlog} pending cases</p>
       <dl>
@@ -83,6 +88,23 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
         </tr>)}</tbody>
       </table></div>}
     </>}
+  </section>;
+}
+
+function IncidentPanel({incident,reason,onReason,busy,act}: {incident:Incident;reason:string;onReason:(value:string)=>void;
+  busy:boolean;act:(action:string,fields?:object)=>void}) {
+  return <section>
+    <h3>Current incident</h3>
+    <p role="status">{incident.status} · {incident.severity} · {incident.owner}</p>
+    <p>Escalation deadline · <time dateTime={incident.deadline}>{incident.deadline}</time> on the simulated clock</p>
+    {incident.status!=="Resolved" && <>
+      <button disabled={busy} onClick={()=>act("acknowledge")}>Acknowledge</button>
+      <button disabled={busy} onClick={()=>act("escalate")}>Check escalation</button>
+      <label>Handoff or recovery notes <input maxLength={160} value={reason} onChange={event=>onReason(event.target.value)} /></label>
+      <button disabled={busy || !reason.trim()} onClick={()=>act("handoff",{owner:"Next shift",reason})}>Hand off to next shift</button>
+      <button disabled={busy || !reason.trim()} onClick={()=>act("resolve",{reason})}>Resolve after retest</button>
+    </>}
+    <ol>{incident.timeline.map((entry,index)=><li key={index}><time dateTime={entry.at}>{entry.at}</time> · {entry.actor} · {entry.kind} · {entry.detail}</li>)}</ol>
   </section>;
 }
 

@@ -16,7 +16,7 @@ internal sealed partial class EnterpriseStore
 {
     private static readonly NormalPeriod Normal = new(8, 8, 2, 5);
 
-    internal Task<SignalView> Observe(string unit, SignalRequest input) => Change(unit, (workspace, state) =>
+    internal Task<SignalView> Observe(string unit, string actor, SignalRequest input) => Change(unit, (workspace, state) =>
     {
         var sample = input.Profile switch
         {
@@ -32,8 +32,15 @@ internal sealed partial class EnterpriseStore
         if (kind == "Normal") state.ActiveSignal = null;
         else if (kind != "Insufficient samples" && state.ActiveSignal?.Kind != kind)
         {
-            state.ActiveSignal = new(Guid.NewGuid(), kind, workspace.Now);
-            state.SignalHistory.Add(state.ActiveSignal);
+            var open = state.Incidents.LastOrDefault(incident => incident.Status != "Resolved");
+            var prior = state.SignalHistory.LastOrDefault(alert => alert.Kind == kind && open?.Alerts.Contains(alert.Id) == true);
+            if (prior is null)
+            {
+                prior = new(Guid.NewGuid(), kind, workspace.Now);
+                state.SignalHistory.Add(prior);
+                GroupAlert(unit, state, prior, actor);
+            }
+            state.ActiveSignal = prior;
         }
         return DescribeSignal(state);
     });

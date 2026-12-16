@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.90 | Persist one owned incident and one escalation per deadline |
 | v1.0.0.89 | Detect slow partner, demand burst and missing telemetry |
 | v1.0.0.88 | Evaluate unit objectives with boundary, no-data and sustained checks |
 | v1.0.0.87 | Show scoped health and drill into a matching support case |

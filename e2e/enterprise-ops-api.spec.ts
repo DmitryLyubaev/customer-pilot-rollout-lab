@@ -12,6 +12,38 @@ function operations(request:APIRequestContext, lab:LabServer, unit="harbour"){
   };
 }
 
+test("related signals share an owned case and one deadline escalation after restart",async({request})=>{
+  const lab=new LabServer();
+  const start=()=>lab.start(undefined,{PILOT_ENTERPRISE:"1"});
+  try{
+    await start();
+    let ops=operations(request,lab);
+    await ops.post("observe",{profile:"slow"});
+    await ops.post("observe",{profile:"missing"});
+    await ops.post("observe",{profile:"missing"});
+    await ops.post("observe",{profile:"slow"});
+    const original=(await ops.get()).incident;
+    expect(original).toMatchObject({unit:"harbour",status:"Open",severity:"High",owner:"Primary support"});
+    expect(original.alerts).toHaveLength(2);
+    const act=(action:string,fields:object={})=>ops.post("incident",{id:original.id,action,...fields});
+    expect((await act("acknowledge")).ok()).toBeTruthy();
+    expect((await act("escalate")).status()).toBe(409);
+    await ops.advance(15);
+    expect((await act("escalate")).ok()).toBeTruthy();
+    expect((await act("handoff",{owner:"Next shift",reason:"Retest the original receipt"})).ok()).toBeTruthy();
+    await lab.stop();
+    await start();
+    ops=operations(request,lab);
+    expect((await act("escalate")).ok()).toBeTruthy();
+    const current=(await ops.get()).incident;
+    expect(current).toMatchObject({id:original.id,owner:"Next shift",status:"Escalated"});
+    expect(current.timeline.filter((entry:{kind:string})=>entry.kind==="Escalated")).toHaveLength(1);
+    expect((await operations(request,lab,"plains").get()).incident).toBeNull();
+    await ops.post("observe",{profile:"normal"});
+    expect((await act("resolve",{reason:"Normal samples returned"})).ok()).toBeTruthy();
+  }finally{await lab.stop();}
+});
+
 test("signal classification separates partner delay, demand and missing telemetry",async({request})=>{
   const lab=new LabServer();
   try{
