@@ -25,6 +25,11 @@ async function upstream(c: ReviewContext, path: string, body?: object) {
       redirect:"manual", signal:AbortSignal.timeout(4000),
     });
     status=response.status;
+    if (response.status === 503 && body && path.startsWith("/api/engagements/") && path.endsWith("/release")) {
+      const detail=await response.clone().json().catch(()=>null) as {code?:string}|null;
+      if (detail?.code === "partner_unavailable")
+        return new Response(response.body,{status:503,headers:{"content-type":"application/json","cache-control":"no-store"}});
+    }
     if ((response.status >= 300 && response.status < 400) || response.status >= 500)
       throw new Error("Upstream request failed");
     return new Response(response.body,{ status:response.status,headers:{ "content-type":"application/json", "cache-control":"no-store" } });

@@ -40,6 +40,12 @@ internal sealed partial class EngagementStore(NpgsqlDataSource source)
         return result;
     }
 
-    private static EngagementWorkspace Deserialize(string payload) =>
-        JsonSerializer.Deserialize<EngagementWorkspace>(payload,Json)!;
+    private static EngagementWorkspace Deserialize(string payload)
+    {
+        var state = JsonSerializer.Deserialize<EngagementWorkspace>(payload,Json)!;
+        if (state.Enterprise is { } enterprise)
+            foreach (var row in state.Cases)
+                row.PendingReceiptOperation = row.Receipts.FirstOrDefault(receipt => enterprise.ReceiptPending(receipt.Operation))?.Operation;
+        return state;
+    }
 }

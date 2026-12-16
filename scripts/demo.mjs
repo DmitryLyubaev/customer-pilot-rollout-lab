@@ -30,15 +30,18 @@ const env = {
   PILOT_ENGAGEMENT: review ? "1" : "0",
   PILOT_ENTERPRISE: enterprise ? "1" : "0",
   PILOT_SUPPORT_PORT: enterprise ? supportPort : "",
+  PILOT_METRICS_PORT: enterprise ? "19090" : "",
+  OTEL_METRIC_EXPORT_INTERVAL: "2000",
   PILOT_SUPPORT_TOKEN: enterprise ? randomBytes(32).toString("hex") : "",
   PILOT_REVIEW_WORKER: review ? "http://127.0.0.1:" + workerPort : "",
   PILOT_DB_SCHEMA: "pilot_demo_" + randomBytes(10).toString("hex"),
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:14318",
   OTEL_BSP_SCHEDULE_DELAY: "250",
   Logging__LogLevel__Default: "Warning",
+  "Logging__LogLevel__Pilot.Release": "Information",
   "Logging__LogLevel__Microsoft.Hosting.Lifetime": "Information",
 };
-run(docker, [...compose, "up", "-d", "--wait", ...(billing ? ["--build", "postgres", "aspire", "billing-simulator"] : [])]);
+run(docker, [...compose, "up", "-d", "--wait", ...(enterprise ? ["postgres", "aspire", "prometheus", "grafana"] : billing ? ["--build", "postgres", "aspire", "billing-simulator"] : [])]);
 const keeper = wsl && spawn(docker, [...compose, "logs", "--follow", "--tail", "0", "postgres"],
   { windowsHide: true, stdio: "ignore" });
 let child;

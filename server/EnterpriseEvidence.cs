@@ -4,7 +4,7 @@ using System.Text.Json;
 internal sealed record ScopedReviewEvidence(string Unit, string Reference, string Stamp, string Source,
     int Revision, string Mode, Guid? Checkpoint, string[] MissingDependencies, bool StaleSignOff,
     EvidenceRef[] Documents, EngagementSignOff[] Approvals, EngagementDecision[] Timeline,
-    EngagementReceipt[] Receipts, Guid[] LostReplies, string[] Unknowns, string[] Conflicts);
+    EngagementReceipt[] Receipts, Guid[] LostReplies, string[] Unknowns, string[] Conflicts, Guid[] VerifiedOperations);
 internal sealed partial class EnterpriseState
 {
     public HashSet<Guid> LostReplies { get; init; } = [];
@@ -30,7 +30,9 @@ internal sealed partial class EnterpriseStore
         var result = new ScopedReviewEvidence(unit, id, "", row.Source, row.Revision, state.Mode, state.Checkpoint?.Id, missing,
             row.SignOffs.Count > 0 && row.SignOffs.All(signoff => signoff.Revision != row.Revision),
             documents, row.SignOffs.ToArray(), row.History.ToArray(), row.Receipts.ToArray(),
-            row.Receipts.Where(receipt => state.LostReplies.Contains(receipt.Operation)).Select(receipt => receipt.Operation).ToArray(), unknowns, conflicts);
+            row.Receipts.Where(receipt => state.LostReplies.Contains(receipt.Operation) &&
+                state.ReceiptPending(receipt.Operation)).Select(receipt => receipt.Operation).ToArray(), unknowns, conflicts,
+            row.Receipts.Where(receipt => state.ReceiptVerifications.ContainsKey(receipt.Operation)).Select(receipt => receipt.Operation).ToArray());
         var stamp = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
             Evidence = result, Tasks = row.Tasks.Select(task => new {task.Id, task.Version, task.State}),

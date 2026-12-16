@@ -33,6 +33,7 @@ jobs:
       - run: docker compose up -d --build --wait postgres billing-simulator
         env:
           BILLING_OTLP_ENDPOINT: ""
+      - run: docker compose --profile operations up -d --wait prometheus grafana
       - run: docker compose exec -T billing-simulator vendor/bin/phpunit --bootstrap vendor/autoload.php tests
       - run: node --test tests/billing-draft.test.mjs
       - run: npm run test:review-worker
@@ -44,5 +45,6 @@ jobs:
           BILLING_TEST: "1"
           REVIEW_TEST: "1"
           ENTERPRISE_SUPPORT_TEST: "1"
-      - run: docker compose --profile billing down --volumes
+          ENTERPRISE_METRICS_TEST: "1"
+      - run: docker compose --profile billing --profile operations down --volumes
         if: always()

@@ -16,8 +16,9 @@ internal sealed partial class EnterpriseStore
         var workspace = await engagements.Read(unit);
         var state = Scope(unit, workspace.Enterprise);
         var health = DescribeHealth(unit, workspace, state);
+        var correlation = await Correlate(unit, workspace, state);
         return new { health, objectives = DescribeObjectives(workspace, state, health), signal = DescribeSignal(state),
-            incident = state.Incidents.LastOrDefault(), correlation = await Correlate(unit, workspace, state),
+            incident = state.Incidents.LastOrDefault(), correlation, report = Report(unit, workspace, state, correlation),
             exercise = new ExerciseView(state.Exercise, state.ExerciseAttempts.ToArray(), OutageLimit, SlowMilliseconds) };
     }
 
@@ -40,8 +41,7 @@ internal sealed partial class EnterpriseStore
         var config = state.Objectives;
         var windowStart = workspace.Now.AddMinutes(-config.WindowMinutes);
         var receipts = workspace.Cases.SelectMany(row => row.Receipts).Where(receipt => receipt.At >= windowStart).ToArray();
-        var verified = receipts.Count(receipt => !state.LostReplies.Contains(receipt.Operation) ||
-            state.ReceiptVerifications.ContainsKey(receipt.Operation));
+        var verified = receipts.Count(receipt => !state.ReceiptPending(receipt.Operation));
         var observed = receipts.Length == 0 ? (double?)null : (double)verified * 100 / receipts.Length;
         var backlog = health.Cases.Length == 0 ? (int?)null : health.OldestMinutes ?? 0;
         return new(config,

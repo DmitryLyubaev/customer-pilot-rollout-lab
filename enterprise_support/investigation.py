@@ -61,6 +61,8 @@ def proposal_for(outcome: dict, evidence: dict | None) -> dict | None:
     if not evidence:
         return None
     action = outcome["action"]
+    if action == "none":
+        return None
     prerequisites = {
         "lookup_receipt": "Confirm the selected pending operation ID in the review workspace.",
         "manual_review": "Ask the assigned owner to provide the missing current schedule.",

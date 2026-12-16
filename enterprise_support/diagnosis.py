@@ -32,6 +32,12 @@ def diagnose(report: str, evidence: dict | None) -> dict:
                        "lookup_receipt", ["receipt/" + receipt["id"]]) | {"operation": receipt["operation"]}
     if not operations and lost and not evidence.get("missingDependencies") and not evidence.get("staleSignOff"):
         return finding("unknown", "Confirm the exact operation before using a recorded receipt.", "investigate")
+    verified = set(evidence.get("verifiedOperations", []))
+    exact = [receipt for receipt in receipts if receipt["operation"] in operations and receipt["operation"] in verified]
+    if len(exact) == 1:
+        receipt = exact[0]
+        return finding("verified_receipt", "The original receipt was verified. Confirm its revision in the customer report.",
+                       "none", ["receipt/" + receipt["id"]]) | {"operation": receipt["operation"]}
     if operations and receipts and not any(receipt["operation"] in operations for receipt in receipts):
         return finding("unknown", "The receipt belongs to a different operation. Keep this operation held.", "investigate")
 

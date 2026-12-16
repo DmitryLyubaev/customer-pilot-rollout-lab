@@ -34,6 +34,18 @@ def test_grounded_branch_uses_actual_facts_or_abstains(monkeypatch, changes, exp
         assert diagnosis["citations"] == []
 
 
+def test_verified_operation_retires_the_lookup_recommendation(monkeypatch):
+    monkeypatch.setattr("enterprise_support.investigation.load_evidence", lambda *args: BASE | {
+        "receipts": [{"id": "receipt-42", "operation": OPERATION, "revision": 2}], "verifiedOperations": [OPERATION],
+    })
+    response = client.post("/investigate", json={"actor":"harbour-partner",
+        "unit": "harbour", "report": f"Harbour KR-042 follow-up for {OPERATION}."})
+    result = response.json()
+    assert result["diagnosis"]["code"] == "verified_receipt"
+    assert result["diagnosis"]["citations"] == ["receipt/receipt-42"]
+    assert result["proposal"] is None
+
+
 def test_same_revision_receipt_requires_the_reported_operation(monkeypatch):
     monkeypatch.setattr("enterprise_support.investigation.load_evidence", lambda *args: BASE | {
         "receipts": [{"id": "receipt-42", "operation": OPERATION, "revision": 2}], "lostReplies": [OPERATION],

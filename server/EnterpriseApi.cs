@@ -89,8 +89,7 @@ internal static partial class EnterpriseApi
         });
         api.MapPost("/{unit}/exercise", (string unit, ExerciseSetting input, EnterpriseStore store, HttpContext context) =>
         {
-            Actor(unit, context, "partner");
-            return store.SetExercise(unit, input);
+            return store.SetExercise(unit, Actor(unit, context, "partner").Id, input);
         });
         api.MapPost("/{unit}/ops-clock", (string unit, ExerciseClock input, EnterpriseStore store, HttpContext context) =>
             store.AdvanceOperations(unit, Actor(unit, context, "partner").Id, input));

@@ -29,7 +29,13 @@ internal sealed partial class EnterpriseStore
         };
         state.LastSignal = sample;
         var kind = Classify(sample);
-        if (kind == "Normal") state.ActiveSignal = null;
+        if (kind == "Normal")
+        {
+            var open = state.Incidents.LastOrDefault(item => item.Status != "Resolved");
+            if (open is not null && open.Timeline.LastOrDefault()?.Kind != "Normal observation")
+                open.Timeline.Add(new(workspace.Now, actor, "Normal observation", "The local recovery sample met the seeded normal period."));
+            state.ActiveSignal = null;
+        }
         else if (kind != "Insufficient samples" && state.ActiveSignal?.Kind != kind)
         {
             var open = state.Incidents.LastOrDefault(incident => incident.Status != "Resolved");

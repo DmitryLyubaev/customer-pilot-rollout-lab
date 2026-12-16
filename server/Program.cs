@@ -2,6 +2,7 @@ using System.Globalization;
 using Npgsql;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
@@ -38,6 +39,8 @@ builder.Services.AddHostedService<DispatchWorker>();
 
 const string serviceName = "customer-pilot-rollout-lab";
 var exportTelemetry = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+var exportMetrics = enterpriseEnabled && int.TryParse(builder.Configuration["PILOT_METRICS_PORT"], out var port) && port is >= 1024 and <= 65535;
+if (exportMetrics) builder.Services.AddHostedService<EnterpriseMetrics>();
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService(serviceName))
     .WithTracing(tracing =>
@@ -53,6 +56,15 @@ builder.Services.AddOpenTelemetry()
                 context.Request.Path.StartsWithSegments("/api/rivergum") ||
                 context.Request.Path.StartsWithSegments("/api/recovery"));
         if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);
+    })
+    .WithMetrics(metrics =>
+    {
+        if (!exportMetrics) return;
+        metrics.AddMeter(EnterpriseMetrics.MeterName).AddOtlpExporter(options =>
+        {
+            options.Protocol = OtlpExportProtocol.HttpProtobuf;
+            options.Endpoint = new Uri($"http://127.0.0.1:{builder.Configuration["PILOT_METRICS_PORT"]}/api/v1/otlp/v1/metrics");
+        });
     });
 if (exportTelemetry)
 {

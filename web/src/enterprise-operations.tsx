@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { enterpriseRequest } from "./enterprise";
 import { errorMessage } from "./shared";
+import { downloadJson } from "./enterprise-support";
 
 type Health = {
   backlog:number; oldestMinutes:number|null; unresolved:number; verified:number; attempted:number;
@@ -17,7 +18,10 @@ type Correlation = {version:string;assessment:string;markers:{at:string;kind:str
   control:{unit:string;mode:string;releaseAttempts:number;activeIncident:boolean}|null};
 type Exercise = {setting:{mode:string;paused:boolean};outageLimit:number;slowMilliseconds:number;
   attempts:{reference:string;operation:string;outcome:string}[]};
-type Operations = {health:Health;signal:Signal;incident:Incident|null;correlation:Correlation;exercise:Exercise;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
+type IncidentReport = {unit:string;status:string;cause:string;scope:string;impact:string;workaround:string;unresolved:string[];
+  customerSummary:string;prevention:{owner:string;action:string};
+  recovery:{reference:string;operation:string;receipt:string|null;verified:boolean}[]};
+type Operations = {health:Health;signal:Signal;incident:Incident|null;correlation:Correlation;exercise:Exercise;report:IncidentReport|null;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
 
 export function EnterpriseOperations({unit, investigate}: {unit:string; investigate:(reference:string)=>void}) {
   const [ops,setOps]=useState<Operations>();
@@ -97,6 +101,7 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
         {marker.at} · {marker.kind} · <code>{marker.revision}</code>
       </li>)}</ul>
     </details>}
+    {ops?.report && <IncidentEvidence report={ops.report}/>}
     {health && <>
       <p role="status">{health.backlog} pending cases</p>
       <dl>
@@ -131,8 +136,20 @@ function IncidentPanel({incident,reason,onReason,busy,act}: {incident:Incident;r
       <button disabled={busy || !reason.trim()} onClick={()=>act("handoff",{owner:"Next shift",reason})}>Hand off to next shift</button>
       <button disabled={busy || !reason.trim()} onClick={()=>act("resolve",{reason})}>Resolve after retest</button>
     </>}
-    <ol>{incident.timeline.map((entry,index)=><li key={index}><time dateTime={entry.at}>{entry.at}</time> · {entry.actor} · {entry.kind} · {entry.detail}</li>)}</ol>
+    <ol>{incident.timeline.map((entry,index)=><li key={index}><time dateTime={entry.at}>{entry.at}</time> · {entry.actor} · {entry.kind} · {entry.detail} {entry.reference && <code>{entry.reference}</code>}</li>)}</ol>
   </section>;
+}
+
+function IncidentEvidence({report}:{report:IncidentReport}) {
+  return <details>
+    <summary>Incident evidence and customer summary</summary>
+    <p>{report.scope} · {report.status}</p><p>{report.impact}</p><p>{report.cause}</p><p>{report.workaround}</p>
+    {report.recovery.map(item=><p key={item.operation}>{item.reference} · {item.verified ? "Original receipt verified" : "Receipt needs verification"} · <code>{item.operation}</code>{item.receipt && <> · Receipt <code>{item.receipt}</code></>}</p>)}
+    {report.unresolved.map(question=><p key={question}>{question}</p>)}
+    <p>{report.prevention.owner} · {report.prevention.action}</p>
+    <h3>Customer retest</h3><p>{report.customerSummary}</p>
+    <button onClick={()=>downloadJson(report.unit+"-incident",report)}>Download incident report</button>
+  </details>;
 }
 
 function minutes(value:number|null) {

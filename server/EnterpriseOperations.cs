@@ -6,15 +6,24 @@ internal sealed partial class EnterpriseState
 {
     public Dictionary<string, DateTimeOffset> IntakeTimes { get; init; } = new();
     public Dictionary<Guid, DateTimeOffset> ReceiptVerifications { get; init; } = new();
+    public HashSet<Guid> DelayedResponses { get; init; } = [];
+
+    internal bool ReceiptPending(Guid operation) =>
+        (LostReplies.Contains(operation) || DelayedResponses.Contains(operation)) && !ReceiptVerifications.ContainsKey(operation);
 }
 
 internal sealed partial class EnterpriseStore
 {
+    internal async Task<UnitHealth> MetricsHealth(string unit)
+    {
+        var workspace = await engagements.Read(unit);
+        return DescribeHealth(unit, workspace, Scope(unit, workspace.Enterprise));
+    }
+
     private static UnitHealth DescribeHealth(string unit, EngagementWorkspace workspace, EnterpriseState state)
     {
         var receipts = workspace.Cases.SelectMany(row => row.Receipts).ToArray();
-        var open = receipts.Where(receipt => state.LostReplies.Contains(receipt.Operation) &&
-            !state.ReceiptVerifications.ContainsKey(receipt.Operation)).ToArray();
+        var open = receipts.Where(receipt => state.ReceiptPending(receipt.Operation)).ToArray();
         var cases = workspace.Cases.Select(row =>
         {
             var pending = row.Receipts.All(receipt => receipt.Revision != row.Revision);

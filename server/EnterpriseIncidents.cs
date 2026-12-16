@@ -7,6 +7,8 @@ internal sealed class UnitIncident
     public required DateTimeOffset Opened { get; init; }
     public required DateTimeOffset Deadline { get; init; }
     public string? ProductVersion { get; init; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public ChangeMarker[]? ClosedChanges { get; set; }
     public string Severity { get; set; } = "Moderate";
     public string Status { get; set; } = "Open";
     public string Owner { get; set; } = "Primary support";
@@ -30,7 +32,7 @@ internal sealed partial class EnterpriseStore
             state.Incidents.Add(incident);
             incident.Timeline.Add(new(alert.At, actor, "Opened", "Primary support owns this unit's incident."));
         }
-        if (alert.Kind is "Slow partner" or "Missing telemetry") incident.Severity = "High";
+        if (alert.Kind is "Slow partner" or "Missing telemetry" or "Response loss") incident.Severity = "High";
         incident.Alerts.Add(alert.Id);
         incident.Timeline.Add(new(alert.At, actor, "Alert", alert.Kind, "signal/" + alert.Id));
     }
@@ -69,10 +71,15 @@ internal sealed partial class EnterpriseStore
                 incident.Timeline.Add(new(workspace.Now, actor, "Handoff", input.Owner + " · " + reason));
                 break;
             case "resolve":
-                if (state.LastSignal is not { Profile: "normal" } ||
-                    DescribeHealth(unit, workspace, state).Unresolved > 0)
+                var lastFault = incident.Timeline.FindLastIndex(entry =>
+                    entry.Kind is "Alert" or "Exercise changed" or "Committed with lost reply" or "Unavailable before send");
+                var normal = incident.Timeline.FindLastIndex(entry => entry.Kind == "Normal observation");
+                if (normal < 0 || normal <= lastFault || state.LastSignal is not { Profile: "normal" } ||
+                    state.Exercise is not { Mode: "off", Paused: false } || DescribeHealth(unit, workspace, state).Unresolved > 0)
                     throw new EngagementError("incident_hold", "Verify the recovery sample and resolve all unverified receipts first.");
                 incident.Status = "Resolved";
+                incident.ClosedAt = workspace.Now;
+                incident.ClosedChanges = ChangeTimeline(workspace, state);
                 incident.Timeline.Add(new(workspace.Now, actor, "Resolved", RequiredText(input.Reason)));
                 break;
             default:

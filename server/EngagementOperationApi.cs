@@ -29,11 +29,23 @@ internal static partial class EngagementApi
             {
                 issue?.SetTag("review.outcome", hold);
                 log.LogWarning("Synthetic release held for {ReviewUnit} {ReviewCase} {ReviewOperation} with {ReviewOutcome}", team,id,input.Operation,hold);
-                if (hold == "partner_unavailable") return Results.StatusCode(503);
-                throw new EngagementError(hold, hold == "retry_budget" ? "The outage retry budget is exhausted. Confirm recovery before retrying the same operation." :
-                    hold == "stale_operation" ? "That operation belongs to a different reviewed release." : "New exercise releases are paused.");
+                if (hold == "partner_unavailable")
+                    return Results.Json(new { code = hold, error = "Partner unavailable before sending. Retry the same operation after checking the partner.", releaseBlocked = true }, statusCode: 503);
+                throw new EngagementError(hold, hold switch
+                {
+                    "retry_budget" => "The outage retry budget is exhausted. Confirm recovery before retrying the same operation.",
+                    "retry_original" => "Retry the original unsent operation.",
+                    "stale_operation" => "That operation belongs to a different reviewed release.",
+                    "unverified_receipt" => "Look up the original unverified receipt before releasing this revision.",
+                    _ => "New exercise releases are paused."
+                });
             }
-            if (result.Delay > 0) await Task.Delay(result.Delay, context.RequestAborted);
+            if (result.Delay > 0)
+            {
+                await Task.Delay(result.Delay, context.RequestAborted);
+                if (!result.ReplyLost)
+                    await store.VerifyResponse(team,id,input.Operation,actor.Id,"Slow response ready");
+            }
             if (!result.ReplyLost || !result.Created) return Results.Ok(result.Receipt);
             log.LogWarning("Synthetic partner committed {ReviewUnit} {ReviewCase} {ReviewOperation} before response loss",team,id,input.Operation);
             issue?.SetTag("review.outcome","Committed");

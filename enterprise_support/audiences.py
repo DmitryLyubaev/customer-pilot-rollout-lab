@@ -1,12 +1,14 @@
 from enterprise_support.intake import IntakeDraft
 
 UPDATES = {
+    "verified_receipt": "We verified the original report receipt. Please check the report status and revision.",
     "committed_lost_reply": "We found the original release record. Please verify its receipt before any further release action.",
     "missing_dependency": "A required supporting record is missing. The report stays on hold while that record is reviewed.",
     "stale_signoff": "Supporting information changed after sign-off. The affected reviews need to be completed again.",
     "unknown": "The cause is still being checked. Please keep the report on hold until the evidence is verified.",
 }
 RETESTS = {
+    "verified_receipt": "Confirm the displayed receipt and its revision match the original operation.",
     "committed_lost_reply": "Look up the original operation in a fresh session and confirm one matching receipt.",
     "missing_dependency": "Open the case and confirm the responsible reviewer can see the current supporting record.",
     "stale_signoff": "Confirm the correct tasks reopened and a new sign-off names the current revision.",

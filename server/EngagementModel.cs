@@ -24,6 +24,10 @@ internal sealed record EngagementCase
     public List<EngagementDecision> History { get; init; } = [];
     public List<EngagementSignOff> SignOffs { get; init; } = [];
     public List<EngagementReceipt> Receipts { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? PendingReceiptOperation { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public UnsentRelease? UnsentRelease { get; set; }
 }
 
 internal sealed class EngagementWorkspace
