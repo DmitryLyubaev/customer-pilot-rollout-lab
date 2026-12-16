@@ -36,6 +36,7 @@ test("offline investigation uses a scoped read-only MCP source and reports expli
     expect(await absent.json()).toMatchObject({evidence:null,unknowns:["Scoped evidence unavailable"]});
     expect((await request.get(root+"/evidence/KR-042",{headers:{"X-Review-Actor":"ridge-partner"}})).status()).toBe(403);
     await page.goto(app.origin+"/#enterprise");
+    await page.getByRole("button",{name:"Investigate a case"}).click();
     await page.getByLabel("Synthetic incident report").fill("Harbour KR-042 has a blocked report");
     await page.getByRole("button",{name:"Read scoped evidence"}).click();
     await expect(page.getByRole("heading",{name:"Supported diagnosis"})).toBeVisible();
