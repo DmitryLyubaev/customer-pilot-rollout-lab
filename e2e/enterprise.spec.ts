@@ -80,3 +80,37 @@ test("legacy mapping reconciles ambiguous rows and stable reimports", async ({ r
     await server.stop();
   }
 });
+
+function unitApi(request: import("@playwright/test").APIRequestContext, server: LabServer, unit = "harbour") {
+  const root = server.origin + "/api/enterprise/" + unit;
+  return {
+    get: () => request.get(root, { headers: { "X-Review-Actor": unit + "-partner" } }),
+    post: (action: string, data: object = {}, role = "partner") => request.post(root + "/" + action, {
+      headers: { "X-Review-Actor": unit + "-" + role }, data,
+    }),
+  };
+}
+
+test("readiness blocks critical decisions and expires after a source change", async ({ request }) => {
+  const server = new LabServer();
+  try {
+    await server.start(undefined, { PILOT_ENTERPRISE: "1" });
+    const api = unitApi(request, server);
+    const blocked = await api.post("readiness");
+    expect(blocked.status()).toBe(200);
+    expect(await blocked.json()).toMatchObject({ ready: false, issues: expect.arrayContaining([
+      expect.objectContaining({ code: "discovery" }), expect.objectContaining({ code: "owner", source: "KS-052" }),
+    ]) });
+    expect((await api.post("discovery", { decision: "held-row-owner", reason: "Intake lead reviews held rows" })).ok()).toBeTruthy();
+    expect((await api.post("source", { revision: 1, source: "KS-052", correction: "assign-owner" }, "preparer")).ok()).toBeTruthy();
+    expect(await (await api.post("readiness")).json()).toMatchObject({ ready: true });
+    expect((await api.post("source", { revision: 2, source: "KS-052", correction: "update-amount" }, "preparer")).ok()).toBeTruthy();
+    expect(await (await api.get()).json()).toMatchObject({ readiness: { ready: true }, readinessCurrent: false });
+    const ridge = unitApi(request, server, "ridge");
+    expect(await (await ridge.post("readiness")).json()).toMatchObject({ ready: false, issues: expect.arrayContaining([
+      expect.objectContaining({ code: "dependency", source: "KS-042" }),
+    ]) });
+  } finally {
+    await server.stop();
+  }
+});

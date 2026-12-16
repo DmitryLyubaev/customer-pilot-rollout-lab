@@ -53,6 +53,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.76 | Bind readiness to exact source mapping and policy revisions |
 | v1.0.0.75 | Map legacy rows and preserve scoped source identity |
 | v1.0.0.74 | Version unit review policy and preview scoped changes |
 | v1.0.0.73 | Record scoped enterprise discovery and critical decisions |

@@ -14,6 +14,10 @@ type Brief = {
   unit: Unit;
   mode: string;
   mapping: SourceMapping;
+  sourceRevision: number;
+  readinessCurrent: boolean;
+  readiness?: { ready: boolean; inputRevision: number; mappingRevision: number; policyRevision: number;
+    issues: { code: string; source?: string; owner: string; correction: string; blocking: boolean }[] };
   policy: { revision: number; deadlineMinutes: number; cashReviewer: string; bankNeedsFee: boolean };
   discovery: {
     owner: string;
@@ -115,7 +119,8 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
         <button disabled={busy} onClick={() => void changePolicy(false)}>Apply unit policy</button>
         {policyPreview && <p role="status">Proposed revision {policyPreview.revision} · Reviewer {policyPreview.cashReviewer} · {policyPreview.deadlineMinutes} minutes · Evidence {policyPreview.bankNeedsFee ? "B and F" : "B"}</p>}
       </details>
-      <MappingPanel unit={unit} mapping={brief.mapping} />
+      <MappingPanel unit={unit} mapping={brief.mapping} onSaved={() => enterpriseRequest<Brief>(unit, "partner").then(setBrief)} />
+      <CutoverPanel unit={unit} brief={brief} onChanged={() => enterpriseRequest<Brief>(unit, "partner").then(setBrief)} />
       <p>{brief.discovery.owner} · {brief.discovery.volume} synthetic source rows</p>
       <p>{brief.discovery.workflow}. {brief.discovery.exceptionPolicy}.</p>
       <ul>{brief.discovery.successMeasures.map(measure => <li key={measure}>{measure}</li>)}</ul>
@@ -131,7 +136,45 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
   </section>;
 }
 
-function MappingPanel({ unit, mapping }: { unit: Unit; mapping: SourceMapping }) {
+function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onChanged: () => Promise<void>}) {
+  const [busy, setBusy] = useState(false);
+  const [source, setSource] = useState(unit === "ridge" ? "KS-042" : "KS-052");
+  const [correction, setCorrection] = useState(unit === "ridge" ? "attach-fee" : "assign-owner");
+  const [error, setError] = useState("");
+  async function act(action: string, body: object = {}, role = "partner") {
+    setBusy(true);
+    setError("");
+    try {
+      await enterpriseRequest(unit, role, "/" + action, body);
+      await onChanged();
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <details>
+    <summary>Cutover readiness</summary>
+    <p>Source revision {brief.sourceRevision}</p>
+    <button disabled={busy} onClick={() => void act("readiness")}>Check readiness</button>
+    {brief.readiness && <>
+      <p role="status">{!brief.readinessCurrent ? "Assessment expired" : brief.readiness.ready ? "Ready to compare" : "Hold"}</p>
+      <ul>{brief.readiness.issues.map(issue => <li key={issue.code + (issue.source ?? "")}>
+        {issue.blocking ? "Blocker" : "Warning"} · {issue.source ?? "Unit"} · {issue.owner} · {issue.correction}
+      </li>)}</ul>
+    </>}
+    <label>Source ID <input value={source} onChange={event => setSource(event.target.value)} /></label>
+    <label>Fixture correction <select value={correction} onChange={event => setCorrection(event.target.value)}>
+      <option value="assign-owner">Assign intake owner</option>
+      <option value="attach-fee">Provide fee dependency</option>
+      <option value="update-amount">Update source amount</option>
+    </select></label>
+    <button disabled={busy} onClick={() => void act("source", { revision: brief.sourceRevision, source, correction }, "preparer")}>Correct source row</button>
+    {error && <p role="alert">{error}</p>}
+  </details>;
+}
+
+function MappingPanel({ unit, mapping, onSaved }: { unit: Unit; mapping: SourceMapping; onSaved: () => Promise<void> }) {
   const [configured, setConfigured] = useState(mapping);
   const [source, setSource] = useState(JSON.stringify(mapping, null, 2));
   const [preview, setPreview] = useState<MappedPreview>();
@@ -149,6 +192,7 @@ function MappingPanel({ unit, mapping }: { unit: Unit; mapping: SourceMapping })
         setConfigured(saved);
         setSource(JSON.stringify(saved, null, 2));
         setPreview(undefined);
+        await onSaved();
       } else if (action === "map-preview") {
         setPreview(await enterpriseRequest<MappedPreview>(unit, "partner", "/map-preview", {}));
       } else {
