@@ -3,6 +3,7 @@ internal static partial class EngagementApi
     internal static void MapEngagements(this WebApplication app)
     {
         var review = app.MapGroup("/api/engagements");
+        MapReviewOperations(review);
         review.MapGet("/{team}", (string team, EngagementStore store, HttpContext context) =>
         {
             Actor(context,team);

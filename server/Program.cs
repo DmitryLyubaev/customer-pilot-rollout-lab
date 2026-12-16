@@ -46,6 +46,8 @@ builder.Services.AddOpenTelemetry()
                 context.Request.Path.StartsWithSegments("/api/support") ||
                 context.Request.Path.StartsWithSegments("/api/south") ||
                 context.Request.Path.StartsWithSegments("/api/billing") ||
+                context.Request.Path.StartsWithSegments("/review-gateway") ||
+                context.Request.Path.StartsWithSegments("/api/engagements") ||
                 context.Request.Path.StartsWithSegments("/api/rivergum") ||
                 context.Request.Path.StartsWithSegments("/api/recovery"));
         if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);

@@ -45,6 +45,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.69 | Escalate overdue reviews once and reassign the active decision |
 | v1.0.0.68 | Expose read-only evidence and a simulated explanation |
 | v1.0.0.67 | Show changed bank allocations and their unchanged total |
 | v1.0.0.66 | Reopen dependent reviews and reject stale decisions |

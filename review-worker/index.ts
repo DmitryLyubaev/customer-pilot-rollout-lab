@@ -2,12 +2,15 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { compareSchedules } from "./comparison";
 import { explain } from "./explanation";
+import { traceFor,traceWorker } from "./trace";
 
-type WorkerEnv = { Bindings: { REVIEW_API: string } };
+type WorkerEnv = { Bindings: { REVIEW_API: string; REVIEW_OTLP?:string } };
 const app = new Hono<WorkerEnv>();
 type ReviewContext = Context<WorkerEnv>;
 
 async function upstream(c: ReviewContext, path: string, body?: object) {
+  const span=traceFor(c.req.header("traceparent"));
+  let status=503;
   try {
     const base = new URL(c.env.REVIEW_API);
     if (base.protocol !== "http:" || base.hostname !== "127.0.0.1") throw new Error("Local API required");
@@ -17,15 +20,19 @@ async function upstream(c: ReviewContext, path: string, body?: object) {
       headers: {
         ...(body ? { "content-type":"application/json" } : {}),
         "X-Review-Actor":c.req.header("X-Review-Actor") ?? "",
+        traceparent:span.header,
       },
       redirect:"manual", signal:AbortSignal.timeout(4000),
     });
+    status=response.status;
     if ((response.status >= 300 && response.status < 400) || response.status >= 500)
       throw new Error("Upstream request failed");
     return new Response(response.body,{ status:response.status,headers:{ "content-type":"application/json", "cache-control":"no-store" } });
   } catch (error) {
     console.warn("Local engagement API unavailable", error instanceof Error ? error.message : "Unknown error");
-    return c.json({ code:"upstream_unavailable",error:"Review API unavailable. Keep report release on hold.",releaseBlocked:true },503);
+    return c.json({ code:"upstream_unavailable",error:"Review API unavailable or release outcome unknown. Keep the hold and check the original operation.",releaseBlocked:true },503);
+  } finally {
+    if (c.env.REVIEW_OTLP) c.executionCtx.waitUntil(traceWorker(c.env.REVIEW_OTLP,span,path,status));
   }
 }
 
@@ -79,6 +86,12 @@ const commandSchemas: Record<string,z.ZodType> = {
   "sign-off":z.strictObject({revision:z.int().positive(),reason:z.string().trim().min(1).max(160)}),
 };
 commandSchemas.approve=commandSchemas.submit!;
+commandSchemas.reassign=z.strictObject({task:z.string().min(1),version:z.int().positive(),to:z.string().min(1),reason:z.string().trim().min(1).max(160)});
+app.post("/teams/:team/advance",async c=>{
+  const input=z.strictObject({minutes:z.int().min(1).max(10080)}).safeParse(await c.req.json().catch(()=>null));
+  if (!input.success) return c.json({error:"Supply a positive simulated minute increment."},400);
+  return upstream(c,teamPath(c.req.param("team"))+"/advance",input.data);
+});
 app.post("/teams/:team/:id/:command",async c => {
   const command=c.req.param("command"), schema=commandSchemas[command];
   if (!Object.hasOwn(commandSchemas,command) || !schema) return c.json({error:"Unknown review command."},404);

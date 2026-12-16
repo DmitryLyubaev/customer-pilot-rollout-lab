@@ -58,8 +58,10 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
         <button disabled={busy || row.documents?.findLast(d=>d.schedule==="B")?.revision!=="B1"}
           onClick={()=>void act(()=>send("evidence",{schedule:"B",lines:changed,reason:"Substituted bank schedule"}))}>
           Replace bank schedule with B2</button></>}
-        {partner && <button disabled={busy || !reason.trim() || row.tasks.some(t=>t.state!=="Approved") || !!approval}
-          onClick={()=>void act(()=>send("sign-off",{revision:row.revision,reason}))}>Record partner sign-off</button>}
+        {partner && <><button disabled={busy || !reason.trim() || row.tasks.some(t=>t.state!=="Approved") || !!approval}
+          onClick={()=>void act(()=>send("sign-off",{revision:row.revision,reason}))}>Record partner sign-off</button>
+          <button disabled={busy} onClick={()=>void act(()=>engagementRequest(team,"/advance",{minutes:35},actor))}>
+            Advance team clock 35 minutes</button></>}
       </div>
       <div className="eng-grid">{row.tasks.map(task => <article key={task.id} tabIndex={-1} id={"review-task-"+task.id}>
         <h3>{task.label}</h3>
@@ -69,6 +71,10 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
           onClick={()=>void act(()=>send("submit",{task:task.id,version:task.version,evidence:refs(task),reason}))}>Submit {task.label}</button>}
         {reviewer && <button disabled={busy || !reason.trim() || task.state!=="Submitted" || actor!==(task.assignee ?? team+"-sam")}
           onClick={()=>void act(()=>send("approve",{task:task.id,version:task.version,evidence:refs(task),reason}))}>Approve {task.label}</button>}
+        {partner && task.state!=="Approved" && Date.parse(workspace.now)>=Date.parse(row.due) &&
+          <button disabled={busy || !reason.trim()} onClick={()=>void act(()=>send("reassign",
+            {task:task.id,version:task.version,to:task.assignee===team+"-lee"?team+"-sam":team+"-lee",reason}))}>
+            Reassign {task.label}</button>}
       </article>)}</div>
     </section>
     {compare && <section className="eng-card">
@@ -88,8 +94,10 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
       <button disabled={busy} onClick={()=>void act(async()=>{
         setDraft(await engagementRequest(team,"/"+row.id+"/explanation",undefined,actor));
       })}>Read evidence explanation</button>
-      {draft && <div><p><strong>Simulated draft for human review · {draft.certainty}</strong> {draft.draft}</p>
-        <p>Rules-only summary · {draft.rulesOnly}</p></div>}
+      {draft && <div>
+        <p><strong>Simulated draft for human review · {draft.certainty}</strong> {draft.draft}</p>
+        <p>Rules-only summary · {draft.rulesOnly}</p>
+      </div>}
       <small>Simulated team clock {workspace.now}</small>
     </section>
   </>;
