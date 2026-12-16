@@ -12,6 +12,27 @@ function operations(request:APIRequestContext, lab:LabServer, unit="harbour"){
   };
 }
 
+test("signal classification separates partner delay, demand and missing telemetry",async({request})=>{
+  const lab=new LabServer();
+  try{
+    await lab.start(undefined,{PILOT_ENTERPRISE:"1"});
+    const ops=operations(request,lab);
+    const read=async(profile:string)=>{
+      const response=await ops.post("observe",{profile});
+      expect(response.ok(),await response.text()).toBeTruthy();
+      return response.json();
+    };
+    expect(await read("low-sample")).toMatchObject({classification:"Insufficient samples",alerts:[]});
+    const slow=await read("slow");
+    expect(slow).toMatchObject({classification:"Slow partner",alerts:[{kind:"Slow partner",notifications:1}]});
+    expect((await read("slow")).alerts).toEqual(slow.alerts);
+    expect(await read("burst")).toMatchObject({classification:"Demand burst",alerts:[{kind:"Demand burst",notifications:1}]});
+    expect(await read("missing")).toMatchObject({classification:"Missing telemetry"});
+    expect(await read("normal")).toMatchObject({classification:"Normal",alerts:[]});
+    expect((await operations(request,lab,"ridge").get()).signal).toMatchObject({classification:"No observation",alerts:[]});
+  }finally{await lab.stop();}
+});
+
 test("objectives distinguish exact boundary, sustained breach, recovery and no data",async({request})=>{
   const lab=new LabServer();
   try{

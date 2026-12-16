@@ -16,7 +16,7 @@ internal sealed partial class EnterpriseStore
         var workspace = await engagements.Read(unit);
         var state = Scope(unit, workspace.Enterprise);
         var health = DescribeHealth(unit, workspace, state);
-        return new { health, objectives = DescribeObjectives(workspace, state, health) };
+        return new { health, objectives = DescribeObjectives(workspace, state, health), signal = DescribeSignal(state) };
     }
 
     internal Task<ObjectiveConfig> SetObjectives(string unit, ObjectiveConfig input) => Change(unit, (_, state) =>

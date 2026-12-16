@@ -9,7 +9,9 @@ type Health = {
 };
 type ObjectiveConfig = {revision:number;windowMinutes:number;verificationPercent:number;backlogMinutes:number;sustainMinutes:number};
 type Objective = {state:string;observed:number|null;target:number;denominator:number};
-type Operations = {health:Health;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
+type Signal = {classification:string;baseline:{attempts:number;verified:number;p95Minutes:number;minimumSamples:number};
+  current:{arrivals:number;attempts:number;verified:number;p95Minutes:number|null}|null;alerts:{id:string;kind:string;notifications:number}[]};
+type Operations = {health:Health;signal:Signal;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
 
 export function EnterpriseOperations({unit, investigate}: {unit:string; investigate:(reference:string)=>void}) {
   const [ops,setOps]=useState<Operations>();
@@ -53,6 +55,15 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
         onChange={event=>setDraft({...config,[key]:Number(event.target.value)})} /></label>)}
       <button disabled={busy || !draft} onClick={()=>void command("/objectives",config)}>Save objectives</button>
       <button disabled={busy} onClick={()=>void command("/objective-check")}>Record objective check</button>
+    </details>}
+    {ops && <details>
+      <summary>Synthetic service observations</summary>
+      <p role="status">{ops.signal.classification}</p>
+      <p>Normal period · {ops.signal.baseline.attempts} attempts · {ops.signal.baseline.p95Minutes} minutes at p95</p>
+      {ops.signal.current && <p>Current · {ops.signal.current.arrivals} arrivals · {ops.signal.current.verified}/{ops.signal.current.attempts} verified · p95 {minutes(ops.signal.current.p95Minutes)}</p>}
+      {ops.signal.alerts.map(alert=><p key={alert.id}>{alert.kind} · {alert.notifications} notification</p>)}
+      {([["normal","Normal"],["slow","Slow partner"],["burst","Demand burst"],["missing","Missing telemetry"],["low-sample","Low sample"]] as const)
+        .map(([profile,label])=><button key={profile} disabled={busy} onClick={()=>void command("/observe",{profile})}>{label}</button>)}
     </details>}
     {health && <>
       <p role="status">{health.backlog} pending cases</p>

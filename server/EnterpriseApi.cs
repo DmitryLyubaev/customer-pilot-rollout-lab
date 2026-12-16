@@ -83,6 +83,11 @@ internal static partial class EnterpriseApi
             Actor(unit, context, "partner");
             return store.SetObjectives(unit, input);
         });
+        api.MapPost("/{unit}/observe", (string unit, SignalRequest input, EnterpriseStore store, HttpContext context) =>
+        {
+            Actor(unit, context, "partner");
+            return store.Observe(unit, input);
+        });
         api.MapPost("/{unit}/objective-check", (string unit, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context, "partner");
