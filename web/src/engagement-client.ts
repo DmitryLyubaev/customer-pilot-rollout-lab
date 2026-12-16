@@ -8,7 +8,7 @@ export async function engagementRequest<T>(team: string, path = "", body?: objec
   const response = await fetch("/review-gateway/teams/" + encodeURIComponent(team) + path, {
     method:body ? "POST" : "GET", cache:"no-store",
     body:body ? JSON.stringify(body) : undefined,
-    headers: { ...(body ? { "Content-Type":"application/json" } : {}), ...(actor ? { "X-Review-Actor":actor } : {}) },
+    headers: { ...(body ? { "Content-Type":"application/json" } : {}), "X-Review-Actor":actor ?? team + "-preparer" },
   });
   const value = await response.json().catch(() => null);
   if (!response.ok) throw new Error(value?.error ?? "Review workspace unavailable. Keep report release on hold.");

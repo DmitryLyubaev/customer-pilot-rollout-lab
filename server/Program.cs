@@ -67,6 +67,11 @@ app.Use(async (context, next) =>
     {
         await next();
     }
+    catch (EngagementError error)
+    {
+        context.Response.StatusCode = error.Status;
+        await context.Response.WriteAsJsonAsync(new { code = error.Code, error = error.Message, releaseBlocked = true });
+    }
     catch (RolloutConflict error)
     {
         context.Response.StatusCode = StatusCodes.Status409Conflict;

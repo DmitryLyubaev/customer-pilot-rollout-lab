@@ -3,9 +3,23 @@ internal static partial class EngagementApi
     internal static void MapEngagements(this WebApplication app)
     {
         var review = app.MapGroup("/api/engagements");
-        review.MapGet("/{team}", (string team, EngagementStore store) => store.Read(team));
-        review.MapGet("/{team}/fixture", (string team) => new { csv = EngagementImport.Fixture(EngagementStore.Team(team)) });
-        review.MapPost("/{team}/import", (string team, ImportEngagements input, EngagementStore store) =>
-            store.Import(team,input.Csv,input.DryRun));
+        review.MapGet("/{team}", (string team, EngagementStore store, HttpContext context) =>
+        {
+            Actor(context,team);
+            return store.Read(team);
+        });
+        review.MapGet("/{team}/fixture", (string team, HttpContext context) =>
+        {
+            Actor(context,team,"preparer");
+            return new { csv = EngagementImport.Fixture(team) };
+        });
+        review.MapPost("/{team}/import", (string team, ImportEngagements input, EngagementStore store, HttpContext context) =>
+        {
+            Actor(context,team,"preparer");
+            return store.Import(team,input.Csv,input.DryRun);
+        });
     }
+
+    private static EngagementActor Actor(HttpContext context,string team,string? role=null) =>
+        EngagementActor.InTeam(team,context.Request.Headers["X-Review-Actor"].ToString(),role);
 }

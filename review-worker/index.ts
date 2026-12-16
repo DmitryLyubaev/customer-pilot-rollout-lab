@@ -12,7 +12,10 @@ async function upstream(c: ReviewContext, path: string, body?: object) {
     const response = await fetch(new URL(path,base), {
       method: body ? "POST" : "GET",
       body: body ? JSON.stringify(body) : undefined,
-      headers: body ? { "content-type":"application/json" } : undefined,
+      headers: {
+        ...(body ? { "content-type":"application/json" } : {}),
+        "X-Review-Actor":c.req.header("X-Review-Actor") ?? "",
+      },
       redirect:"manual", signal:AbortSignal.timeout(4000),
     });
     if ((response.status >= 300 && response.status < 400) || response.status >= 500)
