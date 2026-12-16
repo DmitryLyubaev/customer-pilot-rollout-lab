@@ -6,6 +6,7 @@ type Unit = (typeof units)[number];
 type Brief = {
   unit: Unit;
   mode: string;
+  policy: { revision: number; deadlineMinutes: number; cashReviewer: string; bankNeedsFee: boolean };
   discovery: {
     owner: string;
     volume: number;
@@ -46,6 +47,10 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
   const [error, setError] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [policyPreview, setPolicyPreview] = useState<Brief["policy"]>();
+  const [deadline, setDeadline] = useState(40);
+  const [reviewer, setReviewer] = useState("lee");
+  const [feeEvidence, setFeeEvidence] = useState(true);
   useEffect(() => {
     const request = new AbortController();
     void enterpriseRequest<Brief>(unit, "partner", "", undefined, request.signal).then(setBrief).catch(error => {
@@ -53,6 +58,23 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
     });
     return () => request.abort();
   }, [unit]);
+
+  async function changePolicy(preview: boolean) {
+    if (!brief) return;
+    setBusy(true);
+    setError("");
+    try {
+      const policy = await enterpriseRequest<Brief["policy"]>(unit, "partner", "/policy", {
+        revision: brief.policy.revision, deadlineMinutes: deadline, cashReviewer: reviewer, bankNeedsFee: feeEvidence, preview,
+      });
+      setPolicyPreview(preview ? policy : undefined);
+      if (!preview) setBrief(await enterpriseRequest<Brief>(unit, "partner"));
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function resolve(id: string) {
     setBusy(true);
@@ -73,6 +95,18 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
     {!brief && !error && <p role="status">Loading unit.</p>}
     {brief && <>
       <p>{brief.mode} workflow · Simulated partner · Local environment</p>
+      <details>
+        <summary>Unit policy revision {brief.policy.revision}</summary>
+        <p>Cash reviewer {brief.policy.cashReviewer} · Deadline {brief.policy.deadlineMinutes} minutes · Evidence {brief.policy.bankNeedsFee ? "B and F" : "B"}</p>
+        <label>Deadline minutes <input type="number" min={5} max={1440} value={deadline} onChange={event => setDeadline(Number(event.target.value))} /></label>
+        <label>Cash reviewer <select value={reviewer} onChange={event => setReviewer(event.target.value)}>
+          <option value="sam">Sam</option><option value="lee">Lee</option>
+        </select></label>
+        <label><input type="checkbox" checked={feeEvidence} onChange={event => setFeeEvidence(event.target.checked)} /> Require fee schedule for cash review</label>
+        <button disabled={busy} onClick={() => void changePolicy(true)}>Preview unit policy</button>
+        <button disabled={busy} onClick={() => void changePolicy(false)}>Apply unit policy</button>
+        {policyPreview && <p role="status">Proposed revision {policyPreview.revision} · Reviewer {policyPreview.cashReviewer} · {policyPreview.deadlineMinutes} minutes · Evidence {policyPreview.bankNeedsFee ? "B and F" : "B"}</p>}
+      </details>
       <p>{brief.discovery.owner} · {brief.discovery.volume} synthetic source rows</p>
       <p>{brief.discovery.workflow}. {brief.discovery.exceptionPolicy}.</p>
       <ul>{brief.discovery.successMeasures.map(measure => <li key={measure}>{measure}</li>)}</ul>

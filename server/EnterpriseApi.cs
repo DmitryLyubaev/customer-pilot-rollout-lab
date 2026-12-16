@@ -7,10 +7,12 @@ internal static partial class EnterpriseApi
         {
             Actor(unit, context);
             var state = await store.Read(unit);
-            return new { unit, state.Mode, state.Discovery };
+            return new { unit, state.Mode, state.Discovery, state.Policy };
         });
         api.MapPost("/{unit}/discovery", (string unit, DiscoveryResolution input, EnterpriseStore store, HttpContext context) =>
             store.Resolve(unit, Actor(unit, context, "partner").Id, input));
+        api.MapPost("/{unit}/policy", (string unit, PolicyEdit input, EnterpriseStore store, HttpContext context) =>
+            store.Policy(unit, Actor(unit, context, "partner").Id, input));
     }
 
     private static EngagementActor Actor(string unit, HttpContext context, string? role = null)

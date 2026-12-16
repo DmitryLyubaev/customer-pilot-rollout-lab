@@ -53,6 +53,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.74 | Version unit review policy and preview scoped changes |
 | v1.0.0.73 | Record scoped enterprise discovery and critical decisions |
 | v1.0.0.72 | Compare matched usability tasks and document the review rehearsal |
 | v1.0.0.71 | Measure completed work rework and abandonment with a labelled fixture |
