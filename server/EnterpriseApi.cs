@@ -6,9 +6,9 @@ internal static partial class EnterpriseApi
         api.MapGet("/{unit}", async (string unit, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context);
-            var state = await store.Read(unit);
+            var (state, expansion) = await store.ReadOnboarding(unit);
             return new { unit, state.Mode, state.Discovery, state.Policy, state.Mapping, state.SourceRevision, state.Readiness, state.ReadinessCurrent, state.Comparison, state.ComparisonCurrent,
-                state.Checkpoint, state.PendingReconciliation, state.Acceptance, Decision = EnterpriseStore.Decision(unit, state),
+                state.Checkpoint, state.PendingReconciliation, state.Acceptance, Decision = EnterpriseStore.Decision(unit, state, expansion),
                 state.RemediationHistory };
         });
         api.MapPost("/{unit}/discovery", (string unit, DiscoveryResolution input, EnterpriseStore store, HttpContext context) =>
@@ -76,6 +76,10 @@ internal static partial class EnterpriseApi
         {
             return store.Adoption(unit, Actor(unit, context, "partner").Id);
         });
+        api.MapPost("/{unit}/expansion-uat", (string unit, EnterpriseStore store, HttpContext context) =>
+            store.TrialExpansion(unit, Actor(unit, context, "partner").Id));
+        api.MapPost("/{unit}/expansion-approve", (string unit, ExpansionApprovalRequest input, EnterpriseStore store, HttpContext context) =>
+            store.ApproveExpansion(unit, Actor(unit, context, "partner").Id, input));
         api.MapPost("/{unit}/dismiss-guidance", (string unit, DismissGuide input, EnterpriseStore store, HttpContext context) =>
             store.Dismiss(unit, Actor(unit, context, "partner").Id, input));
         api.MapPost("/{unit}/usage-action", (string unit, UsageAction input, EnterpriseStore store, HttpContext context) =>
@@ -115,7 +119,8 @@ internal static partial class EnterpriseApi
         api.MapGet("/{unit}/decision", async (string unit, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context);
-            return EnterpriseStore.Decision(unit, await store.Read(unit));
+            var (state, expansion) = await store.ReadOnboarding(unit);
+            return EnterpriseStore.Decision(unit, state, expansion);
         });
     }
 

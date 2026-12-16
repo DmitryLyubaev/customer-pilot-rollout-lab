@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
+import { prepareEnterprise } from "./enterprise-prepare.mjs";
 
 const wsl = process.platform === "win32" &&
   spawnSync("docker", ["compose", "version"], { windowsHide: true, stdio: "ignore" }).status !== 0;
@@ -17,6 +18,12 @@ function run(program, args) {
   if (result.status !== 0) throw result.error ?? Error("Setup failed during " + args.join(" "));
 }
 
+if (enterprise && process.argv.includes("--stop")) {
+  run(docker, [...compose, "--profile", "operations", "stop"]);
+  process.exit(0);
+}
+
+const newSchema = () => "pilot_demo_" + randomBytes(10).toString("hex");
 const south = process.argv.includes("--south");
 const billing = process.argv.includes("--billing");
 const review = enterprise || process.argv.includes("--review");
@@ -34,7 +41,7 @@ const env = {
   OTEL_METRIC_EXPORT_INTERVAL: "2000",
   PILOT_SUPPORT_TOKEN: enterprise ? randomBytes(32).toString("hex") : "",
   PILOT_REVIEW_WORKER: review ? "http://127.0.0.1:" + workerPort : "",
-  PILOT_DB_SCHEMA: "pilot_demo_" + randomBytes(10).toString("hex"),
+  PILOT_DB_SCHEMA: newSchema(),
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:14318",
   OTEL_BSP_SCHEDULE_DELAY: "250",
   Logging__LogLevel__Default: "Warning",
@@ -51,7 +58,8 @@ let closing = false;
 const input = createInterface({ input: process.stdin });
 function start() {
   console.log("Open http://127.0.0.1:5080/#" + (enterprise ? "enterprise" : review ? "review" : billing ? "billing" : south ? "south" : "dispatch") +
-    " after startup. Type restart to keep this pilot or quit to stop.");
+    (enterprise ? " after startup. Commands are prepare, restart, reset and quit." :
+      " after startup. Type restart to keep this pilot or quit to stop."));
   const app = spawn("dotnet", ["server/bin/Release/net10.0/PilotRollout.dll", "--urls", "http://127.0.0.1:5080"],
     { env, windowsHide: true, stdio: ["ignore", "inherit", "inherit"] });
   child = app;
@@ -96,41 +104,61 @@ async function startSupport() {
   throw new Error("Local support process did not become ready.");
 }
 
-try {
-  if (!enterprise || !existsSync("node_modules/wrangler/bin/wrangler.js"))
-    run(process.execPath, [process.env.npm_execpath, "ci", "--no-audit", "--no-fund"]);
-  run(process.execPath, [process.env.npm_execpath, "run", "build"]);
-  if (review) {
-    worker = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--config",
+function startWorker() {
+    const running = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--config",
       "review-worker/wrangler.jsonc", "--local", "--ip", "127.0.0.1", "--port", workerPort,
       "--var", "REVIEW_API:http://127.0.0.1:5080", "--var", "REVIEW_OTLP:http://127.0.0.1:14318"],
       { env: { ...env, WRANGLER_SEND_METRICS:"false", WRANGLER_HIDE_BANNER:"true",
           ...(enterprise ? { CLOUDFLARE_CF_FETCH_ENABLED:"false" } : {}) },
         windowsHide:true, stdio:["ignore","inherit","inherit"] });
-    worker.on("exit", code => {
-      if (!closing) {
+    worker = running;
+    running.on("exit", code => {
+      if (worker === running && !closing) {
         process.exitCode = code || 1;
         input.close();
       }
     });
-  }
+}
+
+async function stopWorker() {
+  const running = worker;
+  worker = undefined;
+  if (!running || running.exitCode !== null || running.signalCode !== null) return;
+  const exited=once(running,"exit");
+  running.kill();
+  await exited;
+}
+
+try {
+  if (!enterprise || !existsSync("node_modules/wrangler/bin/wrangler.js"))
+    run(process.execPath, [process.env.npm_execpath, "ci", "--no-audit", "--no-fund"]);
+  run(process.execPath, [process.env.npm_execpath, "run", "build"]);
+  if (review) startWorker();
   if (enterprise) await startSupport();
   start();
+  if (enterprise && process.argv.includes("--prepare")) await prepareEnterprise();
   for await (const command of input) {
-    if (command.trim() === "quit") break;
-    if (command.trim() === "restart") {
+    const selected=command.trim();
+    if (selected === "quit") break;
+    if (enterprise && selected === "prepare") {
+      try { await prepareEnterprise(); }
+      catch (error) { console.error(error.message); }
+    }
+    if (selected === "restart" || enterprise && selected === "reset") {
       await stop();
+      if (enterprise) await stopWorker();
+      if (selected === "reset") {
+        env.PILOT_DB_SCHEMA=newSchema();
+        console.log("Created a fresh synthetic fixture. Open a new browser session.");
+      }
+      if (enterprise) startWorker();
       start();
     }
   }
 } finally {
   closing = true;
   await stop();
-  if (worker && worker.exitCode === null && worker.signalCode === null) {
-    const exited=once(worker,"exit");
-    worker.kill();
-    await exited;
-  }
+  await stopWorker();
   if (support && support.exitCode === null && support.signalCode === null) {
     const exited=once(support,"exit");
     support.kill();
@@ -138,4 +166,5 @@ try {
   }
   if (keeper) keeper.kill();
   input.close();
+  if (enterprise) run(docker,[...compose,"--profile","operations","stop"]);
 }

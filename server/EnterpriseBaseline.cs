@@ -17,6 +17,7 @@ internal sealed partial class EnterpriseStore
         var observed = MeasureAdoption(unit, workspace, state);
         return new { unit, baseline = state.Baseline, observed.Events, observed.Workflows,
             friction = Friction(workspace, state, observed.Events),
+            expansion = Expansion(unit, workspace, state, observed),
             guidance = Guides(workspace,state).Where(item => !state.GuidanceDismissals.Contains(Dismissal(actor,item.Id))).ToArray() };
     }
 

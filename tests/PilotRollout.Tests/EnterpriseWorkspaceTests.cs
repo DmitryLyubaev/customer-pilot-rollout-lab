@@ -21,6 +21,67 @@ public sealed class EnterpriseWorkspaceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RidgeNeedsFreshExpansionAfterAnExplicitRolloutAndFallback()
+    {
+        const string unit = "ridge";
+        const string actor = "ridge-partner";
+        var store = new EnterpriseStore(new EngagementStore(source));
+        await store.Resolve(unit,actor,new("held-row-owner","Intake lead routes held rows"));
+        await store.CorrectSource(unit,new(1,"KS-042","attach-fee"));
+        await store.Assess(unit);
+        await store.Compare(unit);
+        await store.FreezeBaseline(unit);
+        await store.ImportMapped(unit);
+        var trial = await store.TrialExpansion(unit,actor);
+        Assert.True(trial.Passed);
+        await store.ApproveExpansion(unit,actor,new(trial.Stamp,trial.Id,"Approved current expansion evidence"));
+        Assert.Equal("Legacy",(await store.Read(unit)).Mode);
+        var supervisor = await store.Accept(unit,actor);
+        Assert.True(supervisor.Passed);
+        await store.Supervise(unit,actor,new(supervisor.Id,"Approved exact rollout"));
+        var frozen = await store.Cutover(unit,actor,new("begin"));
+        await store.Cutover(unit,actor,new("resume",frozen.Id));
+        Assert.Equal("Pilot",(await store.Read(unit)).Mode);
+        await store.Cutover(unit,actor,new("fallback",frozen.Id));
+        await store.Cutover(unit,actor,new("reconcile"));
+        var (state, approval) = await store.ReadOnboarding(unit);
+        Assert.Equal("Legacy",state.Mode);
+        Assert.Null(approval);
+        Assert.Null(state.ExpansionAcceptance);
+        Assert.Single(state.ExpansionApprovals);
+        Assert.Equal("expansion_hold",(await Assert.ThrowsAsync<EngagementError>(()=>store.Cutover(unit,actor,new("begin")))).Code);
+    }
+
+    [Fact]
+    public async Task RetriedExpansionApprovalUsesOneRecordAndRequiresTheCurrentAcceptance()
+    {
+        const string unit = "harbour";
+        const string actor = "harbour-partner";
+        var store = new EnterpriseStore(new EngagementStore(source));
+        await store.Resolve(unit,actor,new("held-row-owner","Intake lead routes held rows"));
+        await store.CorrectSource(unit,new(1,"KS-052","assign-owner"));
+        await store.Assess(unit);
+        await store.Compare(unit);
+        await store.FreezeBaseline(unit);
+        await store.ImportMapped(unit);
+        var uat = await store.TrialExpansion(unit,actor);
+        Assert.True(uat.Passed);
+        var input = new ExpansionApprovalRequest(uat.Stamp,uat.Id,"Reviewed synthetic scope");
+        var approvals = await Task.WhenAll(store.ApproveExpansion(unit,actor,input), store.ApproveExpansion(unit,actor,input));
+        Assert.Equal(approvals[0], approvals[1]);
+        Assert.Equal("expansion_already_decided",(await Assert.ThrowsAsync<EngagementError>(()=>
+            store.ApproveExpansion(unit,actor,input with { Reason = "Different reason" }))).Code);
+        var persisted = await store.Read(unit);
+        Assert.Single(persisted.ExpansionApprovals);
+        Assert.Equal("Legacy",persisted.Mode);
+        var latest = await store.TrialExpansion(unit,actor);
+        Assert.Equal(uat.Stamp,latest.Stamp);
+        Assert.NotEqual(uat.Id,latest.Id);
+        Assert.Equal("expansion_hold",(await Assert.ThrowsAsync<EngagementError>(()=>store.ApproveExpansion(unit,actor,input))).Code);
+        Assert.Empty((await store.Read("ridge")).ExpansionApprovals);
+    }
+
+    [Fact]
     public async Task CommittedSlowResponseRemainsUnverifiedUntilTheOriginalLookup()
     {
         var workspace = new EngagementStore(source);

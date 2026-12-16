@@ -1,10 +1,10 @@
 # Customer Pilot Rollout Lab
 
-## Enterprise pilot | Is Harbour ready to switch?
+## Enterprise pilot | Can we expand after a lost release reply?
 
-Kestrel Review Services is a synthetic three-unit rehearsal. Start with a blocked cutover, reconcile the individual source rows and bind the partner's GO to the reviewed candidate. Harbour can switch while Ridge and Plains continue on legacy.
+Kestrel Review Services is a synthetic three-unit rehearsal. Reconcile a blocked migration, switch Harbour, recover a lost release reply by its original operation and decide whether Ridge should follow. Ridge can have complete imports and still lack the fee evidence required for expansion. Plains stays on legacy as the control.
 
-Run `npm run enterprise-demo` with Node.js 24, .NET 10 and local Docker Compose. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png) · [Support](docs/enterprise-support.md) · [Evaluation](docs/enterprise-evaluation.md) · [Gate 2 verification](docs/enterprise-v86-verification.md) · [Operations](docs/enterprise-operations.md) · [Gate 3 verification](docs/enterprise-v93-verification.md)
+Run `npm run enterprise-demo` with Node.js 24, .NET 10, Python 3.14 and local Docker Compose. Start with the [five-minute walkthrough](docs/enterprise-walkthrough.md) or use `npm run enterprise-demo -- --prepare` for the 90-second incident. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png) · [Support](docs/enterprise-support.md) · [Evaluation](docs/enterprise-evaluation.md) · [Gate 2 verification](docs/enterprise-v86-verification.md) · [Operations](docs/enterprise-operations.md) · [Gate 3 verification](docs/enterprise-v93-verification.md) · [Adoption and expansion](docs/enterprise-adoption.md) · [Scripted study](docs/enterprise-study.md)
 
 ## Engagement review | Can I release this report?
 
@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.100 | Require current scoped evidence for an explicit expansion decision |
 | v1.0.0.99 | Open mapping guidance at the reviewed panel and repeat the matched task |
 | v1.0.0.98 | Measure matched browser paths for import, review and recovery |
 | v1.0.0.97 | Offer scoped guidance with evidence-bound dismissals |

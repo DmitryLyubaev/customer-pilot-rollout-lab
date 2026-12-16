@@ -34,11 +34,12 @@ internal sealed partial class EnterpriseStore
 
     private static UnitCheckpoint Begin(string unit, EngagementWorkspace workspace, EnterpriseState state, string actor)
     {
-        if (!CanCutOver(unit)) throw new EngagementError("legacy_control", "Only Harbour is in scope for this pilot.");
+        var expansion = RequireExpansion(unit, workspace, state);
+        if (!CanCutOver(unit,expansion)) throw new EngagementError("legacy_control", "This unit remains on legacy.");
         if (state.Mode != "Legacy" || state.PendingReconciliation)
             throw new EngagementError("transition_hold", "Finish the current checkpoint or reconcile the fallback delta.");
         RequireReconciled(state);
-        RequireSupervisor(unit, state);
+        RequireSupervisor(unit, state, expansion);
         workspace.Paused = true;
         state.Mode = "Frozen";
         return RecordCheckpoint(state, new(Guid.NewGuid(), Candidate(state), state.SourceRevision, "Frozen", workspace.Now, actor));
@@ -50,12 +51,14 @@ internal sealed partial class EnterpriseStore
         if (checkpoint.Status == "Applied" && state.Mode == "Pilot") return checkpoint;
         if (checkpoint.Status != "Frozen" || state.Mode != "Frozen")
             throw new EngagementError("transition_hold", "Begin a current cutover checkpoint first.");
+        var expansion = RequireExpansion(unit, workspace, state);
         if (checkpoint.Candidate != Candidate(state))
             throw new EngagementError("stale_checkpoint", "The source or policy moved. Fall back and reconcile the delta.");
         RequireReconciled(state);
-        RequireSupervisor(unit, state);
+        RequireSupervisor(unit, state, expansion);
         var import = ApplyMapping(unit, workspace, state, actor);
         RequireImported(import);
+        RequireExpansion(unit, workspace, state);
         workspace.Activated = true;
         workspace.Paused = false;
         state.Mode = "Pilot";
@@ -72,6 +75,7 @@ internal sealed partial class EnterpriseStore
         state.Mode = "Legacy";
         state.PendingReconciliation = true;
         state.Acceptance = null;
+        state.ExpansionAcceptance = null;
         return RecordCheckpoint(state, checkpoint with { Status = "Fallback", At = workspace.Now, Actor = actor });
     }
 

@@ -19,6 +19,7 @@ test("the incident exercise caps failed sends and recovers only the current rece
     await lab.start();
     let api=unitApi(request,lab);
     await readyHarbour(api);
+    await api.post("baseline");
     await api.post("acceptance");
     const decision=await api.get().then(r=>r.json());
     expect((await api.post("supervise",{candidate:decision.decision.candidate,acceptance:decision.acceptance.id,reason:"Approved synthetic fixture"})).ok()).toBeTruthy();
@@ -105,6 +106,14 @@ test("the incident exercise caps failed sends and recovers only the current rece
     await page.getByRole("button",{name:"Download incident report"}).click();
     const file=await (await download).path();
     expect(JSON.parse(await readFile(file!,"utf8"))).toEqual(recovered.report);
+    expect((await (await api.post("expansion-uat")).json()).passed).toBe(true);
+    const handover=await request.get(lab.origin+"/api/enterprise/harbour/adoption",{headers}).then(r=>r.json());
+    expect(handover.expansion).toMatchObject({recommendation:"GO",mode:"Pilot",eligible:true});
+    if(process.env.ENTERPRISE_EXPANSION_EVIDENCE_DIR){
+      const destination=process.env.ENTERPRISE_EXPANSION_EVIDENCE_DIR;
+      await mkdir(destination,{recursive:true});
+      await writeFile(join(destination,"harbour-decision.json"),JSON.stringify(handover.expansion,null,2)+"\n");
+    }
     if(traces){
       const proof=await reviewTrace(current,true);
       if(folder && proof){

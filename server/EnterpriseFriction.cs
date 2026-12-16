@@ -30,7 +30,7 @@ internal sealed partial class EnterpriseStore
             return result;
         });
 
-    private static CaseFriction[] Friction(EngagementWorkspace workspace, EnterpriseState state, AdoptionEvent[] events)
+    private static CaseFriction[] Friction(EngagementWorkspace workspace, EnterpriseState state, AdoptionEvent[] events, bool includePause = true)
     {
         var baseline = state.Baseline;
         if (baseline is null) return [];
@@ -39,7 +39,7 @@ internal sealed partial class EnterpriseStore
             var times = events.Where(item => item.Source == row.Source).Select(item => item.At).Distinct().Order().ToArray();
             var end = workspace.Now < baseline.End ? workspace.Now : baseline.End;
             var recent = times.LastOrDefault(baseline.Start);
-            var intentional = workspace.Paused || row.PendingReceiptOperation.HasValue ||
+            var intentional = includePause && workspace.Paused || row.PendingReceiptOperation.HasValue ||
                 row.Tasks.Any(task => EngagementStore.References(row, task) is null);
             var complete = row.SignOffs.Any(signoff => signoff.Revision == row.Revision);
             var label = intentional ? "Intentional hold" : complete ? "Review complete" :
