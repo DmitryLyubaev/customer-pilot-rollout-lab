@@ -5,6 +5,7 @@ internal sealed record ReviewReassign(string Task,int Version,string To,string R
 internal sealed record ReviewPilot(string Action,Guid? Uat);
 internal sealed record ReleaseEngagement(int Revision,Guid SignOff,Guid Operation,bool LoseReply=false);
 internal sealed record ReviewUat(Guid Id,string Team,string Pack,DateTimeOffset At,string Actor,string[] Checks);
+internal sealed record EngagementIssue(EngagementReceipt? Receipt, bool Created, bool ReplyLost = false, int Delay = 0, string? Hold = null);
 internal sealed record EngagementReceipt(Guid Id,Guid Operation,int Revision,Guid SignOff,string Digest,
     DateTimeOffset At,string Actor,string? Traceparent);
 
@@ -101,34 +102,45 @@ internal sealed partial class EngagementStore
     }
 
     internal async Task<EngagementReceipt> Release(string team,string id,ReleaseEngagement input,string actor,string? traceparent) =>
-        (await Issue(team,id,input,actor,traceparent)).Receipt;
+        (await Issue(team,id,input,actor,traceparent)).Receipt ??
+            throw new EngagementError("release_held", "Release stayed held.");
 
-    internal Task<(EngagementReceipt Receipt,bool Created)> Issue(string team,string id,ReleaseEngagement input,string actor,string? traceparent)
+    internal Task<EngagementIssue> Issue(string team,string id,ReleaseEngagement input,string actor,string? traceparent)
     {
         EngagementActor.InTeam(team,actor,"partner");
         if (input.Operation==Guid.Empty) throw new EngagementError("operation_required","Use an operation ID for release.",400);
-        return Change(team,state =>
+        return Change<EngagementIssue>(team,state =>
         {
             var row=Case(state,id);
             var prior=state.Cases.SelectMany(c=>c.Receipts.Select(r=>(Case:c.Id,Receipt:r)))
                 .FirstOrDefault(pair=>pair.Receipt.Operation==input.Operation);
             if (prior.Receipt!=null)
                 return prior.Case==id && prior.Receipt.Revision==input.Revision && prior.Receipt.SignOff==input.SignOff
-                    ? (prior.Receipt,false) : throw new EngagementError("stale_operation","That operation belongs to another release.");
+                    ? new(prior.Receipt,false) : throw new EngagementError("stale_operation","That operation belongs to another release.");
             var equivalent=row.Receipts.SingleOrDefault(r=>r.Revision==input.Revision && r.SignOff==input.SignOff);
-            if (equivalent!=null) return (equivalent,false);
+            if (equivalent!=null) return new(equivalent,false);
             if (state.Paused || team!="wattle" && !state.Activated)
                 throw new EngagementError("release_paused","New releases are held for this team.");
             EnterpriseStore.RequireCurrentSource(state, row);
             var signoff=row.SignOffs.SingleOrDefault(s=>s.Id==input.SignOff && s.Revision==row.Revision);
             if (input.Revision!=row.Revision || signoff==null || signoff.Digest!=Pack(row).Digest)
                 throw new EngagementError("stale_sign_off","Record a fresh partner sign-off before release.");
+            var enterprise = state.Enterprise;
+            if (enterprise is not null && EnterpriseStore.HoldExercise(state, enterprise, row, input, actor) is { } hold)
+                return new(null, false, Hold: hold);
+            var replyLost = input.LoseReply || enterprise?.Exercise.Mode == "lost";
+            var delay = enterprise?.Exercise.Mode == "slow" ? EnterpriseStore.SlowMilliseconds : 0;
             var receipt=new EngagementReceipt(Guid.NewGuid(),input.Operation,row.Revision,signoff.Id,signoff.Digest,state.Now,actor,traceparent);
             row.Receipts.Add(receipt);
-            if (input.LoseReply && state.Enterprise is { } enterprise)
-                enterprise.LostReplies.Add(receipt.Operation);
+            if (enterprise is not null)
+            {
+                if (replyLost) enterprise.LostReplies.Add(receipt.Operation);
+                if (replyLost || delay > 0 || enterprise.ExerciseAttempts.Any(attempt => attempt.Operation == input.Operation))
+                    EnterpriseStore.RecordExercise(state, enterprise, id, input, actor,
+                        replyLost ? "Committed with lost reply" : delay > 0 ? "Slow response after commit" : "Committed after retry");
+            }
             Record(state,row,"Release",null,actor,"Synthetic receipt " + receipt.Id,signoff.Evidence);
-            return (receipt,true);
+            return new(receipt,true,replyLost,delay);
         });
     }
 
@@ -140,7 +152,13 @@ internal sealed partial class EngagementStore
             throw new EngagementError("outcome_unknown","The original release outcome is unknown. Keep the hold and retry lookup.",404);
         if (snapshot.Enterprise is { } enterprise && enterprise.LostReplies.Contains(operation) &&
             !enterprise.ReceiptVerifications.ContainsKey(operation))
-            await Change(team, workspace => workspace.Enterprise!.ReceiptVerifications.TryAdd(operation, workspace.Now));
+            await Change(team, workspace =>
+            {
+                var state = workspace.Enterprise!;
+                if (state.ReceiptVerifications.TryAdd(operation, workspace.Now))
+                    EnterpriseStore.IncidentRecovery(state, workspace.Now, actor, id, operation, "Verified original receipt");
+                return true;
+            });
         return receipt;
     }
 }

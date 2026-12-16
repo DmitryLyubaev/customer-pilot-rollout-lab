@@ -10,13 +10,17 @@ export async function reviewTrace(operation:string,recovered:boolean) {
     if (!response.ok) return false;
     const dashboard:Dashboard=await response.json();
     const spans=(dashboard.data?.resourceSpans ?? []).flatMap(r=>(r.scopeSpans ?? []).flatMap(s=>s.spans ?? []));
-    const tagged=(name:string)=>spans.find(span=>span.name===name &&
+    const tagged=(name:string)=>spans.filter(span=>span.name===name &&
       span.attributes?.some(a=>a.key==="review.operation" && a.value.stringValue===operation));
-    const release=tagged("engagement.release");
+    const commits=tagged("engagement.release").filter(span=>span.status?.code===2 &&
+      span.attributes?.some(a=>a.key==="review.outcome" && a.value.stringValue==="Committed"));
+    if (commits.length!==1) return false;
+    const [release]=commits;
     const worker=(traceId:string|undefined)=>spans.find(s=>s.name==="engagement.worker" && s.traceId===traceId);
     if (!release || release.status?.code!==2 || !worker(release.traceId) ||
        !release.attributes?.some(a=>a.key==="review.outcome" && a.value.stringValue==="Committed")) return false;
-    const lookup=tagged("engagement.receipt.lookup");
+    const lookup=tagged("engagement.receipt.lookup").find(span=>span.traceId!==release.traceId &&
+      span.links?.some(link=>link.traceId===release.traceId && link.spanId===release.spanId));
     if (recovered && (!lookup || lookup.traceId===release.traceId || !worker(lookup.traceId) ||
         !lookup.links?.some(l=>l.traceId===release.traceId && l.spanId===release.spanId))) return false;
     const selected=[worker(release.traceId),release,worker(lookup?.traceId),lookup].filter((span):span is Span=>!!span);

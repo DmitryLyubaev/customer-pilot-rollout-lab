@@ -23,8 +23,19 @@ internal static partial class EngagementApi
             using var issue=BookingTelemetry.Source.StartActivity("engagement.release");
             issue?.SetTag("review.operation",input.Operation.ToString());
             issue?.SetTag("review.team",team);
-            var (receipt,created)=await store.Issue(team,id,input,actor.Id,issue?.Id);
-            if (!input.LoseReply || !created) return Results.Ok(receipt);
+            var result=await store.Issue(team,id,input,actor.Id,issue?.Id);
+            var log=context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Pilot.Release");
+            if (result.Hold is { } hold)
+            {
+                issue?.SetTag("review.outcome", hold);
+                log.LogWarning("Synthetic release held for {ReviewUnit} {ReviewCase} {ReviewOperation} with {ReviewOutcome}", team,id,input.Operation,hold);
+                if (hold == "partner_unavailable") return Results.StatusCode(503);
+                throw new EngagementError(hold, hold == "retry_budget" ? "The outage retry budget is exhausted. Confirm recovery before retrying the same operation." :
+                    hold == "stale_operation" ? "That operation belongs to a different reviewed release." : "New exercise releases are paused.");
+            }
+            if (result.Delay > 0) await Task.Delay(result.Delay, context.RequestAborted);
+            if (!result.ReplyLost || !result.Created) return Results.Ok(result.Receipt);
+            log.LogWarning("Synthetic partner committed {ReviewUnit} {ReviewCase} {ReviewOperation} before response loss",team,id,input.Operation);
             issue?.SetTag("review.outcome","Committed");
             issue?.SetStatus(ActivityStatusCode.Error,"The receipt reply was lost");
             return Results.StatusCode(503);
@@ -35,6 +46,8 @@ internal static partial class EngagementApi
             using var lookup=BookingTelemetry.StartLinked("engagement.receipt.lookup",receipt.Traceparent);
             lookup?.SetTag("review.operation",operation.ToString());
             lookup?.SetTag("review.team",team);
+            context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Pilot.Release")
+                .LogInformation("Looked up {ReviewUnit} {ReviewCase} {ReviewOperation} receipt {ReviewReceipt}",team,id,operation,receipt.Id);
             return receipt;
         });
     }

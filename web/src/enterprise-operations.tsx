@@ -15,7 +15,9 @@ type Incident = {id:string;status:string;severity:string;owner:string;deadline:s
   timeline:{at:string;actor:string;kind:string;detail:string;reference?:string}[]};
 type Correlation = {version:string;assessment:string;markers:{at:string;kind:string;revision:string}[];
   control:{unit:string;mode:string;releaseAttempts:number;activeIncident:boolean}|null};
-type Operations = {health:Health;signal:Signal;incident:Incident|null;correlation:Correlation;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
+type Exercise = {setting:{mode:string;paused:boolean};outageLimit:number;slowMilliseconds:number;
+  attempts:{reference:string;operation:string;outcome:string}[]};
+type Operations = {health:Health;signal:Signal;incident:Incident|null;correlation:Correlation;exercise:Exercise;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
 
 export function EnterpriseOperations({unit, investigate}: {unit:string; investigate:(reference:string)=>void}) {
   const [ops,setOps]=useState<Operations>();
@@ -72,6 +74,20 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
     </details>}
     {ops?.incident && <IncidentPanel incident={ops.incident} reason={reason} onReason={setReason}
       busy={busy} act={(action,fields)=>void command("/incident",{id:ops.incident!.id,action,...fields})} />}
+    {ops && <details>
+      <summary>Local failure exercise</summary>
+      <p>{ops.exercise.setting.paused ? "New exercise releases paused" : "New exercise releases allowed"} · {ops.exercise.setting.mode}</p>
+      <label>Partner response <select disabled={busy} value={ops.exercise.setting.mode}
+        onChange={event=>void command("/exercise",{...ops.exercise.setting,mode:event.target.value})}>
+        <option value="off">Normal</option><option value="unavailable">Unavailable before send</option>
+        <option value="slow">Slow after commit</option><option value="lost">Lost after commit</option>
+      </select></label>
+      <button disabled={busy} onClick={()=>void command("/exercise",{...ops.exercise.setting,paused:!ops.exercise.setting.paused})}>
+        {ops.exercise.setting.paused ? "Resume exercise releases" : "Pause exercise releases"}</button>
+      <button disabled={busy} onClick={()=>void command("/ops-clock",{minutes:15})}>Advance incident clock 15 minutes</button>
+      <p>Outage budget · {ops.exercise.outageLimit} attempts for one operation</p>
+      <ul>{ops.exercise.attempts.map((attempt,index)=><li key={index}>{attempt.reference} · {attempt.outcome} · <code>{attempt.operation}</code></li>)}</ul>
+    </details>}
     {ops && <details>
       <summary>Change correlation · {ops.correlation.assessment}</summary>
       <p>Application {ops.correlation.version} · Timing alone does not establish the cause.</p>

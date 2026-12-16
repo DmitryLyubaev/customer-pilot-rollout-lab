@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.92 | Exercise unavailable, slow and lost replies with exact receipt recovery |
 | v1.0.0.91 | Correlate incident markers with an aggregate control |
 | v1.0.0.90 | Persist one owned incident and one escalation per deadline |
 | v1.0.0.89 | Detect slow partner, demand burst and missing telemetry |

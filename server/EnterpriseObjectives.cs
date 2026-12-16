@@ -17,7 +17,8 @@ internal sealed partial class EnterpriseStore
         var state = Scope(unit, workspace.Enterprise);
         var health = DescribeHealth(unit, workspace, state);
         return new { health, objectives = DescribeObjectives(workspace, state, health), signal = DescribeSignal(state),
-            incident = state.Incidents.LastOrDefault(), correlation = await Correlate(unit, workspace, state) };
+            incident = state.Incidents.LastOrDefault(), correlation = await Correlate(unit, workspace, state),
+            exercise = new ExerciseView(state.Exercise, state.ExerciseAttempts.ToArray(), OutageLimit, SlowMilliseconds) };
     }
 
     internal Task<ObjectiveConfig> SetObjectives(string unit, ObjectiveConfig input) => Change(unit, (_, state) =>
