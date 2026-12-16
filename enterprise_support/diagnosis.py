@@ -21,7 +21,7 @@ def diagnose(report: str, evidence: dict | None) -> dict:
     lost = set(evidence.get("lostReplies", []))
     eligible = [
         receipt for receipt in receipts if receipt["operation"] in lost
-        and (receipt["operation"] in operations if operations else receipt["revision"] == evidence["revision"])
+        and receipt["operation"] in operations
     ]
     if len(operations) > 1 or len(eligible) > 1:
         return finding("unknown", "Confirm one pending operation before using any receipt.", "investigate")
@@ -30,6 +30,8 @@ def diagnose(report: str, evidence: dict | None) -> dict:
         return finding("committed_lost_reply",
                        f"The recorded release committed before its reply was lost. Look up {receipt['operation']}.",
                        "lookup_receipt", ["receipt/" + receipt["id"]]) | {"operation": receipt["operation"]}
+    if not operations and lost and not evidence.get("missingDependencies") and not evidence.get("staleSignOff"):
+        return finding("unknown", "Confirm the exact operation before using a recorded receipt.", "investigate")
     if operations and receipts and not any(receipt["operation"] in operations for receipt in receipts):
         return finding("unknown", "The receipt belongs to a different operation. Keep this operation held.", "investigate")
 

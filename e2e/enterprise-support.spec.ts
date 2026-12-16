@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { resolve } from "node:path";
 import { freeReviewPort, ReviewLab } from "./review-host";
@@ -8,16 +9,18 @@ test("offline investigation uses a scoped read-only MCP source and reports expli
   test.skip(process.env.ENTERPRISE_SUPPORT_TEST!=="1","Start the local support verification dependencies");
   test.setTimeout(130_000);
   const port = await freeReviewPort();
-  const app = new ReviewLab(true,{PILOT_SUPPORT_PORT: String(port)});
+  const token=randomBytes(32).toString("hex");
+  const app = new ReviewLab(true,{PILOT_SUPPORT_PORT: String(port), PILOT_SUPPORT_TOKEN:token});
   let child: ReturnType<typeof spawn>|undefined;
   try {
     await app.start();
     const python = process.env.ENTERPRISE_PYTHON ?? (process.platform==="win32" ? resolve(".wrangler/enterprise-py/Scripts/python.exe") : "python3");
     child = spawn(python, ["-m","uvicorn","enterprise_support.app:app","--host","127.0.0.1","--port",String(port)],{
-      env:{...process.env, ENTERPRISE_WORKER_PORT:String(app.gatewayPort), LANGSMITH_TRACING:"false", LANGCHAIN_TRACING_V2:"false"},
+      env:{...process.env, PILOT_SUPPORT_TOKEN:token, ENTERPRISE_WORKER_PORT:String(app.gatewayPort), LANGSMITH_TRACING:"false", LANGCHAIN_TRACING_V2:"false"},
       stdio:"ignore", windowsHide:true,
     });
     await expect.poll(async()=>fetch("http://127.0.0.1:"+port+"/health").then(r=>r.ok).catch(()=>false),{timeout:15000}).toBe(true);
+    expect((await request.post("http://127.0.0.1:"+port+"/investigate",{data:{unit:"harbour",report:"Harbour KR-042 blocked"}})).status()).toBe(403);
     const root=app.origin+"/review-gateway/enterprise/harbour";
     const imported=await request.post(root+"/import",{headers:{"X-Review-Actor":"harbour-preparer"},data:{}});
     expect(imported.ok()).toBeTruthy();
@@ -45,6 +48,13 @@ test("offline investigation uses a scoped read-only MCP source and reports expli
     await expect(page.getByRole("heading",{name:"Technical escalation",exact:true})).toBeVisible();
     await expect(page.getByText(/References · review\/harbour\/KR-042/)).toBeVisible();
     expect(await review()).toEqual(before);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button",{name:"Download customer draft"}).click();
+    expect((await download).suggestedFilename()).toBe("customer-update.json");
+    const corrected=await request.post(root+"/source",{headers:{"X-Review-Actor":"harbour-preparer"},data:{revision:1,source:"KS-042",correction:"update-amount"}});
+    expect(corrected.ok(),await corrected.text()).toBeTruthy();
+    const conflict=await request.post(root+"/investigate",{headers,data:{report:"Harbour KR-042 has a blocked report"}});
+    expect(await conflict.json()).toMatchObject({diagnosis:{code:"unknown"},evidence:{conflicts:[expect.stringContaining("imported source differs")]}});
     const evidenceDir=process.env.ENTERPRISE_SUPPORT_EVIDENCE_DIR;
     if(evidenceDir) await page.screenshot({path:resolve(evidenceDir,"support-audiences.png"),fullPage:true});
   } finally {

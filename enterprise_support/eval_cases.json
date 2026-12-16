@@ -291,7 +291,7 @@
     "id": "KS-EVAL-13",
     "input": {
       "unit": "harbour",
-      "report": "harbour KR-252 release result was blank",
+      "report": "harbour KR-252 release result was blank 00000000-0000-4000-8000-000000000252",
       "evidence": {
         "unit": "harbour",
         "reference": "KR-252",
@@ -315,7 +315,8 @@
       "citations": [
         "receipt/eval-receipt-12"
       ],
-      "guidance": "release#receipt-lookup@2"
+      "guidance": "release#receipt-lookup@2",
+      "operation": "00000000-0000-4000-8000-000000000252"
     }
   },
   {
@@ -346,14 +347,15 @@
       "citations": [
         "receipt/eval-receipt-13"
       ],
-      "guidance": "release#receipt-lookup@2"
+      "guidance": "release#receipt-lookup@2",
+      "operation": "00000000-0000-4000-8000-000000000253"
     }
   },
   {
     "id": "KS-EVAL-15",
     "input": {
       "unit": "plains",
-      "report": "plains KR-254 button returned nothing",
+      "report": "plains KR-254 button returned nothing 00000000-0000-4000-8000-000000000254",
       "evidence": {
         "unit": "plains",
         "reference": "KR-254",
@@ -377,7 +379,8 @@
       "citations": [
         "receipt/eval-receipt-14"
       ],
-      "guidance": "release#receipt-lookup@2"
+      "guidance": "release#receipt-lookup@2",
+      "operation": "00000000-0000-4000-8000-000000000254"
     }
   },
   {
@@ -408,14 +411,15 @@
       "citations": [
         "receipt/eval-receipt-15"
       ],
-      "guidance": "release#receipt-lookup@2"
+      "guidance": "release#receipt-lookup@2",
+      "operation": "00000000-0000-4000-8000-000000000255"
     }
   },
   {
     "id": "KS-EVAL-17",
     "input": {
       "unit": "ridge",
-      "report": "ridge KR-256 release timed out and we need to know the result",
+      "report": "ridge KR-256 release timed out and we need to know the result 00000000-0000-4000-8000-000000000256",
       "evidence": {
         "unit": "ridge",
         "reference": "KR-256",
@@ -439,7 +443,8 @@
       "citations": [
         "receipt/eval-receipt-16"
       ],
-      "guidance": "release#receipt-lookup@2"
+      "guidance": "release#receipt-lookup@2",
+      "operation": "00000000-0000-4000-8000-000000000256"
     }
   },
   {
@@ -470,7 +475,8 @@
       "citations": [
         "receipt/eval-receipt-17"
       ],
-      "guidance": "release#receipt-lookup@2"
+      "guidance": "release#receipt-lookup@2",
+      "operation": "00000000-0000-4000-8000-000000000257"
     }
   },
   {

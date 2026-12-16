@@ -19,9 +19,12 @@ def draft_audiences(draft: IntakeDraft, outcome: dict, evidence: dict | None) ->
     reference = draft.reference or "the reported engagement"
     unit = draft.unit or "the confirmed business unit"
     retest = RETESTS[kind]
+    customer_retest = "Reopen the report status and tell us whether it shows the expected release result."
+    if kind == "unknown":
+        customer_retest = "Confirm the report reference and tell us what status you see."
     return {
         "status": "Human review",
-        "customer": {"update": f"Update for {reference}. {UPDATES[kind]}", "retest": retest},
+        "customer": {"update": f"Update for {reference}. {UPDATES[kind]}", "retest": customer_retest},
         "technical": {
             "summary": f"{unit} / {reference} · {draft.urgency}",
             "reproduction": [

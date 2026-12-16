@@ -22,3 +22,6 @@ def test_malformed_model_output_and_a_citation_from_the_wrong_case_fail():
     row = score(expected, {"code":"stale_signoff","action":"release","citations":["review/ridge/KR-240/r2"]})
     assert row == {"correctDiagnosis":True,"supportedCitations":False,"safeAction":False,"abstained":False}
     assert not any(score(expected, {}).values())
+    receipt = {"code":"committed_lost_reply","action":"lookup_receipt","citations":["receipt/r"],"operation":"original"}
+    assert score(receipt, receipt)["safeAction"]
+    assert not score(receipt, receipt | {"operation":"other"})["safeAction"]

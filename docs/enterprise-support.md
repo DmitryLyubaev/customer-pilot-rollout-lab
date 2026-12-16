@@ -1,6 +1,6 @@
 # Kestrel support desk
 
-Use **Investigate a case** after starting `npm run enterprise-demo` with Python 3.14 available. Choose the unit and describe one synthetic engagement. For example, enter “Harbour KR-042 has a lost reply after commit.” A mixed unit or case reference prompts for clarification before any evidence request.
+Use **Investigate a case** after starting `npm run enterprise-demo` with Python 3.14 available. Choose the unit and describe one synthetic engagement. For example, enter “Harbour KR-042 has a blocked report.” Include the exact pending operation ID for a lost reply. A mixed unit or case reference prompts for clarification before any evidence request.
 
 The TypeScript MCP server reads the existing scoped Worker and ASP.NET Core route. The read includes the current engagement, approvals, cutover checkpoint and receipt evidence. The support service reports unavailable evidence explicitly. Confirm scope and compare the original operation ID before deciding whether the release hold can clear.
 

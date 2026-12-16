@@ -52,7 +52,8 @@ def next_step(state: Investigation):
 
 def collect(state: Investigation):
     draft = state["draft"]
-    evidence = load_evidence(draft.unit, draft.reference, state["input"].actor or f"{draft.unit}-partner")
+    actor = state["input"].actor
+    evidence = load_evidence(draft.unit, draft.reference, actor) if actor else None
     return {"evidence": evidence, "unknowns": evidence.get("unknowns", []) if evidence else ["Scoped evidence unavailable"]}
 
 

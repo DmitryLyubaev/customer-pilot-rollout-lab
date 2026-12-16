@@ -4,7 +4,7 @@ using System.Text.Json;
 internal sealed record ScopedReviewEvidence(string Unit, string Reference, string Stamp, string Source,
     int Revision, string Mode, Guid? Checkpoint, string[] MissingDependencies, bool StaleSignOff,
     EvidenceRef[] Documents, EngagementSignOff[] Approvals, EngagementDecision[] Timeline,
-    EngagementReceipt[] Receipts, Guid[] LostReplies, string[] Unknowns);
+    EngagementReceipt[] Receipts, Guid[] LostReplies, string[] Unknowns, string[] Conflicts);
 internal sealed partial class EnterpriseState
 {
     public HashSet<Guid> LostReplies { get; init; } = [];
@@ -24,15 +24,18 @@ internal sealed partial class EnterpriseStore
             .Where(schedule => EngagementStore.Latest(row, schedule) is null).Order().ToArray();
         var unknowns = row.Tasks.Where(task => task.Dependencies.Length == 0)
             .Select(task => "Missing dependency definition for " + task.Id).ToArray();
-        var stamp = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            unit, id, row.Revision, documents, Tasks = row.Tasks.Select(task => new {task.Id, task.Version, task.State}),
-            SignOffs = row.SignOffs.Select(signoff => signoff.Id), Receipts = row.Receipts.Select(receipt => receipt.Id),
-            Source = state.Source.FirstOrDefault(source => source.Source == row.Source), state.Mode, state.Checkpoint,
-        })));
-        return new(unit, id, stamp, row.Source, row.Revision, state.Mode, state.Checkpoint?.Id, missing,
+        var mapped = Map(state).Rows.SingleOrDefault(source => source.Source == row.Source);
+        var recorded = state.MaterializedSources.GetValueOrDefault(row.Source);
+        string[] conflicts = mapped != recorded ? ["The imported source differs from the current mapping or source row."] : [];
+        var result = new ScopedReviewEvidence(unit, id, "", row.Source, row.Revision, state.Mode, state.Checkpoint?.Id, missing,
             row.SignOffs.Count > 0 && row.SignOffs.All(signoff => signoff.Revision != row.Revision),
             documents, row.SignOffs.ToArray(), row.History.ToArray(), row.Receipts.ToArray(),
-            row.Receipts.Where(receipt => state.LostReplies.Contains(receipt.Operation)).Select(receipt => receipt.Operation).ToArray(), unknowns);
+            row.Receipts.Where(receipt => state.LostReplies.Contains(receipt.Operation)).Select(receipt => receipt.Operation).ToArray(), unknowns, conflicts);
+        var stamp = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Evidence = result, Tasks = row.Tasks.Select(task => new {task.Id, task.Version, task.State}),
+            Mapped = mapped, Recorded = recorded, state.SourceRevision, state.Checkpoint
+        })));
+        return result with { Stamp = stamp };
     }
 }

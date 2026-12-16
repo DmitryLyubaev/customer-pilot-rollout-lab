@@ -334,6 +334,17 @@ test("a support decision binds operator and action to current scoped evidence", 
     expect(accepted.status()).toBe(200);
     expect(await accepted.json()).toMatchObject({actor:"harbour-partner",action:"manual_review",stamp:current.stamp,decision:"Accepted"});
     expect(await getEvidence()).toEqual(current);
+    const firstId=(await accepted.json()).id;
+    expect(await (await api.post("remediation",{...input,stamp:current.stamp})).json()).toMatchObject({id:firstId});
+    expect((await api.post("remediation",{...input,stamp:current.stamp,decision:"Declined"})).ok()).toBeTruthy();
+    const reversed=await api.post("remediation",{...input,stamp:current.stamp});
+    expect(reversed.ok()).toBeTruthy();
+    expect((await reversed.json()).id).not.toBe(firstId);
+    expect(await review("/advance","partner",{minutes:10080})).toBeTruthy();
+    const later=await getEvidence();
+    expect(later.timeline.length).toBeGreaterThan(current.timeline.length);
+    expect(later.revision).toBe(current.revision);
+    expect((await api.post("remediation",{...input,stamp:current.stamp})).status()).toBe(409);
   } finally {
     await server.stop();
   }

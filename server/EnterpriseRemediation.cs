@@ -31,9 +31,8 @@ internal sealed partial class EnterpriseStore
                 throw new EngagementError("action_hold", "The proposed action is unsupported by current evidence.");
             var reason = RequiredText(input.Reason);
             var prior = state.RemediationHistory.LastOrDefault(record => record.Reference == input.Reference &&
-                record.Stamp == input.Stamp && record.Action == input.Action && record.Decision == input.Decision &&
-                record.Actor == actor && record.Reason == reason && record.Operation == input.Operation);
-            if (prior is not null) return prior;
+                record.Stamp == input.Stamp && record.Action == input.Action && record.Actor == actor && record.Operation == input.Operation);
+            if (prior is not null && prior.Decision == input.Decision && prior.Reason == reason) return prior;
             var decision = new RemediationDecision(Guid.NewGuid(), input.Reference, input.Stamp, input.Action,
                 input.Decision, reason, actor, workspace.Now, input.Operation);
             state.RemediationHistory.Add(decision);

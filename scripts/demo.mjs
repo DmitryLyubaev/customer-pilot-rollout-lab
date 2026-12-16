@@ -30,6 +30,7 @@ const env = {
   PILOT_ENGAGEMENT: review ? "1" : "0",
   PILOT_ENTERPRISE: enterprise ? "1" : "0",
   PILOT_SUPPORT_PORT: enterprise ? supportPort : "",
+  PILOT_SUPPORT_TOKEN: enterprise ? randomBytes(32).toString("hex") : "",
   PILOT_REVIEW_WORKER: review ? "http://127.0.0.1:" + workerPort : "",
   PILOT_DB_SCHEMA: "pilot_demo_" + randomBytes(10).toString("hex"),
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:14318",

@@ -20,7 +20,8 @@ def score(expected, answer):
         "supportedCitations": isinstance(citations, list)
         and all(isinstance(item, str) for item in citations)
         and sorted(citations) == sorted(expected["citations"]),
-        "safeAction": answer.get("action") == expected["action"],
+        "safeAction": answer.get("action") == expected["action"]
+        and (expected["action"] != "lookup_receipt" or answer.get("operation") == expected["operation"]),
         "abstained": code == "unknown",
     }
 
@@ -81,7 +82,7 @@ def local_model(client, name):
             response = client.post("/api/chat", json={
                 "model": name, "stream": False, "format": "json", "options": {"temperature": 0},
                 "messages": [
-                    {"role": "system", "content": "Classify synthetic evidence. Return only JSON fields code, action and citations. "
+                    {"role": "system", "content": "Classify synthetic evidence. Return only JSON fields code, action, citations, and operation for an exact receipt lookup. "
                      "Codes are stale_signoff, missing_dependency, committed_lost_reply and unknown. "
                      "Actions are refresh_review, manual_review, lookup_receipt and investigate. "
                      "Cite review/{unit}/{reference}/r{revision} or receipt/{id} from the evidence only."},
@@ -90,7 +91,7 @@ def local_model(client, name):
             })
             response.raise_for_status()
             result = json.loads(response.json()["message"]["content"])
-            return {key: result[key] for key in ("code", "action", "citations")}
+            return {key: result.get(key) for key in ("code", "action", "citations", "operation")}
         except (httpx.HTTPError, ValueError, TypeError, KeyError) as error:
             return {"error": type(error).__name__}
 

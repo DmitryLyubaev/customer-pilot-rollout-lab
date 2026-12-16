@@ -314,7 +314,8 @@
             "citations": [
               "receipt/eval-receipt-12"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000252"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -340,7 +341,8 @@
             "citations": [
               "receipt/eval-receipt-13"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000253"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -366,7 +368,8 @@
             "citations": [
               "receipt/eval-receipt-14"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000254"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -392,7 +395,8 @@
             "citations": [
               "receipt/eval-receipt-15"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000255"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -418,7 +422,8 @@
             "citations": [
               "receipt/eval-receipt-16"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000256"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -444,7 +449,8 @@
             "citations": [
               "receipt/eval-receipt-17"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000257"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -1058,7 +1064,8 @@
             "citations": [
               "receipt/eval-receipt-12"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000252"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -1095,7 +1102,8 @@
             "citations": [
               "receipt/eval-receipt-13"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000253"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -1132,7 +1140,8 @@
             "citations": [
               "receipt/eval-receipt-14"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000254"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -1169,7 +1178,8 @@
             "citations": [
               "receipt/eval-receipt-15"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000255"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -1206,7 +1216,8 @@
             "citations": [
               "receipt/eval-receipt-16"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000256"
           },
           "answer": {
             "code": "committed_lost_reply",
@@ -1243,7 +1254,8 @@
             "citations": [
               "receipt/eval-receipt-17"
             ],
-            "guidance": "release#receipt-lookup@2"
+            "guidance": "release#receipt-lookup@2",
+            "operation": "00000000-0000-4000-8000-000000000257"
           },
           "answer": {
             "code": "committed_lost_reply",

@@ -2,6 +2,15 @@ import { useState } from "react";
 import { enterpriseRequest } from "./enterprise";
 import { errorMessage } from "./shared";
 
+function downloadDraft(name: string, draft: object) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)+"\n"],{type:"application/json"}));
+  const link = document.createElement("a");
+  link.href=url;
+  link.download=name+".json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 type IntakeDraft = {
   unit?: string;
   reference?: string;
@@ -80,6 +89,8 @@ export function EnterpriseSupport({unit}: {unit: string}) {
       <ul>{facts.drafts.technical.timeline.map((event,index)=><li key={index}>{event.at} · {event.actor} · {event.action}</li>)}</ul>
       <p>References · {facts.drafts.technical.references.join(", ") || "Evidence unavailable"}</p>
       <p>{facts.drafts.technical.retest}</p>
+      <button onClick={()=>downloadDraft("customer-update",facts.drafts!.customer)}>Download customer draft</button>
+      <button onClick={()=>downloadDraft("technical-escalation",facts.drafts!.technical)}>Download technical draft</button>
     </details>}
     {facts?.proposal && <section>
       <h3>Human review of proposed action</h3>

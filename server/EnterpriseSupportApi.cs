@@ -14,14 +14,21 @@ internal static partial class EnterpriseApi
     private static async Task<IResult> AskSupport(string unit, HttpContext context, string operation, SupportReport input)
     {
         var actor = Actor(unit, context);
-        if (string.IsNullOrWhiteSpace(input.Report) || input.Report.Length > 500)
-            throw new EngagementError("report_required", "Describe one synthetic case in 500 characters or fewer.", 400);
-        if (!int.TryParse(Environment.GetEnvironmentVariable("PILOT_SUPPORT_PORT"), out var port) || port is < 1024 or > 65535)
+        if (string.IsNullOrWhiteSpace(input.Report) || input.Report.Trim().Length < 3 || input.Report.Length > 500)
+            throw new EngagementError("report_required", "Describe one synthetic case in 3 to 500 characters.", 400);
+        var token = Environment.GetEnvironmentVariable("PILOT_SUPPORT_TOKEN");
+        if (string.IsNullOrEmpty(token) ||
+            !int.TryParse(Environment.GetEnvironmentVariable("PILOT_SUPPORT_PORT"), out var port) || port is < 1024 or > 65535)
             throw new EngagementError("support_unavailable", "Start the local support service to draft an investigation.", 503);
         try
         {
             var endpoint = new Uri($"http://127.0.0.1:{port}/{operation}");
-            using var response = await SupportClient.PostAsJsonAsync(endpoint, new { unit, actor = actor.Id, report = input.Report }, context.RequestAborted);
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            {
+                Content = JsonContent.Create(new { unit, actor = actor.Id, report = input.Report })
+            };
+            request.Headers.Add("X-Lab-Support", token);
+            using var response = await SupportClient.SendAsync(request, context.RequestAborted);
             if (!response.IsSuccessStatusCode)
                 throw new EngagementError("support_unavailable", "The local support service could not read this report.", 503);
             var payload = await response.Content.ReadFromJsonAsync<JsonElement>(context.RequestAborted);
