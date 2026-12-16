@@ -33,16 +33,18 @@ export class ReviewLab {
         stdio:["ignore","pipe","pipe"] });
     this.worker.stdout?.on("data",bytes => {workerLog = (workerLog + String(bytes)).slice(-3000);});
     this.worker.stderr?.on("data",bytes => {workerLog = (workerLog + String(bytes)).slice(-3000);});
-    const deadline = Date.now()+35_000;
+    const startupBudget = process.platform === "win32" ? 70_000 : 35_000;
+    const deadline = Date.now()+startupBudget;
     try {
       while (Date.now()<deadline && this.worker.exitCode===null) {
         try {
-          const check = await fetch(this.api.origin + "/review-gateway/version",{ signal:AbortSignal.timeout(700) });
+          const probeBudget = Math.min(8_000,Math.max(1,deadline-Date.now()));
+          const check = await fetch(this.api.origin + "/review-gateway/version",{ signal:AbortSignal.timeout(probeBudget) });
           if (check.ok) return;
         } catch { /* Workerd is still starting. */ }
         await new Promise(resolve => setTimeout(resolve,200));
       }
-      throw new Error("Review Worker unavailable\n" + workerLog);
+      throw new Error("Review Worker unavailable after waiting up to " + startupBudget + " ms\n" + workerLog);
     } catch(error) {
       await this.stop();
       throw error;
