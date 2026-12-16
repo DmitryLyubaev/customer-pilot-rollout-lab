@@ -127,3 +127,88 @@ test("second team uses independent UAT, releases once, and can pause without cha
     expect(await wattle()).toEqual(prior);
   } finally {await app.stop();}
 });
+
+test("a previous receipt keeps the unresolved release on hold",async({page,request})=>{
+  test.skip(process.env.REVIEW_TEST!=="1","Start the local review dependencies");
+  test.setTimeout(110_000);
+  const app=new ReviewLab();
+  try {
+    await app.start();
+    await page.goto(app.origin+"/#review");
+    await prepare(page);
+    await button(page,"Release report").click();
+    const status=page.getByRole("status");
+    await expect(status.filter({hasText:"for revision 1"})).toBeVisible();
+    const operation=page.getByLabel("Original operation ID");
+    const older=await operation.inputValue();
+
+    const persona=page.getByLabel("Simulated persona");
+    await persona.selectOption("Preparer");
+    await button(page,"Replace bank schedule with B2").click();
+    for(const task of ["Cash review","Bank reconciliation"]) await button(page,"Submit "+task).click();
+    await persona.selectOption("Reviewer Sam");
+    for(const task of ["Cash review","Bank reconciliation"]) await button(page,"Approve "+task).click();
+    await persona.selectOption("Partner");
+    await button(page,"Record partner sign-off").click();
+    await expect(page.getByText("Sign-off r2 · Current")).toBeVisible();
+
+    const releasePath=app.origin+"/review-gateway/teams/wattle/WL-042/release";
+    let interrupted: {operation:string;revision:number;signOff:string}|undefined;
+    await page.route(releasePath, route=>{
+      interrupted=route.request().postDataJSON();
+      return route.abort("connectionreset");
+    },{times:1});
+    const release=button(page,"Release report");
+    const lookup=button(page,"Look up release receipt");
+    const hold=page.getByText("Receipt unverified.",{exact:false});
+    await release.click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(hold).toBeVisible();
+    const newer=await operation.inputValue();
+    expect(newer).not.toBe(older);
+    expect(interrupted).toMatchObject({operation:newer,revision:2});
+
+    await operation.fill(older);
+    await lookup.click();
+    await expect(status.filter({hasText:"for revision 1"})).toBeVisible();
+    await expect(lookup).toBeEnabled();
+    await expect(release).toBeDisabled();
+    await expect(hold).toBeVisible();
+
+    const retry=await request.post(releasePath,{data:interrupted,headers:{"X-Review-Actor":"wattle-partner"}});
+    expect(retry.ok(),await retry.text()).toBeTruthy();
+    await operation.fill(newer);
+    await lookup.click();
+    await expect(status.filter({hasText:"for revision 2"})).toBeVisible();
+    await expect(hold).toBeHidden();
+    await expect(page.getByText("2 durable receipts",{exact:true})).toBeVisible();
+    await expect(release).toBeDisabled();
+  } finally {await app.stop();}
+});
+
+test("an explanation expires when its evidence or review decisions change",async({page})=>{
+  test.skip(process.env.REVIEW_TEST!=="1","Start the local review dependencies");
+  test.setTimeout(100_000);
+  const app=new ReviewLab();
+  try {
+    await app.start();
+    await page.goto(app.origin+"/#review");
+    await prepare(page);
+    await page.getByLabel("Simulated persona").selectOption("Preparer");
+    const explain=button(page,"Read evidence explanation");
+    await explain.click();
+    const earlier=page.getByText(/Evidence B1, F1\./);
+    await expect(earlier).toBeVisible();
+    await button(page,"Replace bank schedule with B2").click();
+    await expect(page.getByRole("heading",{name:"Bank evidence comparison"})).toBeVisible();
+    await expect(earlier).toBeHidden();
+
+    await explain.click();
+    const current=page.getByText(/Evidence B1, B2, F1\./);
+    await expect(current).toBeVisible();
+    await button(page,"Submit Cash review").click();
+    const cash=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Cash review",exact:true})});
+    await expect(cash).toContainText("Submitted");
+    await expect(current).toBeHidden();
+  } finally {await app.stop();}
+});

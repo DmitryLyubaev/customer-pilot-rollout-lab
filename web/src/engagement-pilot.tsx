@@ -87,9 +87,12 @@ export function EngagementRelease({team,actor,row,workspace,signOff,onRefresh}: 
     <div className="eng-controls">
       <label>Original operation ID <input value={operation} onChange={e=>setOperation(e.target.value.trim())} /></label>
       <button disabled={busy || !operation} onClick={()=>void act(async()=>{
-        setConfirmed(await engagementRequest<ReleaseReceipt>(team,"/"+row.id+"/receipt/"+encodeURIComponent(operation),undefined,actor));
-        setHolding(false);
-        if (sessionStorage.getItem(pendingKey)===operation) sessionStorage.removeItem(pendingKey);
+        const receipt=await engagementRequest<ReleaseReceipt>(team,"/"+row.id+"/receipt/"+encodeURIComponent(operation),undefined,actor);
+        setConfirmed(receipt);
+        if (sessionStorage.getItem(pendingKey)===receipt.operation) {
+          sessionStorage.removeItem(pendingKey);
+          setHolding(false);
+        }
       })}>Look up release receipt</button>
     </div>
     {holding && <p className="eng-hold">Receipt unverified. Keep the hold and look up the original operation.</p>}

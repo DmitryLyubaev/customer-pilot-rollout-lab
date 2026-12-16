@@ -7,17 +7,24 @@ const aud = (value: number | null) => value === null ? "Absent" : "A$" + (value 
 const bank = [{ id:"L01",cents:12000 },{ id:"L02",cents:8000 }];
 const changed = [{ id:"L01",cents:10000 },{ id:"L02",cents:10000 }];
 const fee = [{ id:"F01",cents:2500 }];
+type Explanation = {draft:string;rulesOnly:string;certainty:string};
 
 export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace,layout}: {
   team:string;actor:string;row:Engagement;onBack:()=>void;onRefresh:()=>Promise<void>;workspace:Workspace;layout:"baseline"|"guided";
 }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
-  const [draft,setDraft] = useState<{draft:string;rulesOnly:string;certainty:string}>();
+  const [draft,setDraft] = useState<{snapshot:string;explanation:Explanation}>();
   const [reason,setReason] = useState("Checked the displayed engagement evidence");
   const preparer=actor.endsWith("-preparer"), partner=actor.endsWith("-partner");
   const reviewer=actor.endsWith("-sam") || actor.endsWith("-lee");
   const approval = row.signOffs?.findLast(signoff=>signoff.revision===row.revision);
+  const explanationSnapshot = JSON.stringify([
+    row.revision,
+    row.documents.map(doc=>[doc.revision,doc.digest]),
+    row.tasks.map(task=>[task.id,task.version]),
+  ]);
+  const currentExplanation = draft?.snapshot===explanationSnapshot ? draft.explanation : undefined;
 
   async function act(action?:()=>Promise<unknown>) {
     setBusy(true);
@@ -102,11 +109,12 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace,layo
       <ul>{row.signOffs?.map(record=><li key={record.id}>Sign-off r{record.revision} · {record.id===approval?.id?"Current":"Superseded"}</li>)}</ul>
       <ol>{row.history?.map(event=><li key={event.id}>{event.action} {event.task} · {event.actor} · {new Date(event.at).toISOString()} · {event.reason}</li>)}</ol>
       <button disabled={busy} onClick={()=>void act(async()=>{
-        setDraft(await engagementRequest(team,"/"+row.id+"/explanation",undefined,actor));
+        const explanation=await engagementRequest<Explanation>(team,"/"+row.id+"/explanation",undefined,actor);
+        setDraft({snapshot:explanationSnapshot,explanation});
       })}>Read evidence explanation</button>
-      {draft && <div>
-        <p><strong>Simulated draft for human review · {draft.certainty}</strong> {draft.draft}</p>
-        <p>Rules-only summary · {draft.rulesOnly}</p>
+      {currentExplanation && <div>
+        <p><strong>Simulated draft for human review · {currentExplanation.certainty}</strong> {currentExplanation.draft}</p>
+        <p>Rules-only summary · {currentExplanation.rulesOnly}</p>
       </div>}
       <small>Simulated team clock {workspace.now}</small>
     </section>
