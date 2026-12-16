@@ -98,7 +98,10 @@ internal sealed partial class EnterpriseStore
         var before = workspace.Cases.Count;
         var result = LoadMappedRows(workspace, preview.Rows, false);
         foreach (var row in workspace.Cases.Skip(before))
+        {
+            state.IntakeTimes.TryAdd(row.Source, workspace.Now);
             ApplyCashPolicy(unit, EngagementStore.Task(row, "cash"), state.Policy);
+        }
         foreach (var mapped in preview.Rows)
         {
             var row = workspace.Cases.SingleOrDefault(row => row.Source == mapped.Source && row.Id == mapped.Id);

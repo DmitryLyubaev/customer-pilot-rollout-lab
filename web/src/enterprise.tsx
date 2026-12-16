@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorMessage } from "./shared";
 import { EnterpriseReview } from "./engagement";
 import { EnterpriseSupport } from "./enterprise-support";
+import { EnterpriseOperations } from "./enterprise-operations";
 
 const units = ["harbour", "ridge", "plains"] as const;
 type Unit = (typeof units)[number];
@@ -56,15 +57,20 @@ export async function enterpriseRequest<T>(unit: string, role: string, path = ""
 
 export function EnterpriseView() {
   const [unit, setUnit] = useState<Unit>("harbour");
-  const [view, setView] = useState<"onboarding" | "review" | "support">("onboarding");
+  const [view, setView] = useState<"onboarding" | "review" | "support" | "operations">("onboarding");
+  const [initialReport,setInitialReport]=useState("");
   return <main className="workspace">
-    <label>Business unit <select value={unit} onChange={event => setUnit(event.target.value as Unit)}>
+    <label>Business unit <select value={unit} onChange={event => {setInitialReport("");setUnit(event.target.value as Unit);}}>
       {units.map(value => <option key={value} value={value}>{value[0]?.toUpperCase()}{value.slice(1)}</option>)}
     </select></label>
     <button aria-pressed={view==="onboarding"} onClick={() => setView("onboarding")}>Onboarding</button>
     <button aria-pressed={view==="review"} onClick={() => setView("review")}>Review queue</button>
-    <button aria-pressed={view==="support"} onClick={() => setView("support")}>Investigate a case</button>
-    {view==="support" ? <EnterpriseSupport key={unit} unit={unit} /> : view==="review" ?
+    <button aria-pressed={view==="support"} onClick={() => {setInitialReport("");setView("support");}}>Investigate a case</button>
+    <button aria-pressed={view==="operations"} onClick={() => setView("operations")}>Operations</button>
+    {view==="operations" ? <EnterpriseOperations key={unit} unit={unit} investigate={reference=>{
+      setInitialReport(unit+" "+reference+" needs a workflow check.");
+      setView("support");
+    }} /> : view==="support" ? <EnterpriseSupport key={unit+initialReport} unit={unit} initialReport={initialReport} /> : view==="review" ?
       <EnterpriseReview key={unit} unit={unit} /> : <EnterpriseDesk key={unit} unit={unit} />}
   </main>;
 }

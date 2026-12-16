@@ -19,8 +19,8 @@ type IntakeDraft = {
   clarification: string[];
 };
 
-export function EnterpriseSupport({unit}: {unit: string}) {
-  const [report,setReport] = useState("");
+export function EnterpriseSupport({unit, initialReport = ""}: {unit: string; initialReport?:string}) {
+  const [report,setReport] = useState(initialReport);
   const [draft,setDraft] = useState<IntakeDraft>();
   const [facts,setFacts] = useState<{evidence: {revision:number; mode:string; missingDependencies:string[]; receipts:unknown[]} | null; unknowns:string[];
     guidance?: {reference:string;excerpt:string}[]; lexicalBaseline?: {reference:string}[];

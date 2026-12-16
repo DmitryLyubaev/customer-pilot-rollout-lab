@@ -115,6 +115,7 @@ app.post("/teams/:team/:id/:command",async c => {
 });
 const enterprisePath = (unit: string) => "/api/enterprise/" + encodeURIComponent(unit);
 app.get("/enterprise/:unit", c => upstream(c,enterprisePath(c.req.param("unit"))));
+app.get("/enterprise/:unit/operations", c => upstream(c,enterprisePath(c.req.param("unit"))+"/operations"));
 app.get("/enterprise/:unit/decision", c => upstream(c,enterprisePath(c.req.param("unit"))+"/decision"));
 app.get("/enterprise/:unit/evidence/:reference", c =>
   upstream(c,enterprisePath(c.req.param("unit"))+"/evidence/"+encodeURIComponent(c.req.param("reference"))));

@@ -135,8 +135,12 @@ internal sealed partial class EngagementStore
     internal async Task<EngagementReceipt> Receipt(string team,string id,Guid operation,string actor)
     {
         EngagementActor.InTeam(team,actor);
-        var row=Case(await Read(team),id);
-        return row.Receipts.SingleOrDefault(r=>r.Operation==operation) ??
+        var snapshot = await Read(team);
+        var receipt = Case(snapshot,id).Receipts.SingleOrDefault(r=>r.Operation==operation) ??
             throw new EngagementError("outcome_unknown","The original release outcome is unknown. Keep the hold and retry lookup.",404);
+        if (snapshot.Enterprise is { } enterprise && enterprise.LostReplies.Contains(operation) &&
+            !enterprise.ReceiptVerifications.ContainsKey(operation))
+            await Change(team, workspace => workspace.Enterprise!.ReceiptVerifications.TryAdd(operation, workspace.Now));
+        return receipt;
     }
 }
