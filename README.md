@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.98 | Measure matched browser paths for import, review and recovery |
 | v1.0.0.97 | Offer scoped guidance with evidence-bound dismissals |
 | v1.0.0.96 | Separate stalled reviews, intentional holds and reported detours |
 | v1.0.0.95 | Count scoped workflow use from stable case events |

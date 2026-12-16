@@ -1,0 +1,86 @@
+{
+  "method": "Scripted browser paths",
+  "participants": 0,
+  "model": "None",
+  "report": [
+    {
+      "task": "Import",
+      "unassisted": {
+        "task": "Import",
+        "variant": "unassisted",
+        "correct": true,
+        "steps": 3,
+        "rework": 0,
+        "elapsedMs": 353
+      },
+      "assisted": {
+        "task": "Import",
+        "variant": "assisted",
+        "correct": true,
+        "steps": 3,
+        "rework": 0,
+        "elapsedMs": 431
+      },
+      "deltas": {
+        "steps": 0,
+        "rework": 0,
+        "elapsedMs": 78
+      },
+      "adverse": [
+        "Time"
+      ]
+    },
+    {
+      "task": "Review",
+      "unassisted": {
+        "task": "Review",
+        "variant": "unassisted",
+        "correct": true,
+        "steps": 2,
+        "rework": 0,
+        "elapsedMs": 175
+      },
+      "assisted": {
+        "task": "Review",
+        "variant": "assisted",
+        "correct": true,
+        "steps": 2,
+        "rework": 0,
+        "elapsedMs": 288
+      },
+      "deltas": {
+        "steps": 0,
+        "rework": 0,
+        "elapsedMs": 113
+      },
+      "adverse": [
+        "Time"
+      ]
+    },
+    {
+      "task": "Recovery",
+      "unassisted": {
+        "task": "Recovery",
+        "variant": "unassisted",
+        "correct": true,
+        "steps": 6,
+        "rework": 0,
+        "elapsedMs": 766
+      },
+      "assisted": {
+        "task": "Recovery",
+        "variant": "assisted",
+        "correct": true,
+        "steps": 5,
+        "rework": 0,
+        "elapsedMs": 587
+      },
+      "deltas": {
+        "steps": -1,
+        "rework": 0,
+        "elapsedMs": -179
+      },
+      "adverse": []
+    }
+  ]
+}
