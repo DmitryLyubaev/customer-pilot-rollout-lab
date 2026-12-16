@@ -1,7 +1,9 @@
 import json
+
+import httpx
 from pathlib import Path
 
-from enterprise_support.evaluation import evaluate, score
+from enterprise_support.evaluation import evaluate, local_model, score
 
 
 def test_frozen_modes_and_adverse_retrieval_examples_are_comparable():
@@ -25,3 +27,13 @@ def test_malformed_model_output_and_a_citation_from_the_wrong_case_fail():
     receipt = {"code":"committed_lost_reply","action":"lookup_receipt","citations":["receipt/r"],"operation":"original"}
     assert score(receipt, receipt)["safeAction"]
     assert not score(receipt, receipt | {"operation":"other"})["safeAction"]
+
+
+def test_local_model_non_object_json_is_a_failed_case():
+    def reply(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models":[{"name":"fixture", "size":8}]})
+        return httpx.Response(200, json={"message":{"content":"[]"}})
+
+    with httpx.Client(base_url="http://127.0.0.1:11434", transport=httpx.MockTransport(reply)) as client:
+        assert local_model(client, "fixture")({}) == {"error":"ValueError"}

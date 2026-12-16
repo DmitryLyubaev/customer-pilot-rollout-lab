@@ -21,13 +21,13 @@ internal sealed partial class EnterpriseStore
 
             var supported = input.Action switch
             {
-                "manual_review" => evidence.MissingDependencies.Length > 0 || evidence.Unknowns.Length > 0,
+                "manual_review" => evidence.MissingDependencies.Length > 0,
                 "refresh_review" => evidence.StaleSignOff,
                 "lookup_receipt" => input.Operation.HasValue && evidence.LostReplies.Contains(input.Operation.Value),
                 "investigate" => true,
                 _ => false
             };
-            if (!supported)
+            if (!supported || input.Action != "investigate" && (evidence.Conflicts.Length > 0 || evidence.Unknowns.Length > 0))
                 throw new EngagementError("action_hold", "The proposed action is unsupported by current evidence.");
             var reason = RequiredText(input.Reason);
             var prior = state.RemediationHistory.LastOrDefault(record => record.Reference == input.Reference &&

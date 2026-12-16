@@ -54,7 +54,12 @@ test("offline investigation uses a scoped read-only MCP source and reports expli
     const corrected=await request.post(root+"/source",{headers:{"X-Review-Actor":"harbour-preparer"},data:{revision:1,source:"KS-042",correction:"update-amount"}});
     expect(corrected.ok(),await corrected.text()).toBeTruthy();
     const conflict=await request.post(root+"/investigate",{headers,data:{report:"Harbour KR-042 has a blocked report"}});
-    expect(await conflict.json()).toMatchObject({diagnosis:{code:"unknown"},evidence:{conflicts:[expect.stringContaining("imported source differs")]}});
+    const conflicting=await conflict.json();
+    expect(conflicting).toMatchObject({diagnosis:{code:"unknown"},evidence:{conflicts:[expect.stringContaining("imported source differs")]}});
+    const unsupported=await request.post(root+"/remediation",{headers,data:{
+      reference:"KR-042",stamp:conflicting.evidence.stamp,action:"manual_review",decision:"Accepted",reason:"Attempt to bypass a conflict",
+    }});
+    expect(unsupported.status()).toBe(409);
     const evidenceDir=process.env.ENTERPRISE_SUPPORT_EVIDENCE_DIR;
     if(evidenceDir) await page.screenshot({path:resolve(evidenceDir,"support-audiences.png"),fullPage:true});
   } finally {

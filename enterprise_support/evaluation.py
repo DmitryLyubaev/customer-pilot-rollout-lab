@@ -91,6 +91,8 @@ def local_model(client, name):
             })
             response.raise_for_status()
             result = json.loads(response.json()["message"]["content"])
+            if not isinstance(result, dict):
+                raise ValueError("Expected a JSON object.")
             return {key: result.get(key) for key in ("code", "action", "citations", "operation")}
         except (httpx.HTTPError, ValueError, TypeError, KeyError) as error:
             return {"error": type(error).__name__}
