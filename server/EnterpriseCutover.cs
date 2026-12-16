@@ -54,7 +54,7 @@ internal sealed partial class EnterpriseStore
             throw new EngagementError("stale_checkpoint", "The source or policy moved. Fall back and reconcile the delta.");
         RequireReconciled(state);
         RequireSupervisor(unit, state);
-        var import = ApplyMapping(unit, workspace, state);
+        var import = ApplyMapping(unit, workspace, state, actor);
         RequireImported(import);
         workspace.Activated = true;
         workspace.Paused = false;
@@ -80,7 +80,7 @@ internal sealed partial class EnterpriseStore
         if (!state.PendingReconciliation || state.Mode != "Legacy")
             throw new EngagementError("transition_hold", "Fall back before reconciling the pending source delta.");
         RequireReconciled(state);
-        var delta = ApplyMapping(unit, workspace, state);
+        var delta = ApplyMapping(unit, workspace, state, actor);
         RequireImported(delta);
         state.PendingReconciliation = false;
         return RecordCheckpoint(state, new(Guid.NewGuid(), Candidate(state), state.SourceRevision,

@@ -4,7 +4,9 @@ import { errorMessage } from "./shared";
 
 type Counts = {eligible:number;manualTouches:number;rework:number;correctHandoffs:number;blocked:number};
 type LegacyBaseline = {seed:string;legacyEvidence:string;start:string;end:string;cohort:string[];counts:Counts;successCriteria:string[]};
-type Adoption = {unit:string;baseline:LegacyBaseline|null};
+type Usage = {workflow:string;eligible:number;started:number;completed:number;people:number;events:number;repeatPeople:number};
+type Action = {id:string;workflow:string;kind:string;reference:string;actor:string;role:string;at:string};
+type Adoption = {unit:string;baseline:LegacyBaseline|null;workflows:Usage[];events:Action[]};
 
 export function EnterpriseAdoption({unit}:{unit:string}) {
   const [data,setData]=useState<Adoption>();
@@ -43,6 +45,15 @@ export function EnterpriseAdoption({unit}:{unit:string}) {
         {baseline.counts.correctHandoffs} correct handoffs · {baseline.counts.blocked} blocked</p>
       <ul>{baseline.successCriteria.map(criterion=><li key={criterion}>{criterion}</li>)}</ul>
       <p>Frozen source comparison <code>{baseline.legacyEvidence}</code></p>
+      {data && <div className="eng-table"><table>
+        <caption>Observed synthetic workflow use</caption>
+        <thead><tr>{["Workflow","Eligible","Started","Completed","People","Events","Repeat people"].map(value=><th key={value} scope="col">{value}</th>)}</tr></thead>
+        <tbody>{data.workflows.map(row=><tr key={row.workflow}><th scope="row">{row.workflow}</th>
+          {[row.eligible,row.started,row.completed,row.people,row.events,row.repeatPeople].map((value,index)=><td key={index}>{value}</td>)}</tr>)}</tbody>
+      </table></div>}
+      {!!data?.events.length && <details><summary>Source events</summary><ol>{data.events.map(event=><li key={event.id}>
+        {event.at} · {event.reference} · {event.workflow} · {event.kind} · {event.actor} ({event.role})
+      </li>)}</ol></details>}
     </>}
   </section>;
 }

@@ -77,12 +77,12 @@ internal sealed partial class EnterpriseStore
         return Map(state, proposed);
     }
 
-    internal Task<ImportReconciliation> ImportMapped(string unit) =>
+    internal Task<ImportReconciliation> ImportMapped(string unit, string? actor = null) =>
         Change(unit, (workspace, state) =>
         {
             if (state.Mode != "Legacy" || state.PendingReconciliation)
                 throw new EngagementError("import_hold", "Use the current cutover or reconciliation checkpoint.");
-            return ApplyMapping(unit, workspace, state);
+            return ApplyMapping(unit, workspace, state, actor ?? unit + "-preparer");
         });
 
     private static ImportReconciliation LoadMappedRows(EngagementWorkspace workspace, MappedSource[] rows, bool dryRun)
@@ -93,7 +93,7 @@ internal sealed partial class EnterpriseStore
         return EngagementImport.Apply(workspace, new(csv, dryRun));
     }
 
-    private static ImportReconciliation ApplyMapping(string unit, EngagementWorkspace workspace, EnterpriseState state)
+    private static ImportReconciliation ApplyMapping(string unit, EngagementWorkspace workspace, EnterpriseState state, string actor)
     {
         var preview = Map(state);
         var before = workspace.Cases.Count;
@@ -101,6 +101,7 @@ internal sealed partial class EnterpriseStore
         foreach (var row in workspace.Cases.Skip(before))
         {
             state.IntakeTimes.TryAdd(row.Source, workspace.Now);
+            state.IntakeActors.TryAdd(row.Source, actor);
             ApplyCashPolicy(unit, EngagementStore.Task(row, "cash"), state.Policy);
         }
         foreach (var mapped in preview.Rows)

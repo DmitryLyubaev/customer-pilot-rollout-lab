@@ -173,6 +173,7 @@ internal sealed partial class EngagementStore
             var row=Case(workspace,id);
             if (!row.Receipts.Any(receipt => receipt.Operation == operation)) return false;
             state.ReceiptVerifications.Add(operation, workspace.Now);
+            state.ReceiptVerifiers.TryAdd(operation, actor);
             if (row.PendingReceiptOperation == operation) row.PendingReceiptOperation = null;
             EnterpriseStore.IncidentRecovery(state, workspace.Now, actor, id, operation, outcome);
             return true;

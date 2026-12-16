@@ -38,8 +38,7 @@ internal static partial class EnterpriseApi
         });
         api.MapPost("/{unit}/import", (string unit, EnterpriseStore store, HttpContext context) =>
         {
-            Actor(unit, context, "preparer");
-            return store.ImportMapped(unit);
+            return store.ImportMapped(unit, Actor(unit, context, "preparer").Id);
         });
         api.MapPost("/{unit}/readiness", (string unit, EnterpriseStore store, HttpContext context) =>
         {
