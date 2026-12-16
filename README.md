@@ -1,5 +1,13 @@
 # Customer Pilot Rollout Lab
 
+## Engagement review | Can I release this report?
+
+Wattle Ledger signed off WL-042 before a bank schedule changed. The two allocations move from A$120/A$80 to A$100/A$100 while the total remains A$200. Cash and bank reconciliation need a fresh review. Approval of unchanged fee schedule F1 still stands. The partner's old sign-off is superseded and release stays held.
+
+Run `npm run review-demo` with Node.js 24, .NET 10 and Docker Compose v2. Begin with the [90-second incident](docs/engagement-walkthrough.md#90-second-incident) or run the [five-minute rehearsal](docs/engagement-walkthrough.md#five-minute-rehearsal) to reassign a review and look up the original release receipt after a lost reply and restart.
+
+[Before](docs/evidence/engagement/before.png) · [Changed allocations](docs/evidence/engagement/comparison.png) · [Pilot brief](docs/engagement-brief.md) · [Support runbook](docs/engagement-support.md) · [Usability rehearsal](docs/engagement-usability.md) · [Verification](docs/engagement-verification.md)
+
 ## Finance pilot | Can I release these invoices?
 
 Two customers would receive the wrong amounts even though both systems total A$200. The finance desk starts with a read-only preview, checks each work order and recovers an original invoice receipt after a lost response.
@@ -45,6 +53,18 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.72 | Compare matched usability tasks and document the review rehearsal |
+| v1.0.0.71 | Measure completed work rework and abandonment with a labelled fixture |
+| v1.0.0.70 | Gate a second team through UAT and recover original release receipts |
+| v1.0.0.69 | Escalate overdue reviews once and reassign the active decision |
+| v1.0.0.68 | Expose read-only evidence and a simulated explanation |
+| v1.0.0.67 | Show changed bank allocations and their unchanged total |
+| v1.0.0.66 | Reopen dependent reviews and reject stale decisions |
+| v1.0.0.65 | Bind reviews and partner sign-off to current evidence |
+| v1.0.0.64 | Keep immutable schedules and explicit review dependencies |
+| v1.0.0.63 | Resolve review personas and enforce team scope on the API |
+| v1.0.0.62 | Open imported engagements from a filtered review queue |
+| v1.0.0.61 | Dry-run and reconcile imported engagement work |
 | v1.0.0.60 | Record supervisor go no-go and disable new billing without losing receipts |
 | v1.0.0.59 | Measure missed discrepancies and benchmark indexed matching |
 | v1.0.0.58 | Resume bounded comparison pages from a durable checkpoint |

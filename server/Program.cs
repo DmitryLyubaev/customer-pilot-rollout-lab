@@ -19,6 +19,8 @@ builder.Services.AddSingleton<RecoveryStore>();
 builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddSingleton<DispatcherClient>();
 builder.Services.AddSingleton<SouthService>();
+var reviewEnabled = Environment.GetEnvironmentVariable("PILOT_ENGAGEMENT") == "1" && schema != "pilot";
+if (reviewEnabled) builder.Services.AddSingleton<EngagementStore>();
 var billingEnabled = Environment.GetEnvironmentVariable("PILOT_BILLING") == "1" && schema != "pilot";
 if (billingEnabled)
 {
@@ -44,6 +46,8 @@ builder.Services.AddOpenTelemetry()
                 context.Request.Path.StartsWithSegments("/api/support") ||
                 context.Request.Path.StartsWithSegments("/api/south") ||
                 context.Request.Path.StartsWithSegments("/api/billing") ||
+                context.Request.Path.StartsWithSegments("/review-gateway") ||
+                context.Request.Path.StartsWithSegments("/api/engagements") ||
                 context.Request.Path.StartsWithSegments("/api/rivergum") ||
                 context.Request.Path.StartsWithSegments("/api/recovery"));
         if (exportTelemetry) tracing.AddOtlpExporter(options => options.Protocol = OtlpExportProtocol.HttpProtobuf);
@@ -64,6 +68,11 @@ app.Use(async (context, next) =>
     try
     {
         await next();
+    }
+    catch (EngagementError error)
+    {
+        context.Response.StatusCode = error.Status;
+        await context.Response.WriteAsJsonAsync(new { code = error.Code, error = error.Message, releaseBlocked = true });
     }
     catch (RolloutConflict error)
     {
@@ -114,5 +123,11 @@ else
 
 if (billingEnabled) app.MapBilling();
 else app.MapGet("/api/billing", () => new { enabled = false });
+
+if (reviewEnabled)
+{
+    app.MapEngagements();
+    app.MapReviewGateway(Environment.GetEnvironmentVariable("PILOT_REVIEW_WORKER"));
+}
 
 app.Run();
