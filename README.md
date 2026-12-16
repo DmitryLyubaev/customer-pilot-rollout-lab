@@ -4,7 +4,7 @@
 
 Kestrel Review Services is a synthetic three-unit rehearsal. Start with a blocked cutover, reconcile the individual source rows and bind the partner's GO to the reviewed candidate. Harbour can switch while Ridge and Plains continue on legacy.
 
-Run `npm run enterprise-demo` with Node.js 24, .NET 10 and local Docker Compose. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png)
+Run `npm run enterprise-demo` with Node.js 24, .NET 10 and local Docker Compose. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png) · [Support](docs/enterprise-support.md) · [Evaluation](docs/enterprise-evaluation.md) · [Gate 2 verification](docs/enterprise-v86-verification.md)
 
 ## Engagement review | Can I release this report?
 
