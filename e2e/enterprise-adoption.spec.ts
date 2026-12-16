@@ -9,6 +9,35 @@ async function adoption(request:import("@playwright/test").APIRequestContext, la
   return response.json();
 }
 
+test("guidance is scoped, expires with evidence and dismissal never clears a hold",async({request})=>{
+  const lab=new LabServer();
+  try {
+    await lab.start(undefined,{PILOT_ENTERPRISE:"1"});
+    const harbour=unitApi(request,lab);
+    const before=await harbour.get().then(r=>r.json());
+    const initial=await adoption(request,lab);
+    const map=initial.guidance.find((item:{kind:string})=>item.kind==="mapping");
+    expect(map).toMatchObject({reference:"KS-052",destination:"onboarding"});
+    expect((await harbour.post("dismiss-guidance",{id:map.id},"preparer")).status()).toBe(403);
+    expect((await harbour.post("dismiss-guidance",{id:map.id})).ok()).toBeTruthy();
+    expect((await adoption(request,lab)).guidance).toEqual([]);
+    expect(await harbour.get().then(r=>r.json())).toEqual(before);
+    await harbour.post("mapping",{...before.mapping,amountColumn:"forecast"});
+    const refreshed=await adoption(request,lab);
+    expect(refreshed.guidance[0].id).not.toBe(map.id);
+    expect((await harbour.post("dismiss-guidance",{id:map.id})).status()).toBe(409);
+
+    await harbour.post("import",{},"preparer");
+    await signNative(request,lab);
+    const review=await reviewHttp(request,lab);
+    await review("/KR-042/evidence","preparer",{schedule:"B",lines:[{id:"L01",cents:10000}],reason:"Updated schedule"});
+    expect((await adoption(request,lab)).guidance).toEqual(expect.arrayContaining([expect.objectContaining({
+      kind:"review",reference:"KR-042",destination:"review",
+    })]));
+    expect((await adoption(request,lab,"ridge")).guidance).toEqual([]);
+  }finally{await lab.stop();}
+});
+
 test("friction separates intentional holds, resumed work and repeated case exports",async({request})=>{
   const lab=new LabServer();
   try {

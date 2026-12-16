@@ -10,13 +10,14 @@ internal sealed partial class EnterpriseState
 
 internal sealed partial class EnterpriseStore
 {
-    internal async Task<object> Adoption(string unit)
+    internal async Task<object> Adoption(string unit, string actor)
     {
         var workspace = await engagements.Read(unit);
         var state = Scope(unit, workspace.Enterprise);
         var observed = MeasureAdoption(unit, workspace, state);
         return new { unit, baseline = state.Baseline, observed.Events, observed.Workflows,
-            friction = Friction(workspace, state, observed.Events) };
+            friction = Friction(workspace, state, observed.Events),
+            guidance = Guides(workspace,state).Where(item => !state.GuidanceDismissals.Contains(Dismissal(actor,item.Id))).ToArray() };
     }
 
     internal Task<LegacyBaseline> FreezeBaseline(string unit) => Change(unit, (_, state) =>

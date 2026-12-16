@@ -69,7 +69,10 @@ export function EnterpriseView() {
     <button aria-pressed={view==="support"} onClick={() => {setInitialReport("");setView("support");}}>Investigate a case</button>
     <button aria-pressed={view==="operations"} onClick={() => setView("operations")}>Operations</button>
     <button aria-pressed={view==="adoption"} onClick={() => setView("adoption")}>Adoption</button>
-    {view==="adoption" ? <EnterpriseAdoption key={unit} unit={unit} /> : view==="operations" ? <EnterpriseOperations key={unit} unit={unit} investigate={reference=>{
+    {view==="adoption" ? <EnterpriseAdoption key={unit} unit={unit} follow={guide=>{
+      if(guide.destination==="support") setInitialReport(unit+" "+guide.reference+" unverified receipt "+guide.operation);
+      setView(guide.destination);
+    }} /> : view==="operations" ? <EnterpriseOperations key={unit} unit={unit} investigate={reference=>{
       setInitialReport(unit+" "+reference+" needs a workflow check.");
       setView("support");
     }} /> : view==="support" ? <EnterpriseSupport key={unit+initialReport} unit={unit} initialReport={initialReport} /> : view==="review" ?

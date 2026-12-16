@@ -66,6 +66,8 @@ test("the incident exercise caps failed sends and recovers only the current rece
       expect(refused.status()).toBe(409);
       expect(await refused.json()).toMatchObject({code:"unverified_receipt"});
     }
+    const advice=await request.get(lab.origin+"/api/enterprise/harbour/adoption",{headers}).then(r=>r.json());
+    expect(advice.guidance).toEqual(expect.arrayContaining([expect.objectContaining({kind:"receipt",operation:current})]));
     const third=await signNative(request,lab,"harbour","KR-042",10000);
     const blocked=await send(third,randomUUID());
     expect(blocked.status()).toBe(409);

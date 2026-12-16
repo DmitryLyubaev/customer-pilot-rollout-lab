@@ -8,9 +8,11 @@ type LegacyBaseline = {seed:string;legacyEvidence:string;start:string;end:string
 type Usage = {workflow:string;eligible:number;started:number;completed:number;people:number;events:number;repeatPeople:number};
 type Action = {id:string;workflow:string;kind:string;reference:string;actor:string;role:string;at:string};
 type Friction = {reference:string;state:string;resumed:boolean;exports:number;manual:number;hypothesis:string|null};
-type Adoption = {unit:string;baseline:LegacyBaseline|null;workflows:Usage[];events:Action[];friction:Friction[]};
+export type Guide = {id:string;kind:"mapping"|"review"|"receipt";reference:string;explanation:string;
+  destination:"onboarding"|"review"|"support";operation?:string};
+type Adoption = {unit:string;baseline:LegacyBaseline|null;workflows:Usage[];events:Action[];friction:Friction[];guidance:Guide[]};
 
-export function EnterpriseAdoption({unit}:{unit:string}) {
+export function EnterpriseAdoption({unit,follow}:{unit:string;follow:(guide:Guide)=>void}) {
   const [data,setData]=useState<Adoption>();
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
@@ -38,6 +40,14 @@ export function EnterpriseAdoption({unit}:{unit:string}) {
     <h2>Adoption and outcomes</h2>
     <button onClick={()=>setRevision(value=>value+1)}>Refresh adoption evidence</button>
     {error && <p role="alert">{error}</p>}
+    {!!data?.guidance.length && <section>
+      <h3>Contextual guidance</h3>
+      <ul>{data.guidance.map(guide=><li key={guide.id}>
+        <p>{guide.reference} · {guide.explanation}</p>
+        <button onClick={()=>follow(guide)}>Open {guide.kind} guidance for {guide.reference}</button>
+        <button disabled={busy} onClick={()=>void action("/dismiss-guidance",{id:guide.id})}>Dismiss guidance for {guide.reference}</button>
+      </li>)}</ul>
+    </section>}
     {!baseline && <>
       <p>Capture and freeze the legacy cohort before reading outcomes.</p>
       <button disabled={busy} onClick={()=>void action("/baseline")}>Freeze legacy cohort</button>

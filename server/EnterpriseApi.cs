@@ -74,9 +74,10 @@ internal static partial class EnterpriseApi
             store.RecordRemediation(unit, Actor(unit, context, "partner").Id, input));
         api.MapGet("/{unit}/adoption", (string unit, EnterpriseStore store, HttpContext context) =>
         {
-            Actor(unit, context, "partner");
-            return store.Adoption(unit);
+            return store.Adoption(unit, Actor(unit, context, "partner").Id);
         });
+        api.MapPost("/{unit}/dismiss-guidance", (string unit, DismissGuide input, EnterpriseStore store, HttpContext context) =>
+            store.Dismiss(unit, Actor(unit, context, "partner").Id, input));
         api.MapPost("/{unit}/usage-action", (string unit, UsageAction input, EnterpriseStore store, HttpContext context) =>
             store.RecordUsage(unit, Actor(unit, context, "partner").Id, input));
         api.MapPost("/{unit}/baseline", (string unit, EnterpriseStore store, HttpContext context) =>
