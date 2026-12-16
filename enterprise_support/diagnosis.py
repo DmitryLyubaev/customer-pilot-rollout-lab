@@ -29,7 +29,7 @@ def diagnose(report: str, evidence: dict | None) -> dict:
         receipt = eligible[0]
         return finding("committed_lost_reply",
                        f"The recorded release committed before its reply was lost. Look up {receipt['operation']}.",
-                       "lookup_receipt", ["receipt/" + receipt["id"]])
+                       "lookup_receipt", ["receipt/" + receipt["id"]]) | {"operation": receipt["operation"]}
     if operations and receipts and not any(receipt["operation"] in operations for receipt in receipts):
         return finding("unknown", "The receipt belongs to a different operation. Keep this operation held.", "investigate")
 

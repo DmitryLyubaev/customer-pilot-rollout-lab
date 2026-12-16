@@ -312,3 +312,29 @@ test("a ready Ridge is gated and overlapping IDs stay unit-scoped", async ({requ
     await server.stop();
   }
 });
+
+test("a support decision binds operator and action to current scoped evidence", async ({request})=>{
+  const server = new LabServer();
+  try {
+    await server.start(undefined, {PILOT_ENTERPRISE:"1"});
+    const api=unitApi(request,server);
+    expect((await api.post("import",{},"preparer")).ok()).toBeTruthy();
+    const headers={"X-Review-Actor":"harbour-partner"};
+    const getEvidence=()=>request.get(server.origin+"/api/enterprise/harbour/evidence/KR-042",{headers}).then(r=>r.json());
+    const first=await getEvidence();
+    const review=await reviewHttp(request,server);
+    await review("/KR-042/evidence","preparer",{schedule:"B",lines:[{id:"L01",cents:12000}],reason:"Source attached"});
+    const input={reference:"KR-042",stamp:first.stamp,action:"manual_review",decision:"Accepted",reason:"Fee evidence is still missing"};
+    const declined=await api.post("remediation",input);
+    expect(declined.status()).toBe(409);
+    expect(await declined.json()).toMatchObject({code:"stale_support"});
+    const current=await getEvidence();
+    expect((await api.post("remediation",{...input,stamp:current.stamp},"preparer")).status()).toBe(403);
+    const accepted=await api.post("remediation",{...input,stamp:current.stamp});
+    expect(accepted.status()).toBe(200);
+    expect(await accepted.json()).toMatchObject({actor:"harbour-partner",action:"manual_review",stamp:current.stamp,decision:"Accepted"});
+    expect(await getEvidence()).toEqual(current);
+  } finally {
+    await server.stop();
+  }
+});

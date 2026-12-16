@@ -37,6 +37,7 @@ class Investigation(TypedDict, total=False):
     indexVersion: str
     guidance: list[dict]
     lexicalBaseline: list[dict]
+    proposal: dict | None
 
 
 def intake_node(state: Investigation):
@@ -53,12 +54,30 @@ def collect(state: Investigation):
     return {"evidence": evidence, "unknowns": evidence.get("unknowns", []) if evidence else ["Scoped evidence unavailable"]}
 
 
+def proposal_for(outcome: dict, evidence: dict | None) -> dict | None:
+    if not evidence:
+        return None
+    action = outcome["action"]
+    prerequisites = {
+        "lookup_receipt": "Confirm the selected pending operation ID in the review workspace.",
+        "manual_review": "Ask the assigned owner to provide the missing current schedule.",
+        "refresh_review": "Compare the current evidence and send the affected reviews for approval.",
+        "investigate": "Obtain the missing scoped record before choosing an action.",
+    }
+    return {
+        "action": action, "reference": evidence["reference"], "stamp": evidence["stamp"],
+        "operation": outcome.get("operation"), "prerequisite": prerequisites[action],
+        "risk": "A release may be repeated or use superseded evidence if the current hold is bypassed.",
+    }
+
+
 def conclude(state: Investigation):
     draft = state["draft"]
     evidence = state.get("evidence")
+    outcome = diagnose(draft.symptom, evidence)
     return {
         "evidence": evidence, "unknowns": state.get("unknowns", []),
-        "diagnosis": diagnose(draft.symptom, evidence),
+        "diagnosis": outcome, "proposal": proposal_for(outcome, evidence),
         **retrieve(draft.symptom if not draft.clarification else "", evidence),
     }
 

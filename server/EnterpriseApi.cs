@@ -8,7 +8,8 @@ internal static partial class EnterpriseApi
             Actor(unit, context);
             var state = await store.Read(unit);
             return new { unit, state.Mode, state.Discovery, state.Policy, state.Mapping, state.SourceRevision, state.Readiness, state.ReadinessCurrent, state.Comparison, state.ComparisonCurrent,
-                state.Checkpoint, state.PendingReconciliation, state.Acceptance, Decision = EnterpriseStore.Decision(unit, state) };
+                state.Checkpoint, state.PendingReconciliation, state.Acceptance, Decision = EnterpriseStore.Decision(unit, state),
+                state.RemediationHistory };
         });
         api.MapPost("/{unit}/discovery", (string unit, DiscoveryResolution input, EnterpriseStore store, HttpContext context) =>
             store.Resolve(unit, Actor(unit, context, "partner").Id, input));
@@ -70,6 +71,8 @@ internal static partial class EnterpriseApi
             Actor(unit, context);
             return store.Evidence(unit, reference);
         });
+        api.MapPost("/{unit}/remediation", (string unit, RemediationInput input, EnterpriseStore store, HttpContext context) =>
+            store.RecordRemediation(unit, Actor(unit, context, "partner").Id, input));
         api.MapGet("/{unit}/decision", async (string unit, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context);

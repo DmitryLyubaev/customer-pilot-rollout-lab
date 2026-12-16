@@ -15,15 +15,35 @@ export function EnterpriseSupport({unit}: {unit: string}) {
   const [draft,setDraft] = useState<IntakeDraft>();
   const [facts,setFacts] = useState<{evidence: {revision:number; mode:string; missingDependencies:string[]; receipts:unknown[]} | null; unknowns:string[];
     guidance?: {reference:string;excerpt:string}[]; lexicalBaseline?: {reference:string}[];
-    diagnosis?: {code:string;message:string;action:string;citations:string[];uncertain:boolean} }>();
+    diagnosis?: {code:string;message:string;action:string;citations:string[];uncertain:boolean};
+    proposal?: {action:string;reference:string;stamp:string;operation?:string;prerequisite:string;risk:string} | null }>();
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
+  const [reason,setReason] = useState("");
+  const [decision,setDecision] = useState("");
+
+  async function record(outcome: "Accepted" | "Declined") {
+    if (!facts?.proposal) return;
+    setBusy(true);
+    setError("");
+    setDecision("");
+    try {
+      const saved=await enterpriseRequest<{decision:string;actor:string}>(unit,"partner","/remediation",
+        {...facts.proposal,decision:outcome,reason});
+      setDecision(saved.decision+" by "+saved.actor);
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function read(investigate = false) {
     setBusy(true);
     setError("");
     setDraft(undefined);
     setFacts(undefined);
+    setDecision("");
     try {
       if (investigate) {
         const result = await enterpriseRequest<NonNullable<typeof facts> & {draft:IntakeDraft}>(unit,"partner","/investigate",{report});
@@ -49,6 +69,14 @@ export function EnterpriseSupport({unit}: {unit: string}) {
       <h3>{facts.diagnosis.uncertain ? "Cause unverified" : "Supported diagnosis"}</h3>
       <p>{facts.diagnosis.message}</p>
       {!!facts.diagnosis.citations.length && <p>Evidence · {facts.diagnosis.citations.join(", ")}</p>}
+    </section>}
+    {facts?.proposal && <section>
+      <h3>Human review of proposed action</h3>
+      <p>{facts.proposal.prerequisite}</p><p>{facts.proposal.risk}</p>
+      <label>Operator rationale <input maxLength={160} value={reason} onChange={event=>setReason(event.target.value)} /></label>
+      <button disabled={busy || !reason.trim()} onClick={()=>void record("Accepted")}>Record acceptance</button>
+      <button disabled={busy || !reason.trim()} onClick={()=>void record("Declined")}>Record decline</button>
+      {decision && <p role="status">{decision}</p>}
     </section>}
     {facts?.unknowns.map(unknown=><p key={unknown}>{unknown}</p>)}
     {!!facts?.guidance?.length && <details>
