@@ -11,7 +11,7 @@ public sealed partial class EngagementTests
         Assert.Equal(original.Digest,repeat.Digest);
         Assert.Equal("B2",newer.Revision);
         Assert.NotEqual(original.Digest,newer.Digest);
-        var row = Assert.Single((await Store.Read(Team)).Cases.Where(c=>c.Id=="WL-042"));
+        var row = Assert.Single((await Store.Read(Team)).Cases,c=>c.Id=="WL-042");
         Assert.Equal(new[] { "B1","B2" },row.Documents.Select(d=>d.Revision));
         Assert.Equal(original.Digest,row.Documents[0].Digest);
         Assert.Equal(original.Lines,row.Documents[0].Lines);

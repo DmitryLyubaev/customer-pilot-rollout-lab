@@ -8,8 +8,8 @@ const bank = [{ id:"L01",cents:12000 },{ id:"L02",cents:8000 }];
 const changed = [{ id:"L01",cents:10000 },{ id:"L02",cents:10000 }];
 const fee = [{ id:"F01",cents:2500 }];
 
-export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
-  team:string;actor:string;row:Engagement;onBack:()=>void;onRefresh:()=>Promise<void>;workspace:Workspace;
+export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace,layout}: {
+  team:string;actor:string;row:Engagement;onBack:()=>void;onRefresh:()=>Promise<void>;workspace:Workspace;layout:"baseline"|"guided";
 }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -40,6 +40,8 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
 
   const compare=row.comparison;
   const held=workspace.paused || (team!=="wattle" && !workspace.activated);
+  const overdue = partner && Date.parse(workspace.now) >= Date.parse(row.due)
+    ? row.tasks.find(task => task.state !== "Approved") : undefined;
   return <>
     <section className="eng-card">
       <button onClick={onBack}>Back to queue</button>
@@ -65,6 +67,10 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
           <button disabled={busy} onClick={()=>void act(()=>engagementRequest(team,"/advance",{minutes:35},actor))}>
             Advance team clock 35 minutes</button></>}
       </div>
+      {layout === "guided" && overdue && <aside className="eng-next" aria-label="Next review action">
+        <p><strong>{overdue.label} is overdue</strong> · Current reviewer {overdue.assignee ?? team+"-sam"}</p>
+        <button onClick={()=>document.getElementById("review-task-"+overdue.id)?.focus()}>Go to overdue review</button>
+      </aside>}
       <div className="eng-grid">{row.tasks.map(task => <article key={task.id} tabIndex={-1} id={"review-task-"+task.id}>
         <h3>{task.label}</h3>
         <p><strong>{task.state}</strong></p>

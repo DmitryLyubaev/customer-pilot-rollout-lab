@@ -28,9 +28,13 @@ jobs:
           BILLING_OTLP_ENDPOINT: ""
       - run: docker compose exec -T billing-simulator vendor/bin/phpunit --bootstrap vendor/autoload.php tests
       - run: node --test tests/billing-draft.test.mjs
+      - run: npm run test:review-worker
+        env:
+          WRANGLER_SEND_METRICS: "false"
       - run: dotnet test tests/PilotRollout.Tests/PilotRollout.Tests.csproj --configuration Release --no-restore
       - run: npm test
         env:
           BILLING_TEST: "1"
+          REVIEW_TEST: "1"
       - run: docker compose --profile billing down --volumes
         if: always()

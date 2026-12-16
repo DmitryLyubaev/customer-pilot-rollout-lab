@@ -13,6 +13,7 @@
     "billing:benchmark": "node scripts/billing-benchmark.mjs",
     "support": "node mcp/read.ts",
     "billing-support": "node mcp/billing-read.ts",
+    "review-demo": "node scripts/demo.mjs --review",
     "review-support": "node mcp/review-read.ts",
     "test:review-worker": "vitest run --config review-worker/vitest.config.ts",
     "build": "tsc --noEmit && vite build web && dotnet build server/PilotRollout.csproj --configuration Release --nologo",

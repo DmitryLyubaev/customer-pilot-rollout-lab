@@ -7,6 +7,7 @@ import "./engagement.css";
 
 export function EngagementView() {
   const [team,setTeam] = useState("wattle");
+  const [layout,setLayout] = useState<"baseline"|"guided">("guided");
   const [actor,setActor] = useState("wattle-preparer");
   const [workspace,setWorkspace] = useState<Workspace>();
   const [result,setResult] = useState<ImportResult>();
@@ -55,10 +56,13 @@ export function EngagementView() {
         <option value={team+"-preparer"}>Preparer</option><option value={team+"-sam"}>Reviewer Sam</option>
         <option value={team+"-lee"}>Reviewer Lee</option><option value={team+"-partner"}>Partner</option>
       </select></label>
+      <label>Review layout <select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}>
+        <option value="guided">Guided</option><option value="baseline">Baseline</option>
+      </select></label>
     </div>
     {error && <p role="alert" className="eng-hold">{error}</p>}
     {selectedCase && workspace ? <EngagementDetail key={team+"/"+selectedCase.id} team={team} actor={actor} row={selectedCase}
-      onBack={()=>setSelected(undefined)} onRefresh={refresh} workspace={workspace} /> : <>
+      onBack={()=>setSelected(undefined)} onRefresh={refresh} workspace={workspace} layout={layout} /> : <>
       <section className="eng-card">
         <h2>Engagement queue</h2>
         <div className="eng-controls">

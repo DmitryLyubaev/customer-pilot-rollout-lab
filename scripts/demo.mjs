@@ -15,11 +15,15 @@ function run(program, args) {
 
 const south = process.argv.includes("--south");
 const billing = process.argv.includes("--billing");
+const review = process.argv.includes("--review");
+const workerPort = "8791";
 const env = {
   ...Object.fromEntries(Object.entries(process.env).filter(([key]) =>
     !/^(OTEL_|PILOT_DB_|ASPNETCORE_URLS$)/i.test(key))),
   PILOT_SOUTH: south ? "1" : "0",
   PILOT_BILLING: billing ? "1" : "0",
+  PILOT_ENGAGEMENT: review ? "1" : "0",
+  PILOT_REVIEW_WORKER: review ? "http://127.0.0.1:" + workerPort : "",
   PILOT_DB_SCHEMA: "pilot_demo_" + randomBytes(10).toString("hex"),
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:14318",
   OTEL_BSP_SCHEDULE_DELAY: "250",
@@ -30,10 +34,11 @@ run(docker, [...compose, "up", "-d", "--wait", ...(billing ? ["--build", "postgr
 const keeper = wsl && spawn(docker, [...compose, "logs", "--follow", "--tail", "0", "postgres"],
   { windowsHide: true, stdio: "ignore" });
 let child;
+let worker;
 let closing = false;
 const input = createInterface({ input: process.stdin });
 function start() {
-  console.log("Open http://127.0.0.1:5080/#" + (billing ? "billing" : south ? "south" : "dispatch") +
+  console.log("Open http://127.0.0.1:5080/#" + (review ? "review" : billing ? "billing" : south ? "south" : "dispatch") +
     " after startup. Type restart to keep this pilot or quit to stop.");
   const app = spawn("dotnet", ["server/bin/Release/net10.0/PilotRollout.dll", "--urls", "http://127.0.0.1:5080"],
     { env, windowsHide: true, stdio: ["ignore", "inherit", "inherit"] });
@@ -57,6 +62,19 @@ async function stop() {
 try {
   run(process.execPath, [process.env.npm_execpath, "ci", "--no-audit", "--no-fund"]);
   run(process.execPath, [process.env.npm_execpath, "run", "build"]);
+  if (review) {
+    worker = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--config",
+      "review-worker/wrangler.jsonc", "--local", "--ip", "127.0.0.1", "--port", workerPort,
+      "--var", "REVIEW_API:http://127.0.0.1:5080", "--var", "REVIEW_OTLP:http://127.0.0.1:14318"],
+      { env: { ...env, WRANGLER_SEND_METRICS:"false", WRANGLER_HIDE_BANNER:"true" },
+        windowsHide:true, stdio:["ignore","inherit","inherit"] });
+    worker.on("exit", code => {
+      if (!closing) {
+        process.exitCode = code || 1;
+        input.close();
+      }
+    });
+  }
   start();
   for await (const command of input) {
     if (command.trim() === "quit") break;
@@ -68,6 +86,11 @@ try {
 } finally {
   closing = true;
   await stop();
+  if (worker && worker.exitCode === null && worker.signalCode === null) {
+    const exited=once(worker,"exit");
+    worker.kill();
+    await exited;
+  }
   if (keeper) keeper.kill();
   input.close();
 }
