@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.96 | Separate stalled reviews, intentional holds and reported detours |
 | v1.0.0.95 | Count scoped workflow use from stable case events |
 | v1.0.0.94 | Freeze the pre-rollout legacy cohort and reporting window |
 | v1.0.0.93 | Export verified incident evidence and provision local metrics |

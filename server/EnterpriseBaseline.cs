@@ -15,7 +15,8 @@ internal sealed partial class EnterpriseStore
         var workspace = await engagements.Read(unit);
         var state = Scope(unit, workspace.Enterprise);
         var observed = MeasureAdoption(unit, workspace, state);
-        return new { unit, baseline = state.Baseline, observed.Events, observed.Workflows };
+        return new { unit, baseline = state.Baseline, observed.Events, observed.Workflows,
+            friction = Friction(workspace, state, observed.Events) };
     }
 
     internal Task<LegacyBaseline> FreezeBaseline(string unit) => Change(unit, (_, state) =>

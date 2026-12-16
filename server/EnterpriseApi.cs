@@ -77,6 +77,8 @@ internal static partial class EnterpriseApi
             Actor(unit, context, "partner");
             return store.Adoption(unit);
         });
+        api.MapPost("/{unit}/usage-action", (string unit, UsageAction input, EnterpriseStore store, HttpContext context) =>
+            store.RecordUsage(unit, Actor(unit, context, "partner").Id, input));
         api.MapPost("/{unit}/baseline", (string unit, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context, "partner");

@@ -1,12 +1,43 @@
 import { expect, test } from "@playwright/test";
 import { LabServer } from "./backend";
-import { readyHarbour, signNative, unitApi } from "./enterprise-fixture";
+import { randomUUID } from "node:crypto";
+import { readyHarbour, reviewHttp, signNative, unitApi } from "./enterprise-fixture";
 
 async function adoption(request:import("@playwright/test").APIRequestContext, lab:{origin:string},unit="harbour"){
   const response=await request.get(lab.origin+"/api/enterprise/"+unit+"/adoption",{headers:{"X-Review-Actor":unit+"-partner"}});
   expect(response.ok(),await response.text()).toBeTruthy();
   return response.json();
 }
+
+test("friction separates intentional holds, resumed work and repeated case exports",async({request})=>{
+  const lab=new LabServer();
+  try {
+    await lab.start(undefined,{PILOT_ENTERPRISE:"1"});
+    const harbour=unitApi(request,lab);
+    await readyHarbour(harbour);
+    await harbour.post("baseline");
+    await harbour.post("import",{},"preparer");
+    const review=await reviewHttp(request,lab);
+    await review("/KR-042/evidence","preparer",{schedule:"B",lines:[{id:"L01",cents:12000},{id:"L02",cents:8000}],reason:"Seed B"});
+    await review("/KR-042/evidence","preparer",{schedule:"F",lines:[{id:"F01",cents:2500}],reason:"Seed F"});
+    await review("/advance","partner",{minutes:50});
+    expect((await adoption(request,lab)).friction).toEqual(expect.arrayContaining([
+      expect.objectContaining({reference:"KR-042",state:"Stalled",resumed:false}),
+      expect.objectContaining({reference:"KR-043",state:"Intentional hold",resumed:false}),
+    ]));
+    await signNative(request,lab);
+    const record={id:randomUUID(),reference:"KR-042",kind:"export",reason:"Reviewed case evidence"};
+    const post=()=>harbour.post("usage-action",record);
+    expect((await post()).status()).toBe(200);
+    expect(await (await post()).json()).toMatchObject({id:record.id});
+    expect((await harbour.post("usage-action",{...record,reference:"KR-043"})).status()).toBe(409);
+    expect((await harbour.post("usage-action",{...record,id:randomUUID()})).ok()).toBeTruthy();
+    expect((await harbour.post("usage-action",{...record,id:randomUUID(),kind:"manual",reason:"Referenced a local paper checklist"})).ok()).toBeTruthy();
+    expect((await adoption(request,lab)).friction).toEqual(expect.arrayContaining([expect.objectContaining({
+      reference:"KR-042",state:"Review complete",resumed:true,exports:2,manual:1,hypothesis:expect.stringContaining("Hypothesis"),
+    })]));
+  }finally{await lab.stop();}
+});
 
 test("adoption counts real work events and distinct people without counting refresh or replay",async({request})=>{
   const lab=new LabServer();

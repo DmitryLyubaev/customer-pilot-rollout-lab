@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 import { enterpriseRequest } from "./enterprise";
 import { errorMessage } from "./shared";
+import { downloadJson } from "./enterprise-support";
 
 type Counts = {eligible:number;manualTouches:number;rework:number;correctHandoffs:number;blocked:number};
 type LegacyBaseline = {seed:string;legacyEvidence:string;start:string;end:string;cohort:string[];counts:Counts;successCriteria:string[]};
 type Usage = {workflow:string;eligible:number;started:number;completed:number;people:number;events:number;repeatPeople:number};
 type Action = {id:string;workflow:string;kind:string;reference:string;actor:string;role:string;at:string};
-type Adoption = {unit:string;baseline:LegacyBaseline|null;workflows:Usage[];events:Action[]};
+type Friction = {reference:string;state:string;resumed:boolean;exports:number;manual:number;hypothesis:string|null};
+type Adoption = {unit:string;baseline:LegacyBaseline|null;workflows:Usage[];events:Action[];friction:Friction[]};
 
 export function EnterpriseAdoption({unit}:{unit:string}) {
   const [data,setData]=useState<Adoption>();
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const [revision,setRevision]=useState(0);
+  const [selected,setSelected]=useState("");
+  const [reason,setReason]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
     void enterpriseRequest<Adoption>(unit,"partner","/adoption",undefined,controller.signal).then(setData).catch(error=>{
@@ -25,6 +29,7 @@ export function EnterpriseAdoption({unit}:{unit:string}) {
     try{
       await enterpriseRequest(unit,"partner",path,body);
       setRevision(value=>value+1);
+      return true;
     }catch(error){setError(errorMessage(error));}
     finally{setBusy(false);}
   }
@@ -51,6 +56,26 @@ export function EnterpriseAdoption({unit}:{unit:string}) {
         <tbody>{data.workflows.map(row=><tr key={row.workflow}><th scope="row">{row.workflow}</th>
           {[row.eligible,row.started,row.completed,row.people,row.events,row.repeatPeople].map((value,index)=><td key={index}>{value}</td>)}</tr>)}</tbody>
       </table></div>}
+      {!!data?.friction.length && <details>
+        <summary>Stalls, holds and workarounds</summary>
+        <ul>{data.friction.map(row=><li key={row.reference}>
+          {row.reference} · {row.state} · {row.resumed ? "Resumed after inactivity" : "No resumption"} · {row.exports} exports · {row.manual} reported detours
+          {row.hypothesis && <p>{row.hypothesis}</p>}
+        </li>)}</ul>
+        <label>Cohort case <select value={selected} onChange={event=>setSelected(event.target.value)}>
+          <option value="">Choose one case</option>{data.friction.map(row=><option key={row.reference}>{row.reference}</option>)}
+        </select></label>
+        <button disabled={busy || !selected} onClick={()=>void action("/usage-action",{
+          id:crypto.randomUUID(),reference:selected,kind:"export",reason:"Exported current adoption evidence"
+        }).then(saved=>{if(saved) downloadJson(unit+"-case-adoption",{
+          unit,baseline,case:data.friction.find(row=>row.reference===selected),
+          events:data.events.filter(event=>event.reference===selected)
+        });})}>Download case adoption evidence</button>
+        <label>Reported manual detour <input value={reason} maxLength={160} onChange={event=>setReason(event.target.value)} /></label>
+        <button disabled={busy || !selected || !reason.trim()} onClick={()=>void action("/usage-action",{
+          id:crypto.randomUUID(),reference:selected,kind:"manual",reason
+        })}>Record manual detour</button>
+      </details>}
       {!!data?.events.length && <details><summary>Source events</summary><ol>{data.events.map(event=><li key={event.id}>
         {event.at} · {event.reference} · {event.workflow} · {event.kind} · {event.actor} ({event.role})
       </li>)}</ol></details>}
