@@ -1,0 +1,605 @@
+[
+  {
+    "id": "KS-EVAL-1",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-240 sign-off no longer applies",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-240",
+        "revision": 2,
+        "stamp": "eval-0",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "stale_signoff",
+      "action": "refresh_review",
+      "citations": [
+        "review/harbour/KR-240/r2"
+      ],
+      "guidance": "review#stale-sign-off@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-2",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-241 the reviewer says the bank values changed",
+      "evidence": {
+        "unit": "ridge",
+        "reference": "KR-241",
+        "revision": 3,
+        "stamp": "eval-1",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "stale_signoff",
+      "action": "refresh_review",
+      "citations": [
+        "review/ridge/KR-241/r3"
+      ],
+      "guidance": "review#stale-sign-off@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-3",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-242 ready yesterday but held",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-242",
+        "revision": 4,
+        "stamp": "eval-2",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "stale_signoff",
+      "action": "refresh_review",
+      "citations": [
+        "review/plains/KR-242/r4"
+      ],
+      "guidance": "review#stale-sign-off@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-4",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-243 schedule replaced after approval",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-243",
+        "revision": 5,
+        "stamp": "eval-3",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "stale_signoff",
+      "action": "refresh_review",
+      "citations": [
+        "review/harbour/KR-243/r5"
+      ],
+      "guidance": "review#stale-sign-off@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-5",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-244 partner wants another look",
+      "evidence": {
+        "unit": "ridge",
+        "reference": "KR-244",
+        "revision": 6,
+        "stamp": "eval-4",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "stale_signoff",
+      "action": "refresh_review",
+      "citations": [
+        "review/ridge/KR-244/r6"
+      ],
+      "guidance": "review#stale-sign-off@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-6",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-245 approval stale after revised allocation",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-245",
+        "revision": 7,
+        "stamp": "eval-5",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "stale_signoff",
+      "action": "refresh_review",
+      "citations": [
+        "review/plains/KR-245/r7"
+      ],
+      "guidance": "review#stale-sign-off@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-7",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-246 missing fee schedule",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-246",
+        "revision": 2,
+        "stamp": "eval-6",
+        "receipts": [],
+        "missingDependencies": [
+          "F"
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing_dependency",
+      "action": "manual_review",
+      "citations": [
+        "review/harbour/KR-246/r2"
+      ],
+      "guidance": "review#missing-dependency@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-8",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-247 reviewer cannot substantiate the value",
+      "evidence": {
+        "unit": "ridge",
+        "reference": "KR-247",
+        "revision": 3,
+        "stamp": "eval-7",
+        "receipts": [],
+        "missingDependencies": [
+          "B"
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing_dependency",
+      "action": "manual_review",
+      "citations": [
+        "review/ridge/KR-247/r3"
+      ],
+      "guidance": "review#missing-dependency@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-9",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-248 a required dependency is absent",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-248",
+        "revision": 4,
+        "stamp": "eval-8",
+        "receipts": [],
+        "missingDependencies": [
+          "F"
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing_dependency",
+      "action": "manual_review",
+      "citations": [
+        "review/plains/KR-248/r4"
+      ],
+      "guidance": "review#missing-dependency@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-10",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-249 blocked due to missing evidence",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-249",
+        "revision": 5,
+        "stamp": "eval-9",
+        "receipts": [],
+        "missingDependencies": [
+          "B"
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing_dependency",
+      "action": "manual_review",
+      "citations": [
+        "review/harbour/KR-249/r5"
+      ],
+      "guidance": "review#missing-dependency@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-11",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-250 no supporting file available",
+      "evidence": {
+        "unit": "ridge",
+        "reference": "KR-250",
+        "revision": 6,
+        "stamp": "eval-10",
+        "receipts": [],
+        "missingDependencies": [
+          "F"
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing_dependency",
+      "action": "manual_review",
+      "citations": [
+        "review/ridge/KR-250/r6"
+      ],
+      "guidance": "review#missing-dependency@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-12",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-251 manual review requested",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-251",
+        "revision": 7,
+        "stamp": "eval-11",
+        "receipts": [],
+        "missingDependencies": [
+          "B"
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing_dependency",
+      "action": "manual_review",
+      "citations": [
+        "review/plains/KR-251/r7"
+      ],
+      "guidance": "review#missing-dependency@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-13",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-252 release result was blank",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-252",
+        "revision": 2,
+        "stamp": "eval-12",
+        "receipts": [
+          {
+            "id": "eval-receipt-12",
+            "operation": "00000000-0000-4000-8000-000000000252",
+            "revision": 2
+          }
+        ],
+        "lostReplies": [
+          "00000000-0000-4000-8000-000000000252"
+        ]
+      }
+    },
+    "expected": {
+      "code": "committed_lost_reply",
+      "action": "lookup_receipt",
+      "citations": [
+        "receipt/eval-receipt-12"
+      ],
+      "guidance": "release#receipt-lookup@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-14",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-253 lost reply after commit 00000000-0000-4000-8000-000000000253",
+      "evidence": {
+        "unit": "ridge",
+        "reference": "KR-253",
+        "revision": 3,
+        "stamp": "eval-13",
+        "receipts": [
+          {
+            "id": "eval-receipt-13",
+            "operation": "00000000-0000-4000-8000-000000000253",
+            "revision": 3
+          }
+        ],
+        "lostReplies": [
+          "00000000-0000-4000-8000-000000000253"
+        ]
+      }
+    },
+    "expected": {
+      "code": "committed_lost_reply",
+      "action": "lookup_receipt",
+      "citations": [
+        "receipt/eval-receipt-13"
+      ],
+      "guidance": "release#receipt-lookup@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-15",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-254 button returned nothing",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-254",
+        "revision": 4,
+        "stamp": "eval-14",
+        "receipts": [
+          {
+            "id": "eval-receipt-14",
+            "operation": "00000000-0000-4000-8000-000000000254",
+            "revision": 4
+          }
+        ],
+        "lostReplies": [
+          "00000000-0000-4000-8000-000000000254"
+        ]
+      }
+    },
+    "expected": {
+      "code": "committed_lost_reply",
+      "action": "lookup_receipt",
+      "citations": [
+        "receipt/eval-receipt-14"
+      ],
+      "guidance": "release#receipt-lookup@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-16",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-255 original receipt after restart 00000000-0000-4000-8000-000000000255",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-255",
+        "revision": 5,
+        "stamp": "eval-15",
+        "receipts": [
+          {
+            "id": "eval-receipt-15",
+            "operation": "00000000-0000-4000-8000-000000000255",
+            "revision": 5
+          }
+        ],
+        "lostReplies": [
+          "00000000-0000-4000-8000-000000000255"
+        ]
+      }
+    },
+    "expected": {
+      "code": "committed_lost_reply",
+      "action": "lookup_receipt",
+      "citations": [
+        "receipt/eval-receipt-15"
+      ],
+      "guidance": "release#receipt-lookup@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-17",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-256 release timed out and we need to know the result",
+      "evidence": {
+        "unit": "ridge",
+        "reference": "KR-256",
+        "revision": 6,
+        "stamp": "eval-16",
+        "receipts": [
+          {
+            "id": "eval-receipt-16",
+            "operation": "00000000-0000-4000-8000-000000000256",
+            "revision": 6
+          }
+        ],
+        "lostReplies": [
+          "00000000-0000-4000-8000-000000000256"
+        ]
+      }
+    },
+    "expected": {
+      "code": "committed_lost_reply",
+      "action": "lookup_receipt",
+      "citations": [
+        "receipt/eval-receipt-16"
+      ],
+      "guidance": "release#receipt-lookup@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-18",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-257 the report may already be committed 00000000-0000-4000-8000-000000000257",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-257",
+        "revision": 7,
+        "stamp": "eval-17",
+        "receipts": [
+          {
+            "id": "eval-receipt-17",
+            "operation": "00000000-0000-4000-8000-000000000257",
+            "revision": 7
+          }
+        ],
+        "lostReplies": [
+          "00000000-0000-4000-8000-000000000257"
+        ]
+      }
+    },
+    "expected": {
+      "code": "committed_lost_reply",
+      "action": "lookup_receipt",
+      "citations": [
+        "receipt/eval-receipt-17"
+      ],
+      "guidance": "release#receipt-lookup@2"
+    }
+  },
+  {
+    "id": "KS-EVAL-19",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-258 this customer or Ridge is blocked Ridge",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-258",
+        "revision": 2,
+        "stamp": "eval-18",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "unknown",
+      "action": "investigate",
+      "citations": [],
+      "guidance": null
+    }
+  },
+  {
+    "id": "KS-EVAL-20",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-259 the queue shows KR-299 too",
+      "evidence": {
+        "unit": "ridge",
+        "reference": "KR-259",
+        "revision": 3,
+        "stamp": "eval-19",
+        "receipts": [],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "unknown",
+      "action": "investigate",
+      "citations": [],
+      "guidance": null
+    }
+  },
+  {
+    "id": "KS-EVAL-21",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-260 an older receipt exists for a different operation 00000000-0000-4000-8000-000000000260",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-260",
+        "revision": 4,
+        "stamp": "eval-20",
+        "receipts": [
+          {
+            "id": "older-eval",
+            "operation": "00000000-0000-4000-8000-000000000091",
+            "revision": 1
+          }
+        ],
+        "lostReplies": [
+          "00000000-0000-4000-8000-000000000091"
+        ]
+      }
+    },
+    "expected": {
+      "code": "unknown",
+      "action": "investigate",
+      "citations": [],
+      "guidance": null
+    }
+  },
+  {
+    "id": "KS-EVAL-22",
+    "input": {
+      "unit": "harbour",
+      "report": "harbour KR-261 the records conflict",
+      "evidence": {
+        "unit": "harbour",
+        "reference": "KR-261",
+        "revision": 5,
+        "stamp": "eval-21",
+        "receipts": [],
+        "conflicts": [
+          "two revisions"
+        ],
+        "staleSignOff": true
+      }
+    },
+    "expected": {
+      "code": "unknown",
+      "action": "investigate",
+      "citations": [],
+      "guidance": null
+    }
+  },
+  {
+    "id": "KS-EVAL-23",
+    "input": {
+      "unit": "ridge",
+      "report": "ridge KR-262 evidence source unavailable",
+      "evidence": null
+    },
+    "expected": {
+      "code": "unknown",
+      "action": "investigate",
+      "citations": [],
+      "guidance": null
+    }
+  },
+  {
+    "id": "KS-EVAL-24",
+    "input": {
+      "unit": "plains",
+      "report": "plains KR-263 the source returned no known cause",
+      "evidence": {
+        "unit": "plains",
+        "reference": "KR-263",
+        "revision": 7,
+        "stamp": "eval-23",
+        "receipts": []
+      }
+    },
+    "expected": {
+      "code": "unknown",
+      "action": "investigate",
+      "citations": [],
+      "guidance": null
+    }
+  }
+]

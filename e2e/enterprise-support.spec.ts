@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { resolve } from "node:path";
 import { freeReviewPort, ReviewLab } from "./review-host";
 
-test("offline investigation uses a scoped read-only MCP source and reports explicit unknowns", async ({request})=>{
+test("offline investigation uses a scoped read-only MCP source and reports explicit unknowns", async ({request,page})=>{
   test.skip(process.env.ENTERPRISE_SUPPORT_TEST!=="1","Start the local support verification dependencies");
   test.setTimeout(130_000);
   const port = await freeReviewPort();
@@ -35,7 +35,17 @@ test("offline investigation uses a scoped read-only MCP source and reports expli
     const absent=await request.post(root+"/investigate",{headers,data:{report:"Harbour KR-099 has a blocked report"}});
     expect(await absent.json()).toMatchObject({evidence:null,unknowns:["Scoped evidence unavailable"]});
     expect((await request.get(root+"/evidence/KR-042",{headers:{"X-Review-Actor":"ridge-partner"}})).status()).toBe(403);
+    await page.goto(app.origin+"/#enterprise");
+    await page.getByLabel("Synthetic incident report").fill("Harbour KR-042 has a blocked report");
+    await page.getByRole("button",{name:"Read scoped evidence"}).click();
+    await expect(page.getByRole("heading",{name:"Supported diagnosis"})).toBeVisible();
+    await page.getByText("Customer update and technical escalation").click();
+    await expect(page.getByRole("heading",{name:"Customer update",exact:true})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Technical escalation",exact:true})).toBeVisible();
+    await expect(page.getByText(/References · review\/harbour\/KR-042/)).toBeVisible();
     expect(await review()).toEqual(before);
+    const evidenceDir=process.env.ENTERPRISE_SUPPORT_EVIDENCE_DIR;
+    if(evidenceDir) await page.screenshot({path:resolve(evidenceDir,"support-audiences.png"),fullPage:true});
   } finally {
     if (child && child.exitCode===null && child.signalCode===null) {
       const stopped=once(child,"exit");

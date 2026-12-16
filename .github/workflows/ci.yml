@@ -20,6 +20,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: enterprise_support/requirements.lock
+      - run: python -m pip install -r enterprise_support/requirements.lock
+      - run: python -m pytest -q enterprise_support
       - run: npm ci
       - run: dotnet restore tests/PilotRollout.Tests/PilotRollout.Tests.csproj --locked-mode
       - run: npx playwright install --with-deps chromium
@@ -36,5 +43,6 @@ jobs:
         env:
           BILLING_TEST: "1"
           REVIEW_TEST: "1"
+          ENTERPRISE_SUPPORT_TEST: "1"
       - run: docker compose --profile billing down --volumes
         if: always()
