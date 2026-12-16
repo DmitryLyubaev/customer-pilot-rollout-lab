@@ -58,4 +58,14 @@ In [Aspire](evidence/engagement/aspire.json), the Worker and API share the origi
 
 The partner asked whether work could be carried forward after a late schedule replacement. The equal total hid two changed allocations, and a spreadsheet approval could not identify reviewed evidence. The lab uses stable line IDs and stores decisions against immutable schedule revisions and digests in PostgreSQL. The Worker validates and composes requests. The ASP.NET service holds stale and incomplete decisions. An early local Worker request failed, and explicit manual redirect handling restored the real Windows Worker-to-API path. An early loss-of-response rehearsal also exposed a race before the UI showed the unknown outcome. The test now waits for the visible hold and Aspire checkpoint before restart. The final review also reproduced a stale response repainting the queue after a team switch. Keying the view by team isolated that response, and the new Chromium regression passed. The browser fixture allows a slower cold start of local Wrangler.
 
-Codex implemented and exercised the synthetic flow and the recovery checks. Human usability testing and hosted GitHub Actions execution are pending for this branch. All integration calls stayed on the local synthetic stack. The personas, UAT, metrics and explanation are simulated.
+Codex implemented and exercised the synthetic flow and the recovery checks. Human usability testing is pending. All integration calls stayed on the local synthetic stack. The personas, UAT, metrics and explanation are simulated.
+
+## Merge verification
+
+The application fixes were tested at `4df7294`. A receipt for an earlier release leaves a newer unresolved operation on hold. Looking up the exact pending operation clears the hold. A draft explanation expires when an evidence revision or review decision changes.
+
+- Locked setup and the Release build completed. All 69 xUnit tests, three Worker Vitest tests, three PHPUnit tests with 15 assertions, and four billing Node tests passed.
+- Chromium ran all 47 scenarios. Forty-six passed on the full run. The existing stale-tab scenario timed out before its assertions during Wrangler startup on Windows. The local test harness now allows a gateway probe to complete and waits longer for cold startup on Windows.
+- At `7d59274`, the stale-tab scenario passed on its own and all eight engagement scenarios passed together with Aspire enabled. The walkthrough preserved the F1 approval and the WL-043 control, then recovered the only revision 2 receipt from the original operation after restart. The matched scripted handoff remained five baseline actions and three guided actions.
+
+[Merge rehearsal evidence](evidence/engagement/merge-rehearsal.json)

@@ -1,0 +1,86 @@
+{
+  "version": "1.0.0.72",
+  "testedCommit": "7d59274cdef317fd0742c55221f0ace1274ec649",
+  "releaseTrace": {
+    "operation": "3285fa85-0320-45b3-a855-e60a63c64c1d",
+    "releaseStatus": 2,
+    "outcome": "Committed",
+    "spans": [
+      {
+        "name": "engagement.worker",
+        "traceId": "c84071cdee13ab6f34f9027093c4d6a0",
+        "spanId": "da167cada57ff54e",
+        "parentSpanId": "02174c07e3a55fc4"
+      },
+      {
+        "name": "engagement.release",
+        "traceId": "c84071cdee13ab6f34f9027093c4d6a0",
+        "spanId": "a2724a01dc617c18",
+        "parentSpanId": "92029850f2cdca9a"
+      },
+      {
+        "name": "engagement.worker",
+        "traceId": "323801afdbbaada2dd93189c395373a1",
+        "spanId": "3ce8582516b9e8ef",
+        "parentSpanId": "eba3cc33bf2ba99f"
+      },
+      {
+        "name": "engagement.receipt.lookup",
+        "traceId": "323801afdbbaada2dd93189c395373a1",
+        "spanId": "25be2495e978374c",
+        "parentSpanId": "b6da85b42fe94924",
+        "links": [
+          {
+            "traceId": "c84071cdee13ab6f34f9027093c4d6a0",
+            "spanId": "a2724a01dc617c18",
+            "traceState": ""
+          }
+        ]
+      }
+    ]
+  },
+  "receipt": {
+    "id": "87360bde-d82f-49fb-82c1-f252c6602a30",
+    "operation": "3285fa85-0320-45b3-a855-e60a63c64c1d",
+    "revision": 2,
+    "count": 1
+  },
+  "feeApprovalPreserved": true,
+  "controlCaseUnchanged": true,
+  "scriptedUsability": [
+    {
+      "layout": "baseline",
+      "team": "wattle",
+      "engagement": "WL-042",
+      "handoffActions": 5,
+      "decisionMilliseconds": 214,
+      "elapsedMilliseconds": 604,
+      "releaseHeld": true,
+      "affectedIdentified": 2,
+      "feeRetained": true,
+      "correctHandoff": true,
+      "firstIncorrectDecision": null,
+      "prompts": 0,
+      "missedSteps": 0,
+      "unsafeAttempts": 0,
+      "finalOutcome": "Correct reassignment while release held"
+    },
+    {
+      "layout": "guided",
+      "team": "banksia",
+      "engagement": "WL-042",
+      "handoffActions": 3,
+      "decisionMilliseconds": 280,
+      "elapsedMilliseconds": 569,
+      "releaseHeld": true,
+      "affectedIdentified": 2,
+      "feeRetained": true,
+      "correctHandoff": true,
+      "firstIncorrectDecision": null,
+      "prompts": 0,
+      "missedSteps": 0,
+      "unsafeAttempts": 0,
+      "finalOutcome": "Correct reassignment while release held"
+    }
+  ]
+}
