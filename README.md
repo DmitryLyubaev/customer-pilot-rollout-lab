@@ -4,7 +4,23 @@
 
 Kestrel Review Services is a synthetic three-unit rehearsal. Reconcile a blocked migration, switch Harbour, recover a lost release reply by its original operation and decide whether Ridge should follow. Ridge can have complete imports and still lack the fee evidence required for expansion. Plains stays on legacy as the control.
 
-Run `npm run enterprise-demo` with Node.js 24, .NET 10, Python 3.14 and local Docker Compose. Start with the [five-minute walkthrough](docs/enterprise-walkthrough.md) or use `npm run enterprise-demo -- --prepare` for the 90-second incident. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png) · [Support](docs/enterprise-support.md) · [Evaluation](docs/enterprise-evaluation.md) · [Gate 2 verification](docs/enterprise-v86-verification.md) · [Operations](docs/enterprise-operations.md) · [Gate 3 verification](docs/enterprise-v93-verification.md) · [Adoption and expansion](docs/enterprise-adoption.md) · [Scripted study](docs/enterprise-study.md)
+Run `npm run enterprise-demo` with Node.js 24, .NET 10, Python 3.14 and local Docker Compose. Start with the [five-minute walkthrough](docs/enterprise-walkthrough.md) or use `npm run enterprise-demo -- --prepare` for the 90-second incident. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png) · [Support](docs/enterprise-support.md) · [Evaluation](docs/enterprise-evaluation.md) · [Gate 2 verification](docs/enterprise-v86-verification.md) · [Operations](docs/enterprise-operations.md) · [Gate 3 verification](docs/enterprise-v93-verification.md) · [Adoption and expansion](docs/enterprise-adoption.md) · [Scripted study](docs/enterprise-study.md) · [Gate 4 verification](docs/enterprise-v100-verification.md)
+
+![Ridge expansion decision showing HOLD despite complete cohort imports](docs/evidence/enterprise/v100/ridge-hold.png)
+
+```mermaid
+flowchart LR
+  UI[React desk] --> Worker[Local Hono Worker]
+  Worker --> API[ASP.NET Core]
+  API --> DB[(PostgreSQL)]
+  API --> Support[Read-only FastAPI and LangGraph]
+  Support --> MCP[Scoped MCP evidence]
+  MCP --> Worker
+  Worker --> Aspire[Aspire traces]
+  API --> Aspire
+  API --> Prometheus[Prometheus]
+  Prometheus --> Grafana[Grafana]
+```
 
 ## Engagement review | Can I release this report?
 
@@ -221,6 +237,8 @@ To rehearse an interruption, compare the batch fixtures and choose **Review batc
 Pause recovery from the pilot panel after verifying the result. The pause blocks new work for Juniper and leaves completed and queued attempts in PostgreSQL. The [end-to-end runbook](docs/recovery-pilot-runbook.md) covers the pilot gate, incident, recovery, customer retest and handover. [V6 verification](docs/verification-v6.md)
 
 ## Automated checks
+
+The [enterprise verification report](docs/enterprise-v100-verification.md#reproduce-the-checks) includes the full offline suite and optional local telemetry checks.
 
 With PostgreSQL running, stop the demo launcher and run the suites in sequence. On Linux, use `npx playwright install --with-deps chromium` to install browser dependencies with it.
 

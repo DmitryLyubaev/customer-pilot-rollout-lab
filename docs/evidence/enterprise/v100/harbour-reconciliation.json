@@ -1,0 +1,27 @@
+[
+  {
+    "measure": "coverage",
+    "legacy": 100,
+    "observed": 100
+  },
+  {
+    "measure": "touches",
+    "legacy": 11,
+    "observed": 3
+  },
+  {
+    "measure": "rework",
+    "legacy": 1,
+    "observed": 0
+  },
+  {
+    "measure": "handoffs",
+    "legacy": 2,
+    "observed": 0
+  },
+  {
+    "measure": "blocked",
+    "legacy": 1,
+    "observed": 3
+  }
+]
