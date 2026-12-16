@@ -9,7 +9,7 @@ type SourceMapping = {
   owners: { code: string; value: string }[]; statuses: { code: string; value: string }[];
 };
 type MappedPreview = { input: number; accepted: number; repeated: number;
-  rows: { id: string; source: string; cents: number; owner: string }[];
+  rows: { id: string; source: string; cents: number; owner: string; due: string; status: string }[];
   holds: { source: string; code: string; reason: string }[] };
 type Brief = {
   unit: Unit;
@@ -234,9 +234,10 @@ function MappingPanel({ unit, mapping, onSaved }: { unit: Unit; mapping: SourceM
         setPreview(undefined);
         await onSaved();
       } else if (action === "map-preview") {
-        setPreview(await enterpriseRequest<MappedPreview>(unit, "partner", "/map-preview", {}));
+        setPreview(await enterpriseRequest<MappedPreview>(unit, "partner", "/map-preview", JSON.parse(source)));
       } else {
-        const result = await enterpriseRequest<{ created: number; unchanged: number }>(unit, "preparer", "/import", {});
+        const result = await enterpriseRequest<{ created: number; unchanged: number; held: { source: string; reason: string }[] }>(unit, "preparer", "/import", {});
+        if (result.held.length) setError(result.held.map(hold => hold.source + " · " + hold.reason).join(" | "));
         setMessage(result.created + " new cases · " + result.unchanged + " already present");
       }
     } catch (error) {
@@ -257,8 +258,8 @@ function MappingPanel({ unit, mapping, onSaved }: { unit: Unit; mapping: SourceM
     {preview && <>
       <p>{preview.input} source rows · {preview.accepted} mapped · {preview.repeated} duplicate rows</p>
       {preview.holds.map(hold => <p key={hold.source + hold.code}>{hold.source} · {hold.reason}</p>)}
-      <div className="eng-table"><table><caption>Transformed rows</caption><thead><tr><th scope="col">Case</th><th scope="col">Source</th><th scope="col">Owner</th><th scope="col">Amount</th></tr></thead>
-        <tbody>{preview.rows.map(row => <tr key={row.source}><th scope="row">{row.id}</th><td>{row.source}</td><td>{row.owner}</td><td>A${(row.cents / 100).toFixed(2)}</td></tr>)}</tbody>
+      <div className="eng-table"><table><caption>Transformed rows</caption><thead><tr><th scope="col">Case</th><th scope="col">Source</th><th scope="col">Owner</th><th scope="col">Amount</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+        <tbody>{preview.rows.map(row => <tr key={row.source}><th scope="row">{row.id}</th><td>{row.source}</td><td>{row.owner}</td><td>A${(row.cents / 100).toFixed(2)}</td><td>{row.due.slice(0,10)}</td><td>{row.status}</td></tr>)}</tbody>
       </table></div>
     </>}
   </details>;

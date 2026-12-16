@@ -29,6 +29,8 @@ internal sealed partial class EnterpriseStore
             issues.Add(new("discovery", null, state.Discovery.Owner, decision.Question, true));
         foreach (var hold in preview.Holds)
             issues.Add(new(hold.Code, hold.Source, state.Discovery.Owner, hold.Reason, true));
+        foreach (var hold in LoadMappedRows(workspace, preview.Rows, true).Held)
+            issues.Add(new("import_conflict", hold.Source, state.Discovery.Owner, hold.Reason, true));
         foreach (var row in preview.Rows.Where(r => !r.FeePresent))
             issues.Add(new("dependency", row.Source, row.Owner, "Attach and review the required fee schedule.", true));
         if (preview.Repeated > 0)

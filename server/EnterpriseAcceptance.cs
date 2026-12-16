@@ -6,7 +6,8 @@ internal sealed record EnterpriseAcceptance(Guid Id, string Unit, string Candida
 }
 internal sealed record SupervisorApproval(Guid Acceptance, string Reason);
 internal sealed record EnterpriseDecisionRecord(string Unit, string Outcome, string Candidate, Guid? Acceptance,
-    string? Actor, DateTimeOffset? At, string Reason, SupervisorCheck[] Checks, ReadinessIssue[] Exceptions);
+    string? Actor, DateTimeOffset? At, string Reason, SupervisorCheck[] Checks, ReadinessIssue[] Exceptions,
+    Guid? Readiness, Guid? Comparison, EnterpriseRequirement[] Requirements);
 
 internal sealed partial class EnterpriseState
 {
@@ -28,7 +29,8 @@ internal sealed partial class EnterpriseStore
             if (run is null || run.Id != input.Acceptance || !run.Passed || !AcceptanceCurrent(state, run))
                 throw new EngagementError("stale_acceptance", "Run and review current supervisor acceptance first.");
             var decision = new EnterpriseDecisionRecord(unit, "GO", Candidate(state), run.Id, actor,
-                workspace.Now, RequiredText(input.Reason), run.Checks, state.Readiness!.Issues);
+                workspace.Now, RequiredText(input.Reason), run.Checks, state.Readiness!.Issues,
+                run.Readiness, run.Comparison, state.Discovery.Requirements);
             state.SupervisoryHistory.Add(decision);
             return decision;
         });
@@ -43,7 +45,7 @@ internal sealed partial class EnterpriseStore
         var checks = Checks(unit, state);
         return new(unit, "HOLD", stamp, accepted?.Id, null, null,
             checks.FirstOrDefault(check => !check.Passed)?.Expected ?? "Record fresh supervisor GO for the current candidate.",
-            checks, state.Readiness?.Issues ?? []);
+            checks, state.Readiness?.Issues ?? [], state.Readiness?.Id, state.Comparison?.Id, state.Discovery.Requirements);
     }
 
     private static void RequireSupervisor(string unit, EnterpriseState state)
@@ -55,9 +57,11 @@ internal sealed partial class EnterpriseStore
     private static bool AcceptanceCurrent(EnterpriseState state, EnterpriseAcceptance run) =>
         run.Candidate == Candidate(state) && run.Readiness == state.Readiness?.Id && run.Comparison == state.Comparison?.Id;
 
+    private static bool CanCutOver(string unit) => unit == "harbour";
+
     private static SupervisorCheck[] Checks(string unit, EnterpriseState state) =>
     [
-        Check("unit", "Pilot unit is in scope", unit != "plains"),
+        Check("unit", "Pilot unit is in scope", CanCutOver(unit)),
         Check("requirements", "Resolve critical discovery decisions", state.Discovery.Decisions.All(d => !d.Critical || d.Resolution != null)),
         Check("readiness", "Pass readiness against the current candidate", state.ReadinessCurrent && state.Readiness?.Ready == true),
         Check("comparison", "Reconcile current parallel rows", state.ComparisonCurrent && state.Comparison?.Reconciled == true)

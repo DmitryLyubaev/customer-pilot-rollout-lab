@@ -24,7 +24,9 @@ test("the partner corrects a hold and downloads a scoped Harbour cutover decisio
     await page.getByLabel("Discovery decision reason").fill("Intake lead owns every hold");
     await button("Record discovery decision").click();
     await expect(page.getByText(/Intake lead owns every hold/)).toBeVisible();
-    await button("Correct source row").click();
+    await button("Correct source row").focus();
+    await expect(button("Correct source row")).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.getByText("Source revision 2", {exact: true})).toBeVisible();
     await button("Check readiness").click();
     await expect(page.getByText("Ready to compare", {exact: true})).toBeVisible();
@@ -51,6 +53,7 @@ test("the partner corrects a hold and downloads a scoped Harbour cutover decisio
     await page.getByText("Cutover readiness", {exact: true}).click();
     await button("Resume cutover").click();
     await expect(page.getByText("Pilot workflow · Simulated partner · Local environment")).toBeVisible();
+    if (folder) await page.screenshot({path: join(folder, "cutover-pilot.png"), fullPage: true});
     await page.getByLabel("Business unit").selectOption("plains");
     await expect(page.getByText("Legacy workflow · Simulated partner · Local environment")).toBeVisible();
     await page.getByLabel("Business unit").selectOption("ridge");

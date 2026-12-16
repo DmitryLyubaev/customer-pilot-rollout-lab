@@ -19,10 +19,21 @@ internal static partial class EnterpriseApi
             Actor(unit, context, "partner");
             return store.SaveMapping(unit, input);
         });
-        api.MapPost("/{unit}/map-preview", (string unit, EnterpriseStore store, HttpContext context) =>
+        api.MapPost("/{unit}/map-preview", (string unit, System.Text.Json.JsonElement input, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context);
-            return store.PreviewMapping(unit);
+            try
+            {
+                var draft = input.ValueKind == System.Text.Json.JsonValueKind.Object && input.TryGetProperty("revision", out _)
+                    ? System.Text.Json.JsonSerializer.Deserialize<EnterpriseMapping>(input,
+                        new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))
+                    : null;
+                return store.PreviewMapping(unit, draft);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                throw new EngagementError("invalid_mapping", "Enter a valid mapping object.", 400);
+            }
         });
         api.MapPost("/{unit}/import", (string unit, EnterpriseStore store, HttpContext context) =>
         {

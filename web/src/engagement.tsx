@@ -85,7 +85,8 @@ function TeamWorkspace({team,onTeamChange,layout,onLayoutChange}: {
             <option value="any">All engagements</option><option value="open">Open reviews</option><option value="clear">No open reviews</option>
           </select></label>
         </div>
-        {workspace ? rows.length === 0 ? <p>No engagements match these filters.</p> : <div className="eng-table">
+        {workspace ? rows.length === 0 ? <p>{!onTeamChange && workspace.cases.length===0
+          ? "No cases yet. Use Onboarding to preview and import your source." : "No engagements match these filters."}</p> : <div className="eng-table">
           <table><thead><tr><th>Engagement</th><th>Owner</th><th>Due</th><th>Next unresolved task</th></tr></thead><tbody>
             {rows.map(row => <tr key={row.id}><th scope="row"><button onClick={() => {
                 setSelected(row.id);

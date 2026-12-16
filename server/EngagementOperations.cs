@@ -119,6 +119,7 @@ internal sealed partial class EngagementStore
             if (equivalent!=null) return (equivalent,false);
             if (state.Paused || team!="wattle" && !state.Activated)
                 throw new EngagementError("release_paused","New releases are held for this team.");
+            EnterpriseStore.RequireCurrentSource(state, row);
             var signoff=row.SignOffs.SingleOrDefault(s=>s.Id==input.SignOff && s.Revision==row.Revision);
             if (input.Revision!=row.Revision || signoff==null || signoff.Digest!=Pack(row).Digest)
                 throw new EngagementError("stale_sign_off","Record a fresh partner sign-off before release.");

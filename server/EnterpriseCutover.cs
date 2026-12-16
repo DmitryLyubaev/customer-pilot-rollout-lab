@@ -34,7 +34,7 @@ internal sealed partial class EnterpriseStore
 
     private static UnitCheckpoint Begin(string unit, EngagementWorkspace workspace, EnterpriseState state, string actor)
     {
-        if (unit == "plains") throw new EngagementError("legacy_control", "Plains remains the legacy control.");
+        if (!CanCutOver(unit)) throw new EngagementError("legacy_control", "Only Harbour is in scope for this pilot.");
         if (state.Mode != "Legacy" || state.PendingReconciliation)
             throw new EngagementError("transition_hold", "Finish the current checkpoint or reconcile the fallback delta.");
         RequireReconciled(state);
@@ -71,6 +71,7 @@ internal sealed partial class EnterpriseStore
         workspace.Paused = true;
         state.Mode = "Legacy";
         state.PendingReconciliation = true;
+        state.Acceptance = null;
         return RecordCheckpoint(state, checkpoint with { Status = "Fallback", At = workspace.Now, Actor = actor });
     }
 

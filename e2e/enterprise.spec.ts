@@ -247,3 +247,68 @@ test("supervisor GO binds named acceptance to Harbour and expires when the input
     await server.stop();
   }
 });
+
+async function authorize(api: ReturnType<typeof unitApi>) {
+  const uat = await (await api.post("acceptance")).json();
+  expect(uat.passed).toBe(true);
+  expect((await api.post("supervise", { acceptance: uat.id, reason: "Review passed for this exact unit candidate" })).ok()).toBeTruthy();
+}
+
+test("cutover guard stops import during freeze and expires old release inputs", async ({ request }) => {
+  const server = new LabServer();
+  try {
+    await server.start(undefined, { PILOT_ENTERPRISE: "1" });
+    const api = unitApi(request, server);
+    await readyHarbour(api);
+    await authorize(api);
+    const checkpoint = await (await api.post("cutover", { action: "begin" })).json();
+    expect((await api.post("import", {}, "preparer")).status()).toBe(409);
+    expect((await api.post("cutover", { action: "resume", checkpoint: checkpoint.id })).ok()).toBeTruthy();
+    const signoff = await signNative(request, server);
+    expect((await api.post("source", { revision: 2, source: "KS-042", correction: "update-amount" }, "preparer")).ok()).toBeTruthy();
+    const release = await request.post(server.origin + "/api/engagements/harbour/KR-042/release", {
+      headers: { "X-Review-Actor": "harbour-partner" },
+      data: { revision: signoff.revision, signOff: signoff.id, operation: crypto.randomUUID() },
+    });
+    expect(release.status()).toBe(409);
+    expect(await release.json()).toMatchObject({ code: "source_changed" });
+    await api.post("cutover", { action: "fallback", checkpoint: checkpoint.id });
+    expect((await api.post("import", {}, "preparer")).status()).toBe(409);
+    await api.post("readiness");
+    await api.post("parallel");
+    expect((await api.post("cutover", { action: "reconcile" })).ok()).toBeTruthy();
+    const review = await reviewHttp(request, server);
+    const row = (await review("", "partner")).cases.find((item: {id: string}) => item.id === "KR-042");
+    expect(row.tasks.map((task: {state: string}) => task.state)).toEqual(["Reopened", "Reopened", "Approved"]);
+    expect(row.signOffs[0].id).toBe(signoff.id);
+  } finally {
+    await server.stop();
+  }
+});
+
+test("a ready Ridge is gated and overlapping IDs stay unit-scoped", async ({request}) => {
+  const server = new LabServer();
+  try {
+    await server.start(undefined, { PILOT_ENTERPRISE: "1" });
+    const harbour = unitApi(request, server);
+    const ridge = unitApi(request, server, "ridge");
+    await readyHarbour(harbour);
+    await harbour.post("import", {}, "preparer");
+    await ridge.post("discovery", { decision: "held-row-owner", reason: "Intake lead owns holds" });
+    await ridge.post("source", { revision: 1, source: "KS-042", correction: "attach-fee" }, "preparer");
+    expect(await (await ridge.post("readiness")).json()).toMatchObject({ready: true});
+    expect(await (await ridge.post("parallel")).json()).toMatchObject({reconciled: true});
+    expect((await ridge.post("import", {}, "preparer")).ok()).toBeTruthy();
+    const w = await reviewHttp(request, server);
+    const r = await reviewHttp(request, server, "ridge");
+    expect((await w("", "partner")).cases.some((item: {id: string}) => item.id === "KR-042")).toBeTruthy();
+    expect((await r("", "partner")).cases.some((item: {id: string}) => item.id === "KR-042")).toBeTruthy();
+    expect(await (await ridge.post("acceptance")).json()).toMatchObject({passed: false});
+    expect((await ridge.post("cutover", {action: "begin"})).status()).toBe(409);
+    expect((await request.get(server.origin + "/api/engagements/harbour/KR-042/receipt/" + crypto.randomUUID(), {
+      headers: { "X-Review-Actor": "ridge-partner" },
+    })).status()).toBe(403);
+  } finally {
+    await server.stop();
+  }
+});
