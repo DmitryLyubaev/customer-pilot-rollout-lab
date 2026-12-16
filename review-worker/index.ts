@@ -99,6 +99,7 @@ app.post("/teams/:team/pilot",async c=>{
   if (!input.success) return c.json({error:"Choose pause or enable with a team UAT record."},400);
   return upstream(c,teamPath(c.req.param("team"))+"/pilot",input.data);
 });
+app.get("/teams/:team/measures",c=>upstream(c,teamPath(c.req.param("team"))+"/measures"));
 app.get("/teams/:team/:id/receipt/:op",c=>{
   const operation=z.uuid().safeParse(c.req.param("op"));
   if (!operation.success) return c.json({error:"Use the original operation ID."},400);

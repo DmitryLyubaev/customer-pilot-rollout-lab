@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorMessage } from "./shared";
 import { engagementRequest, type Engagement, type ImportResult, type Workspace } from "./engagement-client";
 import { EngagementDetail } from "./engagement-detail";
+import { PilotMeasures } from "./engagement-pilot";
 import "./engagement.css";
 
 export function EngagementView() {
@@ -90,6 +91,7 @@ export function EngagementView() {
           {result.held.map(hold => <p key={hold.row}>Row {hold.row} · {hold.source || "No source"} · {hold.reason}</p>)}
         </div>}
       </section>}
+      <PilotMeasures key={team} team={team} actor={actor} />
     </>}
   </main>;
 }

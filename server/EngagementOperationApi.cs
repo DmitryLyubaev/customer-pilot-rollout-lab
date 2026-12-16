@@ -12,6 +12,11 @@ internal static partial class EngagementApi
             store.Uat(team,Actor(context,team,"partner").Id));
         review.MapPost("/{team}/pilot", (string team,ReviewPilot input,EngagementStore store,HttpContext context) =>
             store.Pilot(team,input.Action,input.Uat,Actor(context,team,"partner").Id));
+        review.MapGet("/{team}/measures", (string team,EngagementStore store,HttpContext context) =>
+        {
+            Actor(context,team);
+            return store.Measures(team);
+        });
         review.MapPost("/{team}/{id}/release",async (string team,string id,ReleaseEngagement input,EngagementStore store,HttpContext context) =>
         {
             var actor=Actor(context,team,"partner");

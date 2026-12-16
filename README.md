@@ -45,6 +45,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.71 | Measure completed work rework and abandonment with a labelled fixture |
 | v1.0.0.70 | Gate a second team through UAT and recover original release receipts |
 | v1.0.0.69 | Escalate overdue reviews once and reassign the active decision |
 | v1.0.0.68 | Expose read-only evidence and a simulated explanation |
