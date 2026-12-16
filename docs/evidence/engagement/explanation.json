@@ -1,0 +1,19 @@
+{
+  "engagement": "WL-042",
+  "certainty": "Recorded",
+  "references": [
+    "B1",
+    "B2",
+    "F1"
+  ],
+  "reopened": [
+    "Cash review",
+    "Bank reconciliation"
+  ],
+  "retained": [
+    "Fee review"
+  ],
+  "rulesOnly": "2 reopened. 1 approved. 0 dependency gaps.",
+  "draft": "B1 → B2 changed L01, L02. The total stayed the same. Review Cash review and Bank reconciliation again before release. Retained approvals include Fee review. Evidence B1, B2, F1.",
+  "simulated": true
+}

@@ -1,0 +1,280 @@
+{
+  "cases": [
+    {
+      "documents": [
+        {
+          "schedule": "B",
+          "revision": "B1",
+          "lines": [
+            {
+              "id": "L01",
+              "cents": 12000
+            },
+            {
+              "id": "L02",
+              "cents": 8000
+            }
+          ],
+          "number": 1,
+          "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076",
+          "uploader": "wattle-preparer",
+          "reason": "Approved synthetic bank source",
+          "at": "2027-01-12T09:00:00+00:00"
+        },
+        {
+          "schedule": "F",
+          "revision": "F1",
+          "lines": [
+            {
+              "id": "F01",
+              "cents": 2500
+            }
+          ],
+          "number": 1,
+          "digest": "DE157E04DD74B6948D51F4F7BCA272F67961E93E914F5A008E2C328CEC76EE59",
+          "uploader": "wattle-preparer",
+          "reason": "Approved synthetic fee source",
+          "at": "2027-01-12T09:00:00+00:00"
+        }
+      ],
+      "id": "WL-042",
+      "source": "SRC-042",
+      "owner": "Wattle preparer",
+      "due": "2027-01-12T09:30:00+00:00",
+      "legacyStatus": "approved",
+      "tasks": [
+        {
+          "id": "cash",
+          "label": "Cash review",
+          "state": "Approved",
+          "version": 3,
+          "dependencies": [
+            "B"
+          ],
+          "assignee": null,
+          "submittedBy": "wattle-preparer",
+          "submittedEvidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            }
+          ],
+          "approval": "e0b03a49-21b8-4c62-b7b1-a790423b6908"
+        },
+        {
+          "id": "reconciliation",
+          "label": "Bank reconciliation",
+          "state": "Approved",
+          "version": 3,
+          "dependencies": [
+            "B"
+          ],
+          "assignee": null,
+          "submittedBy": "wattle-preparer",
+          "submittedEvidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            }
+          ],
+          "approval": "672cd5f6-4886-4460-86cf-d524d804482d"
+        },
+        {
+          "id": "fees",
+          "label": "Fee review",
+          "state": "Approved",
+          "version": 3,
+          "dependencies": [
+            "F"
+          ],
+          "assignee": null,
+          "submittedBy": "wattle-preparer",
+          "submittedEvidence": [
+            {
+              "schedule": "F",
+              "revision": "F1",
+              "digest": "DE157E04DD74B6948D51F4F7BCA272F67961E93E914F5A008E2C328CEC76EE59"
+            }
+          ],
+          "approval": "1f5a3197-4d36-430c-b308-45a4536976f6"
+        }
+      ],
+      "revision": 1,
+      "history": [
+        {
+          "id": "5f279a1a-0c21-4e5b-bc39-a1ccf4b86c67",
+          "action": "Submit",
+          "task": "cash",
+          "actor": "wattle-preparer",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "evidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            }
+          ]
+        },
+        {
+          "id": "cdf3fa8a-a474-48e3-ae16-4c72936dc4de",
+          "action": "Submit",
+          "task": "reconciliation",
+          "actor": "wattle-preparer",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "evidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            }
+          ]
+        },
+        {
+          "id": "da3c53f7-cb0c-4925-b38f-131ec547ed20",
+          "action": "Submit",
+          "task": "fees",
+          "actor": "wattle-preparer",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "evidence": [
+            {
+              "schedule": "F",
+              "revision": "F1",
+              "digest": "DE157E04DD74B6948D51F4F7BCA272F67961E93E914F5A008E2C328CEC76EE59"
+            }
+          ]
+        },
+        {
+          "id": "e0b03a49-21b8-4c62-b7b1-a790423b6908",
+          "action": "Approve",
+          "task": "cash",
+          "actor": "wattle-sam",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "evidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            }
+          ]
+        },
+        {
+          "id": "672cd5f6-4886-4460-86cf-d524d804482d",
+          "action": "Approve",
+          "task": "reconciliation",
+          "actor": "wattle-sam",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "evidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            }
+          ]
+        },
+        {
+          "id": "1f5a3197-4d36-430c-b308-45a4536976f6",
+          "action": "Approve",
+          "task": "fees",
+          "actor": "wattle-sam",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "evidence": [
+            {
+              "schedule": "F",
+              "revision": "F1",
+              "digest": "DE157E04DD74B6948D51F4F7BCA272F67961E93E914F5A008E2C328CEC76EE59"
+            }
+          ]
+        },
+        {
+          "id": "bec72002-b30a-46d9-a53e-465c24efc7e6",
+          "action": "Sign off",
+          "task": null,
+          "actor": "wattle-partner",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "evidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            },
+            {
+              "schedule": "F",
+              "revision": "F1",
+              "digest": "DE157E04DD74B6948D51F4F7BCA272F67961E93E914F5A008E2C328CEC76EE59"
+            }
+          ]
+        }
+      ],
+      "signOffs": [
+        {
+          "id": "71e226fa-0229-497d-99fd-a8b2da607725",
+          "revision": 1,
+          "digest": "BBDD67DE1F3F4A3546585150F9D6EA06474AF9E4F6B61A6257550F8EA1B129A1",
+          "actor": "wattle-partner",
+          "at": "2027-01-12T09:00:00+00:00",
+          "reason": "Checked the displayed engagement evidence",
+          "approvals": [
+            "e0b03a49-21b8-4c62-b7b1-a790423b6908",
+            "1f5a3197-4d36-430c-b308-45a4536976f6",
+            "672cd5f6-4886-4460-86cf-d524d804482d"
+          ],
+          "evidence": [
+            {
+              "schedule": "B",
+              "revision": "B1",
+              "digest": "50AEF6581618F6D5DE0A53711F8D90A494F773077279FF646D736A46C7D47076"
+            },
+            {
+              "schedule": "F",
+              "revision": "F1",
+              "digest": "DE157E04DD74B6948D51F4F7BCA272F67961E93E914F5A008E2C328CEC76EE59"
+            }
+          ]
+        }
+      ],
+      "receipts": [],
+      "comparison": null
+    },
+    {
+      "documents": [],
+      "id": "WL-043",
+      "source": "SRC-043",
+      "owner": "Wattle preparer",
+      "due": "2027-01-13T09:00:00+00:00",
+      "legacyStatus": "open",
+      "tasks": [
+        {
+          "id": "cash",
+          "label": "Cash review",
+          "state": "Open",
+          "version": 1,
+          "dependencies": [
+            "B"
+          ],
+          "assignee": null,
+          "submittedBy": null,
+          "submittedEvidence": [],
+          "approval": null
+        }
+      ],
+      "revision": 1,
+      "history": [],
+      "signOffs": [],
+      "receipts": [],
+      "comparison": null
+    }
+  ],
+  "now": "2027-01-12T09:00:00+00:00",
+  "activated": false,
+  "paused": false,
+  "uat": null
+}

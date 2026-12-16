@@ -1,0 +1,40 @@
+{
+  "simulated": true,
+  "timing": "Browser automation wall time",
+  "measurements": [
+    {
+      "layout": "baseline",
+      "team": "wattle",
+      "engagement": "WL-042",
+      "handoffActions": 5,
+      "decisionMilliseconds": 207,
+      "elapsedMilliseconds": 512,
+      "releaseHeld": true,
+      "affectedIdentified": 2,
+      "feeRetained": true,
+      "correctHandoff": true,
+      "firstIncorrectDecision": null,
+      "prompts": 0,
+      "missedSteps": 0,
+      "unsafeAttempts": 0,
+      "finalOutcome": "Correct reassignment while release held"
+    },
+    {
+      "layout": "guided",
+      "team": "banksia",
+      "engagement": "WL-042",
+      "handoffActions": 3,
+      "decisionMilliseconds": 162,
+      "elapsedMilliseconds": 555,
+      "releaseHeld": true,
+      "affectedIdentified": 2,
+      "feeRetained": true,
+      "correctHandoff": true,
+      "firstIncorrectDecision": null,
+      "prompts": 0,
+      "missedSteps": 0,
+      "unsafeAttempts": 0,
+      "finalOutcome": "Correct reassignment while release held"
+    }
+  ]
+}

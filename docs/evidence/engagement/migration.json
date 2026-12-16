@@ -1,0 +1,45 @@
+{
+  "dryRun": {
+    "input": 3,
+    "accepted": 2,
+    "created": 2,
+    "unchanged": 0,
+    "held": [
+      {
+        "row": 4,
+        "source": "SRC-099",
+        "reason": "Missing or ambiguous owner, date, task or source identity."
+      }
+    ],
+    "dryRun": true
+  },
+  "imported": {
+    "input": 3,
+    "accepted": 2,
+    "created": 2,
+    "unchanged": 0,
+    "held": [
+      {
+        "row": 4,
+        "source": "SRC-099",
+        "reason": "Missing or ambiguous owner, date, task or source identity."
+      }
+    ],
+    "dryRun": false
+  },
+  "retry": {
+    "input": 3,
+    "accepted": 2,
+    "created": 0,
+    "unchanged": 2,
+    "held": [
+      {
+        "row": 4,
+        "source": "SRC-099",
+        "reason": "Missing or ambiguous owner, date, task or source identity."
+      }
+    ],
+    "dryRun": false
+  },
+  "restartPreservedCases": 2
+}
