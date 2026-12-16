@@ -63,6 +63,13 @@ internal static partial class EnterpriseApi
             store.Supervise(unit, Actor(unit, context, "partner").Id, input));
         api.MapPost("/{unit}/intake", (string unit, SupportReport input, HttpContext context) =>
             AskSupport(unit, context, "intake", input));
+        api.MapPost("/{unit}/investigate", (string unit, SupportReport input, HttpContext context) =>
+            AskSupport(unit, context, "investigate", input));
+        api.MapGet("/{unit}/evidence/{reference}", (string unit, string reference, EnterpriseStore store, HttpContext context) =>
+        {
+            Actor(unit, context);
+            return store.Evidence(unit, reference);
+        });
         api.MapGet("/{unit}/decision", async (string unit, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context);

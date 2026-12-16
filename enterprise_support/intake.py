@@ -12,6 +12,7 @@ URGENCY = re.compile(r"\b(urgent|critical|production blocked)\b", re.IGNORECASE)
 class IntakeRequest(BaseModel):
     unit: Unit
     report: str = Field(min_length=3, max_length=500)
+    actor: str | None = Field(default=None, max_length=32)
 
 
 class IntakeDraft(BaseModel):

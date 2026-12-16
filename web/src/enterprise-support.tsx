@@ -13,15 +13,21 @@ type IntakeDraft = {
 export function EnterpriseSupport({unit}: {unit: string}) {
   const [report,setReport] = useState("");
   const [draft,setDraft] = useState<IntakeDraft>();
+  const [facts,setFacts] = useState<{evidence: {revision:number; mode:string; missingDependencies:string[]; receipts:unknown[]} | null; unknowns:string[]}>();
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
 
-  async function read() {
+  async function read(investigate = false) {
     setBusy(true);
     setError("");
     setDraft(undefined);
+    setFacts(undefined);
     try {
-      setDraft(await enterpriseRequest<IntakeDraft>(unit,"partner","/intake",{report}));
+      if (investigate) {
+        const result = await enterpriseRequest<NonNullable<typeof facts> & {draft:IntakeDraft}>(unit,"partner","/investigate",{report});
+        setDraft(result.draft);
+        setFacts(result);
+      } else setDraft(await enterpriseRequest<IntakeDraft>(unit,"partner","/intake",{report}));
     } catch (error) {
       setError(errorMessage(error));
     } finally {
@@ -31,9 +37,13 @@ export function EnterpriseSupport({unit}: {unit: string}) {
 
   return <section className="eng-card">
     <h2>Support intake</h2>
-    <label>Synthetic incident report <textarea value={report} onChange={event=>{setReport(event.target.value);setDraft(undefined);}}
+    <label>Synthetic incident report <textarea value={report} disabled={busy} onChange={event=>{setReport(event.target.value);setDraft(undefined);setFacts(undefined);}}
       maxLength={500} rows={4} placeholder="Urgent: Harbour KR-042 has an unverified receipt." /></label>
     <button disabled={busy || !report.trim()} onClick={()=>void read()}>Draft incident intake</button>
+    <button disabled={busy || !report.trim()} onClick={()=>void read(true)}>Read scoped evidence</button>
+    {facts?.evidence && <p>Revision {facts.evidence.revision} · {facts.evidence.mode} · {facts.evidence.receipts.length} receipts ·
+      Missing {facts.evidence.missingDependencies.join(", ") || "none"}</p>}
+    {facts?.unknowns.map(unknown=><p key={unknown}>{unknown}</p>)}
     {error && <p role="alert">{error}</p>}
     {draft && <div role="status">
       {draft.clarification.length ? <ul>{draft.clarification.map(question=><li key={question}>{question}</li>)}</ul> : <>
