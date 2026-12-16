@@ -7,12 +7,16 @@ type Health = {
   successRate:number|null; freshnessMinutes:number|null;
   cases:{reference:string; revision:number; pendingMinutes:number|null; unresolved:boolean}[];
 };
-type Operations = {health:Health};
+type ObjectiveConfig = {revision:number;windowMinutes:number;verificationPercent:number;backlogMinutes:number;sustainMinutes:number};
+type Objective = {state:string;observed:number|null;target:number;denominator:number};
+type Operations = {health:Health;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
 
 export function EnterpriseOperations({unit, investigate}: {unit:string; investigate:(reference:string)=>void}) {
   const [ops,setOps]=useState<Operations>();
   const [error,setError]=useState("");
   const [reload,setReload]=useState(0);
+  const [busy,setBusy]=useState(false);
+  const [draft,setDraft]=useState<ObjectiveConfig>();
   useEffect(()=>{
     const controller=new AbortController();
     setError("");
@@ -21,12 +25,35 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
     });
     return ()=>controller.abort();
   },[unit,reload]);
+  async function command(path:string,input:object = {}) {
+    setBusy(true);
+    setError("");
+    try{
+      await enterpriseRequest(unit,"partner",path,input);
+      setDraft(undefined);
+      setReload(value=>value+1);
+    }catch(error){setError(errorMessage(error));}
+    finally{setBusy(false);}
+  }
   const health=ops?.health;
+  const config=draft ?? ops?.objectives.config;
   return <section className="eng-card">
     <h2>Service health</h2>
     <button onClick={()=>setReload(value=>value+1)}>Refresh health</button>
     {error && <p role="alert">{error}</p>}
     {!health && !error && <p role="status">Reading unit health</p>}
+    {ops && config && <details>
+      <summary>Service objectives</summary>
+      <p>Receipt verification · {ops.objectives.verification.state} · {ops.objectives.verification.denominator} committed samples</p>
+      <p>Backlog age · {ops.objectives.backlog.state}</p>
+      {([
+        ["windowMinutes","Verification window in minutes"],["verificationPercent","Verification percentage target"],
+        ["backlogMinutes","Oldest pending limit in minutes"],["sustainMinutes","Sustained breach in minutes"],
+      ] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={1} value={config[key]}
+        onChange={event=>setDraft({...config,[key]:Number(event.target.value)})} /></label>)}
+      <button disabled={busy || !draft} onClick={()=>void command("/objectives",config)}>Save objectives</button>
+      <button disabled={busy} onClick={()=>void command("/objective-check")}>Record objective check</button>
+    </details>}
     {health && <>
       <p role="status">{health.backlog} pending cases</p>
       <dl>

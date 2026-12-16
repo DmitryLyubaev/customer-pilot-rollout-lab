@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.88 | Evaluate unit objectives with boundary, no-data and sustained checks |
 | v1.0.0.87 | Show scoped health and drill into a matching support case |
 | v1.0.0.86 | Score offline support against the same 24 labelled reports |
 | v1.0.0.85 | Draft customer and technical updates for human review |

@@ -10,13 +10,6 @@ internal sealed partial class EnterpriseState
 
 internal sealed partial class EnterpriseStore
 {
-    internal async Task<UnitHealth> Health(string unit)
-    {
-        RequireUnit(unit);
-        var workspace = await engagements.Read(unit);
-        return DescribeHealth(unit, workspace, Scope(unit, workspace.Enterprise));
-    }
-
     private static UnitHealth DescribeHealth(string unit, EngagementWorkspace workspace, EnterpriseState state)
     {
         var receipts = workspace.Cases.SelectMany(row => row.Receipts).ToArray();
