@@ -15,6 +15,7 @@ export function EnterpriseSupport({unit}: {unit: string}) {
   const [draft,setDraft] = useState<IntakeDraft>();
   const [facts,setFacts] = useState<{evidence: {revision:number; mode:string; missingDependencies:string[]; receipts:unknown[]} | null; unknowns:string[];
     guidance?: {reference:string;excerpt:string}[]; lexicalBaseline?: {reference:string}[];
+    drafts?: {status:string;customer:{update:string;retest:string};technical:{summary:string;reproduction:string[];expected:string;actual:string;references:string[];timeline:{action:string;at:string;actor:string}[];retest:string}};
     diagnosis?: {code:string;message:string;action:string;citations:string[];uncertain:boolean};
     proposal?: {action:string;reference:string;stamp:string;operation?:string;prerequisite:string;risk:string} | null }>();
   const [error,setError] = useState("");
@@ -70,6 +71,16 @@ export function EnterpriseSupport({unit}: {unit: string}) {
       <p>{facts.diagnosis.message}</p>
       {!!facts.diagnosis.citations.length && <p>Evidence · {facts.diagnosis.citations.join(", ")}</p>}
     </section>}
+    {facts?.drafts && <details>
+      <summary>Customer update and technical escalation · {facts.drafts.status}</summary>
+      <h3>Customer update</h3><p>{facts.drafts.customer.update}</p><p>{facts.drafts.customer.retest}</p>
+      <h3>Technical escalation</h3><p>{facts.drafts.technical.summary}</p>
+      <ol>{facts.drafts.technical.reproduction.map(step=><li key={step}>{step}</li>)}</ol>
+      <p>Expected · {facts.drafts.technical.expected}</p><p>Actual · {facts.drafts.technical.actual}</p>
+      <ul>{facts.drafts.technical.timeline.map((event,index)=><li key={index}>{event.at} · {event.actor} · {event.action}</li>)}</ul>
+      <p>References · {facts.drafts.technical.references.join(", ") || "Evidence unavailable"}</p>
+      <p>{facts.drafts.technical.retest}</p>
+    </details>}
     {facts?.proposal && <section>
       <h3>Human review of proposed action</h3>
       <p>{facts.proposal.prerequisite}</p><p>{facts.proposal.risk}</p>

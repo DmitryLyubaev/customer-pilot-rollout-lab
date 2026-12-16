@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.85 | Draft customer and technical updates for human review |
 | v1.0.0.84 | Bind a human remediation decision to current scoped evidence |
 | v1.0.0.83 | Ground diagnoses in scoped facts and abstain on conflicting evidence |
 | v1.0.0.82 | Index current runbook guidance with explicit revisions and lexical baseline |

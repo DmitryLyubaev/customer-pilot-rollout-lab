@@ -6,6 +6,7 @@ from pathlib import Path
 from langgraph.graph import END, START, StateGraph
 from typing_extensions import TypedDict
 
+from enterprise_support.audiences import draft_audiences
 from enterprise_support.diagnosis import diagnose
 from enterprise_support.intake import IntakeDraft, IntakeRequest, draft_intake
 from enterprise_support.retrieval import retrieve
@@ -38,6 +39,7 @@ class Investigation(TypedDict, total=False):
     guidance: list[dict]
     lexicalBaseline: list[dict]
     proposal: dict | None
+    drafts: dict
 
 
 def intake_node(state: Investigation):
@@ -78,6 +80,7 @@ def conclude(state: Investigation):
     return {
         "evidence": evidence, "unknowns": state.get("unknowns", []),
         "diagnosis": outcome, "proposal": proposal_for(outcome, evidence),
+        "drafts": draft_audiences(draft, outcome, evidence),
         **retrieve(draft.symptom if not draft.clarification else "", evidence),
     }
 
