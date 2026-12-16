@@ -40,13 +40,14 @@ internal sealed partial class EnterpriseStore
     }
 
     internal Task<EnterpriseMapping> SaveMapping(string unit, EnterpriseMapping input) =>
-        Change(unit, (_, state) =>
+        Change(unit, (workspace, state) =>
         {
             if (input.Revision != state.Mapping.Revision)
                 throw new EngagementError("stale_mapping", "Review the current mapping.");
             ValidateMapping(input);
             var next = input with { Revision = input.Revision + 1 };
             state.Mappings.Add(next);
+            state.ChangeMarkers.Add(new(workspace.Now, "Mapping", next.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             return next;
         });
 

@@ -6,6 +6,7 @@ internal sealed class UnitIncident
     public required string Unit { get; init; }
     public required DateTimeOffset Opened { get; init; }
     public required DateTimeOffset Deadline { get; init; }
+    public string? ProductVersion { get; init; }
     public string Severity { get; set; } = "Moderate";
     public string Status { get; set; } = "Open";
     public string Owner { get; set; } = "Primary support";
@@ -25,7 +26,7 @@ internal sealed partial class EnterpriseStore
         var incident = state.Incidents.LastOrDefault(item => item.Status != "Resolved");
         if (incident is null)
         {
-            incident = new UnitIncident { Unit = unit, Opened = alert.At, Deadline = alert.At.AddMinutes(15) };
+            incident = new UnitIncident { Unit = unit, Opened = alert.At, Deadline = alert.At.AddMinutes(15), ProductVersion = ProductRelease.Version };
             state.Incidents.Add(incident);
             incident.Timeline.Add(new(alert.At, actor, "Opened", "Primary support owns this unit's incident."));
         }

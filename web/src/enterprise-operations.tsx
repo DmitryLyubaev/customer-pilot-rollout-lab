@@ -13,7 +13,9 @@ type Signal = {classification:string;baseline:{attempts:number;verified:number;p
   current:{arrivals:number;attempts:number;verified:number;p95Minutes:number|null}|null;alerts:{id:string;kind:string;notifications:number}[]};
 type Incident = {id:string;status:string;severity:string;owner:string;deadline:string;
   timeline:{at:string;actor:string;kind:string;detail:string;reference?:string}[]};
-type Operations = {health:Health;signal:Signal;incident:Incident|null;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
+type Correlation = {version:string;assessment:string;markers:{at:string;kind:string;revision:string}[];
+  control:{unit:string;mode:string;releaseAttempts:number;activeIncident:boolean}|null};
+type Operations = {health:Health;signal:Signal;incident:Incident|null;correlation:Correlation;objectives:{config:ObjectiveConfig;verification:Objective;backlog:Objective}};
 
 export function EnterpriseOperations({unit, investigate}: {unit:string; investigate:(reference:string)=>void}) {
   const [ops,setOps]=useState<Operations>();
@@ -70,6 +72,15 @@ export function EnterpriseOperations({unit, investigate}: {unit:string; investig
     </details>}
     {ops?.incident && <IncidentPanel incident={ops.incident} reason={reason} onReason={setReason}
       busy={busy} act={(action,fields)=>void command("/incident",{id:ops.incident!.id,action,...fields})} />}
+    {ops && <details>
+      <summary>Change correlation · {ops.correlation.assessment}</summary>
+      <p>Application {ops.correlation.version} · Timing alone does not establish the cause.</p>
+      {ops.correlation.control && <p>Plains control · {ops.correlation.control.mode} · {ops.correlation.control.releaseAttempts} committed releases ·
+        {ops.correlation.control.activeIncident ? " active incident" : " no active incident"}</p>}
+      <ul>{ops.correlation.markers.map((marker,index)=><li key={index}>
+        {marker.at} · {marker.kind} · <code>{marker.revision}</code>
+      </li>)}</ul>
+    </details>}
     {health && <>
       <p role="status">{health.backlog} pending cases</p>
       <dl>

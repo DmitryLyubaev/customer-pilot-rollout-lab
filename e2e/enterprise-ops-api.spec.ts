@@ -12,6 +12,27 @@ function operations(request:APIRequestContext, lab:LabServer, unit="harbour"){
   };
 }
 
+test("change correlation displays actual revisions and a scoped control summary",async({request})=>{
+  const lab=new LabServer();
+  try{
+    await lab.start(undefined,{PILOT_ENTERPRISE:"1"});
+    const ops=operations(request,lab);
+    const version=await request.get(lab.origin+"/api/version").then(response=>response.json());
+    const initial=await request.get(lab.origin+"/api/enterprise/harbour",{headers:{"X-Review-Actor":"harbour-partner"}}).then(r=>r.json());
+    expect((await ops.post("mapping",{...initial.mapping,amountColumn:"forecast"})).ok()).toBeTruthy();
+    expect((await ops.post("policy",{revision:1,deadlineMinutes:40,cashReviewer:"lee",bankNeedsFee:true})).ok()).toBeTruthy();
+    expect((await ops.post("observe",{profile:"slow"})).ok()).toBeTruthy();
+    const result=(await ops.get()).correlation;
+    expect(result).toMatchObject({
+      assessment:"Hypothesis",version:version.version,
+      control:{unit:"plains",mode:"Legacy",releaseAttempts:0,activeIncident:false},
+      markers:expect.arrayContaining([{at:expect.any(String),kind:"Mapping",revision:"2"},{at:expect.any(String),kind:"Policy",revision:"2"}]),
+    });
+    expect(result.control).not.toHaveProperty("cases");
+    expect((await operations(request,lab,"ridge").get()).correlation.control).toBeNull();
+  }finally{await lab.stop();}
+});
+
 test("related signals share an owned case and one deadline escalation after restart",async({request})=>{
   const lab=new LabServer();
   const start=()=>lab.start(undefined,{PILOT_ENTERPRISE:"1"});

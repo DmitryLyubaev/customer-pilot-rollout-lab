@@ -20,6 +20,7 @@ internal sealed partial class EnterpriseStore
             var previous = state.Policy;
             var proposed = ProposedPolicy(state, input);
             state.Policies.Add(proposed);
+            state.ChangeMarkers.Add(new(workspace.Now, "Policy", proposed.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             for (var i = 0; i < workspace.Cases.Count; i++)
             {
                 var row = workspace.Cases[i];

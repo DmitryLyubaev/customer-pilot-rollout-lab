@@ -109,11 +109,7 @@ rollout.MapPost("/activate", async (ActivateRequest request, RolloutStore store)
 rollout.MapPost("/rollback", async (RollbackRequest request, RolloutStore store) =>
     Results.Ok(new { eventId = await store.RollbackAsync(request) }));
 
-using (var file = new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("PilotRollout.Version")!))
-{
-    var version = file.ReadToEnd().Trim();
-    app.MapGet("/api/version", () => new { version });
-}
+app.MapGet("/api/version", () => new { version = ProductRelease.Version });
 
 app.MapBookingIncident();
 app.MapRecovery();
