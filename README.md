@@ -1,5 +1,11 @@
 # Customer Pilot Rollout Lab
 
+## Enterprise pilot | Is Harbour ready to switch?
+
+Kestrel Review Services is a synthetic three-unit rehearsal. Start with a blocked cutover, reconcile the individual source rows and bind the partner's GO to the reviewed candidate. Harbour can switch while Ridge and Plains continue on legacy.
+
+Run `npm run enterprise-demo` with Node.js 24, .NET 10 and local Docker Compose. [Discovery](docs/enterprise-discovery.md) · [Architecture and acceptance matrix](docs/enterprise-design.md) · [Cutover walkthrough](docs/enterprise-cutover.md) · [Gate 1 verification](docs/enterprise-v79-verification.md) · [HOLD screenshot](docs/evidence/enterprise/v79/cutover-hold.png)
+
 ## Engagement review | Can I release this report?
 
 Wattle Ledger signed off WL-042 before a bank schedule changed. The two allocations move from A$120/A$80 to A$100/A$100 while the total remains A$200. Cash and bank reconciliation need a fresh review. Approval of unchanged fee schedule F1 still stands. The partner's old sign-off is superseded and release stays held.

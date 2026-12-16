@@ -1,0 +1,73 @@
+{
+  "unit": "harbour",
+  "outcome": "GO",
+  "candidate": "BB10C7A3D783DB84F8CA9039F87202396B27A9F60C8EF1EA90D4552909462011",
+  "acceptance": "2bb59811-57dc-409f-862e-37a5709e9482",
+  "actor": "harbour-partner",
+  "at": "2027-01-12T09:00:00+00:00",
+  "reason": "Harbour's current synthetic checks passed",
+  "checks": [
+    {
+      "id": "unit",
+      "expected": "Pilot unit is in scope",
+      "actual": "Passed",
+      "passed": true
+    },
+    {
+      "id": "requirements",
+      "expected": "Resolve critical discovery decisions",
+      "actual": "Passed",
+      "passed": true
+    },
+    {
+      "id": "readiness",
+      "expected": "Pass readiness against the current candidate",
+      "actual": "Passed",
+      "passed": true
+    },
+    {
+      "id": "comparison",
+      "expected": "Reconcile current parallel rows",
+      "actual": "Passed",
+      "passed": true
+    }
+  ],
+  "exceptions": [
+    {
+      "code": "repeat",
+      "source": null,
+      "owner": "Intake lead",
+      "correction": "1 exact source repeat held out of the import.",
+      "blocking": false
+    }
+  ],
+  "readiness": "1d2a3a7b-1f3d-461d-9f51-46820df44001",
+  "comparison": "9aaf8897-f636-430d-8379-235b17571d2a",
+  "requirements": [
+    {
+      "id": "scope",
+      "need": "Scope records to one unit",
+      "acceptance": "Overlapping IDs"
+    },
+    {
+      "id": "evidence",
+      "need": "Reopen evidence-dependent reviews",
+      "acceptance": "Stale policy decision"
+    },
+    {
+      "id": "compare",
+      "need": "Compare individual allocations",
+      "acceptance": "Equal-total swap"
+    },
+    {
+      "id": "receipt",
+      "need": "Recover the original release",
+      "acceptance": "Receipt lookup after restart"
+    },
+    {
+      "id": "go",
+      "need": "Hold cutover until dependencies are resolved",
+      "acceptance": "Cutover gate"
+    }
+  ]
+}
