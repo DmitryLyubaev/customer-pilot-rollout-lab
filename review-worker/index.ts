@@ -115,6 +115,7 @@ app.post("/teams/:team/:id/:command",async c => {
 });
 const enterprisePath = (unit: string) => "/api/enterprise/" + encodeURIComponent(unit);
 app.get("/enterprise/:unit", c => upstream(c,enterprisePath(c.req.param("unit"))));
+app.get("/enterprise/:unit/decision", c => upstream(c,enterprisePath(c.req.param("unit"))+"/decision"));
 app.post("/enterprise/:unit/:action", async c => {
   const input = z.record(z.string(), z.unknown()).safeParse(await c.req.json().catch(() => null));
   if (!input.success) return c.json({error:"Send an enterprise request object."},400);

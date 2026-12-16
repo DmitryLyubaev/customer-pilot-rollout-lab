@@ -13,6 +13,7 @@ async function port() {
 }
 
 export class ReviewLab {
+  constructor(private readonly enterprise = false) {}
   private readonly api = new LabServer(false);
   private worker?: ChildProcess;
   private workerPort?: number;
@@ -22,7 +23,7 @@ export class ReviewLab {
   async start() {
     this.workerPort ??= await port();
     await this.api.start(undefined, {
-      PILOT_ENGAGEMENT:"1", PILOT_REVIEW_WORKER:"http://127.0.0.1:" + this.workerPort,
+      PILOT_ENGAGEMENT:"1", PILOT_ENTERPRISE:this.enterprise ? "1" : "0", PILOT_REVIEW_WORKER:"http://127.0.0.1:" + this.workerPort,
     });
     let workerLog = "";
     this.worker = spawn(process.execPath,["node_modules/wrangler/bin/wrangler.js","dev","--config",

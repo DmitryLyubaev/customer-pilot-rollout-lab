@@ -190,6 +190,8 @@ test("cutover resumes after a real restart and fallback preserves receipt and ne
     let api = unitApi(request, server);
     expect((await api.post("cutover", { action: "begin" })).status()).toBe(409);
     await readyHarbour(api);
+    const uat = await (await api.post("acceptance")).json();
+    expect((await api.post("supervise", { acceptance: uat.id, reason: "Partner verified the current candidate" })).ok()).toBeTruthy();
     const begun = await api.post("cutover", { action: "begin" });
     expect(begun.status()).toBe(200);
     const checkpoint = await begun.json();
@@ -215,6 +217,32 @@ test("cutover resumes after a real restart and fallback preserves receipt and ne
     expect(current.cases.find((item: {id: string}) => item.id === "KR-042").receipts).toEqual([receipt]);
     expect((await (await unitApi(request, server, "ridge").get()).json()).mode).toBe("Legacy");
     expect((await (await unitApi(request, server, "plains").get()).json()).mode).toBe("Legacy");
+  } finally {
+    await server.stop();
+  }
+});
+
+test("supervisor GO binds named acceptance to Harbour and expires when the input moves", async ({ request }) => {
+  const server = new LabServer();
+  try {
+    await server.start(undefined, { PILOT_ENTERPRISE: "1" });
+    const api = unitApi(request, server);
+    await readyHarbour(api);
+    expect((await api.post("cutover", { action: "begin" })).status()).toBe(409);
+    const acceptance = await api.post("acceptance");
+    expect(acceptance.ok()).toBeTruthy();
+    const uat = await acceptance.json();
+    expect(uat).toMatchObject({ passed: true, unit: "harbour" });
+    const approve = await api.post("supervise", { acceptance: uat.id, reason: "Partner verified scope and source" });
+    expect(approve.ok()).toBeTruthy();
+    expect(await approve.json()).toMatchObject({ outcome: "GO", actor: "harbour-partner", candidate: uat.candidate });
+    expect((await api.post("source", { revision: 2, source: "KS-052", correction: "update-amount" }, "preparer")).ok()).toBeTruthy();
+    await api.post("readiness");
+    await api.post("parallel");
+    expect((await api.post("cutover", { action: "begin" })).status()).toBe(409);
+    expect((await api.post("supervise", { acceptance: uat.id, reason: "Older acceptance" })).status()).toBe(409);
+    expect(await (await api.get()).json()).toMatchObject({ mode: "Legacy", decision: { outcome: "HOLD" } });
+    expect(await (await unitApi(request, server, "ridge").get()).json()).toMatchObject({ mode: "Legacy", decision: { outcome: "HOLD" } });
   } finally {
     await server.stop();
   }

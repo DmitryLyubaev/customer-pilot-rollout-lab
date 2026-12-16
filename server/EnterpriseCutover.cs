@@ -38,6 +38,7 @@ internal sealed partial class EnterpriseStore
         if (state.Mode != "Legacy" || state.PendingReconciliation)
             throw new EngagementError("transition_hold", "Finish the current checkpoint or reconcile the fallback delta.");
         RequireReconciled(state);
+        RequireSupervisor(unit, state);
         workspace.Paused = true;
         state.Mode = "Frozen";
         return RecordCheckpoint(state, new(Guid.NewGuid(), Candidate(state), state.SourceRevision, "Frozen", workspace.Now, actor));
@@ -52,6 +53,7 @@ internal sealed partial class EnterpriseStore
         if (checkpoint.Candidate != Candidate(state))
             throw new EngagementError("stale_checkpoint", "The source or policy moved. Fall back and reconcile the delta.");
         RequireReconciled(state);
+        RequireSupervisor(unit, state);
         var import = ApplyMapping(unit, workspace, state);
         RequireImported(import);
         workspace.Activated = true;

@@ -18,6 +18,9 @@ type Brief = {
   sourceRevision: number;
   checkpoint?: { id: string; status: string; sourceRevision: number };
   pendingReconciliation: boolean;
+  acceptance?: { id: string; passed: boolean };
+  decision: { outcome: string; candidate: string; actor?: string; reason: string;
+    checks: { id: string; expected: string; actual: string }[] };
   readinessCurrent: boolean;
   comparisonCurrent: boolean;
   comparison?: { legacyCents: number; candidateCents: number; reconciled: boolean;
@@ -149,6 +152,7 @@ function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onCha
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState(unit === "ridge" ? "KS-042" : "KS-052");
   const [correction, setCorrection] = useState(unit === "ridge" ? "attach-fee" : "assign-owner");
+  const [supervisorReason, setSupervisorReason] = useState("");
   const [error, setError] = useState("");
   async function act(action: string, body: object = {}, role = "partner") {
     setBusy(true);
@@ -167,7 +171,15 @@ function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onCha
     <p>Source revision {brief.sourceRevision}</p>
     <button disabled={busy} onClick={() => void act("readiness")}>Check readiness</button>
     <button disabled={busy} onClick={() => void act("parallel")}>Run parallel comparison</button>
-    <button disabled={busy} onClick={() => void act("cutover", { action: "begin" })}>Save cutover checkpoint</button>
+    <p role="status">Cutover decision {brief.decision.outcome} · {brief.decision.reason}</p>
+    <ul>{brief.decision.checks.map(check => <li key={check.id}>{check.expected} · {check.actual}</li>)}</ul>
+    <button disabled={busy} onClick={() => void act("acceptance")}>Run supervisor UAT</button>
+    {brief.acceptance && <p>Supervisor UAT {brief.acceptance.passed ? "passed" : "held"}</p>}
+    <label>Supervisor reason <input value={supervisorReason} onChange={event => setSupervisorReason(event.target.value)} maxLength={160} /></label>
+    <button disabled={busy || !brief.acceptance?.passed || !supervisorReason.trim()}
+      onClick={() => void act("supervise", { acceptance: brief.acceptance?.id, reason: supervisorReason })}>Record GO</button>
+    <a download={unit + "-cutover-decision.json"} href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(brief.decision, null, 2))}>Download cutover decision</a>
+    <button disabled={busy || brief.decision.outcome !== "GO"} onClick={() => void act("cutover", { action: "begin" })}>Save cutover checkpoint</button>
     {brief.checkpoint && <>
       <p role="status">Checkpoint {brief.checkpoint.status} · Source revision {brief.checkpoint.sourceRevision}</p>
       {brief.checkpoint.status === "Frozen" && <button disabled={busy} onClick={() => void act("cutover", { action: "resume", checkpoint: brief.checkpoint?.id })}>Resume cutover</button>}
@@ -177,12 +189,12 @@ function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onCha
     {brief.comparison && <>
       <p>{!brief.comparisonCurrent ? "Comparison expired" : brief.comparison.reconciled ? "Rows reconciled" : "Row differences hold cutover"}</p>
       <p>Matched amounts · Legacy {(brief.comparison.legacyCents / 100).toFixed(2)} AUD · Candidate {(brief.comparison.candidateCents / 100).toFixed(2)} AUD</p>
-      <table><caption>Parallel operation by source</caption><thead><tr><th scope="col">Source</th><th scope="col">Difference</th><th scope="col">Legacy</th><th scope="col">Candidate</th></tr></thead>
+      <div className="eng-table"><table><caption>Parallel operation by source</caption><thead><tr><th scope="col">Source</th><th scope="col">Difference</th><th scope="col">Legacy</th><th scope="col">Candidate</th></tr></thead>
         <tbody>{brief.comparison.rows.map(row => <tr key={row.source + row.kind}>
           <th scope="row">{row.source}</th><td>{row.kind}</td><td>{row.legacyCents == null ? "Absent" : (row.legacyCents / 100).toFixed(2)} · {row.legacyDecision}</td>
           <td>{row.candidateCents == null ? "Absent" : (row.candidateCents / 100).toFixed(2)} · {row.candidateDecision}</td>
         </tr>)}</tbody>
-      </table>
+      </table></div>
     </>}
     {brief.readiness && <>
       <p role="status">{!brief.readinessCurrent ? "Assessment expired" : brief.readiness.ready ? "Ready to compare" : "Hold"}</p>
@@ -245,9 +257,9 @@ function MappingPanel({ unit, mapping, onSaved }: { unit: Unit; mapping: SourceM
     {preview && <>
       <p>{preview.input} source rows · {preview.accepted} mapped · {preview.repeated} duplicate rows</p>
       {preview.holds.map(hold => <p key={hold.source + hold.code}>{hold.source} · {hold.reason}</p>)}
-      <table><caption>Transformed rows</caption><thead><tr><th scope="col">Case</th><th scope="col">Source</th><th scope="col">Owner</th><th scope="col">Amount</th></tr></thead>
+      <div className="eng-table"><table><caption>Transformed rows</caption><thead><tr><th scope="col">Case</th><th scope="col">Source</th><th scope="col">Owner</th><th scope="col">Amount</th></tr></thead>
         <tbody>{preview.rows.map(row => <tr key={row.source}><th scope="row">{row.id}</th><td>{row.source}</td><td>{row.owner}</td><td>A${(row.cents / 100).toFixed(2)}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </>}
   </details>;
 }
