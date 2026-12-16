@@ -117,6 +117,10 @@ else
 if (billingEnabled) app.MapBilling();
 else app.MapGet("/api/billing", () => new { enabled = false });
 
-if (reviewEnabled) app.MapEngagements();
+if (reviewEnabled)
+{
+    app.MapEngagements();
+    app.MapReviewGateway(Environment.GetEnvironmentVariable("PILOT_REVIEW_WORKER"));
+}
 
 app.Run();

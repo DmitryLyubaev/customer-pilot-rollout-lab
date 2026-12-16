@@ -1,0 +1,11 @@
+.engagement { padding-block: 1.5rem; }
+.eng-card { padding: clamp(1rem, 2vw, 1.6rem); border: 1px solid #cbd9dd; border-radius: 10px; margin-bottom: 1rem; background: white; }
+.eng-card h2 { margin-top: 0; }
+.eng-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-block: .75rem; }
+.eng-controls label { display: grid; gap: .25rem; }
+.eng-card textarea { display: block; min-height: 3.75rem; width: min(100%, 38rem); margin-top: .35rem; }
+.eng-table { overflow-x: auto; }
+.eng-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit,minmax(12rem,1fr)); }
+.eng-grid article { background: #f4f8fa; padding: .85rem; border-radius: 8px; border: 1px solid #d9e4e8; }
+.eng-grid article h3 { margin-top: 0; }
+.eng-hold { color: #8a1731; font-weight: 650; }

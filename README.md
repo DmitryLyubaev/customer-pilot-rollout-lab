@@ -45,6 +45,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.62 | Open imported engagements from a filtered review queue |
 | v1.0.0.61 | Dry-run and reconcile imported engagement work |
 | v1.0.0.60 | Record supervisor go no-go and disable new billing without losing receipts |
 | v1.0.0.59 | Measure missed discrepancies and benchmark indexed matching |

@@ -9,10 +9,10 @@ export class LabServer {
   private child: ChildProcessWithoutNullStreams | undefined;
   origin = "";
 
-  async start(cwd = process.cwd()) {
+  async start(cwd = process.cwd(), overrides: Record<string,string> = {}) {
     const child = spawn("dotnet", [resolve("server/bin/Release/net10.0/PilotRollout.dll"), "--urls", "http://127.0.0.1:0"], {
       cwd,
-      env: { ...process.env, PILOT_DB_SCHEMA: this.schema, PILOT_SOUTH: this.south ? "1" : "0" },
+      env: { ...process.env, PILOT_DB_SCHEMA: this.schema, PILOT_SOUTH: this.south ? "1" : "0", ...overrides },
       windowsHide: true,
     });
     this.child = child;

@@ -6,6 +6,7 @@ import { dateTime, errorMessage, request } from "./shared";
 import { DispatchView } from "./dispatch";
 import { South } from "./south";
 import { BillingView } from "./billing";
+import { EngagementView } from "./engagement";
 import "./style.css";
 
 type TimeBasis = "UTC" | "Local";
@@ -50,6 +51,7 @@ const views = [
   { hash: "#dispatch", link: "Dispatch pilot", title: "Rivergum Mobile Repairs", subtitle: "Brisbane dispatch pilot · Local simulation", View: DispatchView },
   { hash: "#south", link: "South field pilot", title: "South field desk", subtitle: "Rivergum Mobile Repairs · Rehearsal", View: South },
   { hash: "#billing", link: "Billing pilot", title: "Rivergum finance desk", subtitle: "Synthetic billing rehearsal", View: BillingView },
+  { hash: "#review", link: "Engagement review", title: "Wattle Ledger review workspace", subtitle: "Fictional engagement pilot · Local rehearsal", View: EngagementView },
 ];
 
 function currentView() {
