@@ -76,6 +76,6 @@ internal static class EngagementImport
             fields[4] is not ("approved" or "open") ||
             tasks.Distinct().Count() != tasks.Length || tasks.Any(t => !Labels.ContainsKey(t))) return null;
         return new() { Id=fields[0],Source=fields[1],Owner=fields[2],Due=due,LegacyStatus=fields[4],
-            Tasks=tasks.Select(id => new EngagementTask { Id=id,Label=Labels[id] }).ToList() };
+            Tasks=tasks.Select(id => new EngagementTask { Id=id,Label=Labels[id],Dependencies=[id=="fees" ? "F" : "B"] }).ToList() };
     }
 }

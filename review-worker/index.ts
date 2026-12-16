@@ -37,4 +37,13 @@ app.post("/teams/:team/import", async c => {
   if (!input.success) return c.json({error:"Supply a synthetic CSV and dry-run flag."},400);
   return upstream(c,teamPath(c.req.param("team")) + "/import",input.data);
 });
+const evidenceSchema = z.strictObject({
+  schedule:z.enum(["B","F"]), reason:z.string().trim().min(1).max(160),
+  lines:z.array(z.strictObject({id:z.string().regex(/^[A-Za-z0-9_-]{1,48}$/),cents:z.int().min(0).max(2147483647)})).min(1).max(100),
+});
+app.post("/teams/:team/:id/evidence", async c => {
+  const input=evidenceSchema.safeParse(await c.req.json().catch(() => null));
+  if (!input.success) return c.json({error:"Supply a schedule with stable IDs and integer cents."},400);
+  return upstream(c,teamPath(c.req.param("team")) + "/" + encodeURIComponent(c.req.param("id")) + "/evidence",input.data);
+});
 export default app;

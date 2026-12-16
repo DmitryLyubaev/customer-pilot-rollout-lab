@@ -45,6 +45,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.64 | Keep immutable schedules and explicit review dependencies |
 | v1.0.0.63 | Resolve review personas and enforce team scope on the API |
 | v1.0.0.62 | Open imported engagements from a filtered review queue |
 | v1.0.0.61 | Dry-run and reconcile imported engagement work |
