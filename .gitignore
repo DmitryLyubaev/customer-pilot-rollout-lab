@@ -9,3 +9,4 @@ playwright-report/
 billing-simulator/vendor/
 billing-simulator/storage/
 billing-simulator/.phpunit.result.cache
+.wrangler/

@@ -19,6 +19,8 @@ builder.Services.AddSingleton<RecoveryStore>();
 builder.Services.AddSingleton<DispatchStore>();
 builder.Services.AddSingleton<DispatcherClient>();
 builder.Services.AddSingleton<SouthService>();
+var reviewEnabled = Environment.GetEnvironmentVariable("PILOT_ENGAGEMENT") == "1" && schema != "pilot";
+if (reviewEnabled) builder.Services.AddSingleton<EngagementStore>();
 var billingEnabled = Environment.GetEnvironmentVariable("PILOT_BILLING") == "1" && schema != "pilot";
 if (billingEnabled)
 {
@@ -114,5 +116,7 @@ else
 
 if (billingEnabled) app.MapBilling();
 else app.MapGet("/api/billing", () => new { enabled = false });
+
+if (reviewEnabled) app.MapEngagements();
 
 app.Run();

@@ -33,6 +33,7 @@
     <EmbeddedResource Include="migrations/050-billing-support.sql" LogicalName="PilotRollout.Billing50" />
     <EmbeddedResource Include="billing-profiles.json" LogicalName="PilotRollout.BillingProfiles" />
     <EmbeddedResource Include="migrations/058-billing-batch.sql" LogicalName="PilotRollout.Billing58" />
+    <EmbeddedResource Include="migrations/061-engagement.sql" LogicalName="PilotRollout.Engagement61" />
     <EmbeddedResource Include="../VERSION" LogicalName="PilotRollout.Version" />
     <InternalsVisibleTo Include="PilotRollout.Tests" />
   </ItemGroup>
