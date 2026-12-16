@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { compareSchedules } from "./comparison";
 
 type WorkerEnv = { Bindings: { REVIEW_API: string } };
 const app = new Hono<WorkerEnv>();
@@ -29,7 +30,19 @@ async function upstream(c: ReviewContext, path: string, body?: object) {
 
 const teamPath = (team: string) => "/api/engagements/" + encodeURIComponent(team);
 app.get("/version", c => upstream(c,"/api/version"));
-app.get("/teams/:team",c => upstream(c,teamPath(c.req.param("team"))));
+const viewSchema=z.looseObject({ cases:z.array(z.looseObject({ documents:z.array(z.looseObject({
+  schedule:z.string(),revision:z.string(),lines:z.array(z.object({id:z.string(),cents:z.int()})),
+})) })) });
+app.get("/teams/:team",async c => {
+  const response=await upstream(c,teamPath(c.req.param("team")));
+  if (!response.ok) return response;
+  const view=viewSchema.safeParse(await response.json().catch(()=>null));
+  if (!view.success) return c.json({code:"invalid_upstream",error:"Review evidence unavailable. Keep release on hold.",releaseBlocked:true},503);
+  return c.json({...view.data,cases:view.data.cases.map(row=>{
+    const bank = row.documents.filter(d=>d.schedule==="B").slice(-2);
+    return {...row,comparison:bank[0] && bank[1] ? compareSchedules(bank[0],bank[1]) : null};
+  })});
+});
 app.get("/teams/:team/fixture",c => upstream(c,teamPath(c.req.param("team")) + "/fixture"));
 app.post("/teams/:team/import", async c => {
   const input = z.strictObject({csv:z.string().min(1).max(32000),dryRun:z.boolean()})
