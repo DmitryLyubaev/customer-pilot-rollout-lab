@@ -3,6 +3,7 @@ import { errorMessage } from "./shared";
 import { EnterpriseReview } from "./engagement";
 import { EnterpriseSupport } from "./enterprise-support";
 import { EnterpriseOperations } from "./enterprise-operations";
+import { EnterpriseAdoption } from "./enterprise-adoption";
 
 const units = ["harbour", "ridge", "plains"] as const;
 type Unit = (typeof units)[number];
@@ -57,7 +58,7 @@ export async function enterpriseRequest<T>(unit: string, role: string, path = ""
 
 export function EnterpriseView() {
   const [unit, setUnit] = useState<Unit>("harbour");
-  const [view, setView] = useState<"onboarding" | "review" | "support" | "operations">("onboarding");
+  const [view, setView] = useState<"onboarding" | "review" | "support" | "operations" | "adoption">("onboarding");
   const [initialReport,setInitialReport]=useState("");
   return <main className="workspace">
     <label>Business unit <select value={unit} onChange={event => {setInitialReport("");setUnit(event.target.value as Unit);}}>
@@ -67,7 +68,8 @@ export function EnterpriseView() {
     <button aria-pressed={view==="review"} onClick={() => setView("review")}>Review queue</button>
     <button aria-pressed={view==="support"} onClick={() => {setInitialReport("");setView("support");}}>Investigate a case</button>
     <button aria-pressed={view==="operations"} onClick={() => setView("operations")}>Operations</button>
-    {view==="operations" ? <EnterpriseOperations key={unit} unit={unit} investigate={reference=>{
+    <button aria-pressed={view==="adoption"} onClick={() => setView("adoption")}>Adoption</button>
+    {view==="adoption" ? <EnterpriseAdoption key={unit} unit={unit} /> : view==="operations" ? <EnterpriseOperations key={unit} unit={unit} investigate={reference=>{
       setInitialReport(unit+" "+reference+" needs a workflow check.");
       setView("support");
     }} /> : view==="support" ? <EnterpriseSupport key={unit+initialReport} unit={unit} initialReport={initialReport} /> : view==="review" ?

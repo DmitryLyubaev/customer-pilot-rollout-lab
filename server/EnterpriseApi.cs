@@ -73,6 +73,16 @@ internal static partial class EnterpriseApi
         });
         api.MapPost("/{unit}/remediation", (string unit, RemediationInput input, EnterpriseStore store, HttpContext context) =>
             store.RecordRemediation(unit, Actor(unit, context, "partner").Id, input));
+        api.MapGet("/{unit}/adoption", (string unit, EnterpriseStore store, HttpContext context) =>
+        {
+            Actor(unit, context, "partner");
+            return store.Adoption(unit);
+        });
+        api.MapPost("/{unit}/baseline", (string unit, EnterpriseStore store, HttpContext context) =>
+        {
+            Actor(unit, context, "partner");
+            return store.FreezeBaseline(unit);
+        });
         api.MapGet("/{unit}/operations", (string unit, EnterpriseStore store, HttpContext context) =>
         {
             Actor(unit, context, "partner");

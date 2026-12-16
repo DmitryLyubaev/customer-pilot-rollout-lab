@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.94 | Freeze the pre-rollout legacy cohort and reporting window |
 | v1.0.0.93 | Export verified incident evidence and provision local metrics |
 | v1.0.0.92 | Exercise unavailable, slow and lost replies with exact receipt recovery |
 | v1.0.0.91 | Correlate incident markers with an aggregate control |
