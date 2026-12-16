@@ -1,0 +1,17 @@
+{
+  "expression": "pilot_backlog{unit=\"harbour\"}",
+  "expected": 10,
+  "prometheus": [
+    {
+      "metric": {
+        "__name__": "pilot_backlog",
+        "instance": "1e5613fa-ec84-401f-bb5c-943dd1813968",
+        "job": "customer-pilot-rollout-lab",
+        "unit": "harbour"
+      },
+      "value": 10
+    }
+  ],
+  "grafana": "kestrel-operations",
+  "grafanaValue": 10
+}
