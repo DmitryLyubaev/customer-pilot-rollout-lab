@@ -53,6 +53,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.78 | Resume unit cutover and reconcile fallback without replacing receipts |
 | v1.0.0.77 | Reconcile frozen legacy and candidate rows in parallel |
 | v1.0.0.76 | Bind readiness to exact source mapping and policy revisions |
 | v1.0.0.75 | Map legacy rows and preserve scoped source identity |

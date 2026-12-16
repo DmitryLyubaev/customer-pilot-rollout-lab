@@ -41,6 +41,13 @@ internal sealed partial class EnterpriseStore
     {
         if (input.Revision != state.SourceRevision)
             throw new EngagementError("stale_source", "Refresh and check the current source revision.");
+        if (input.Correction == "new-work")
+        {
+            if (input.Source != "KS-054") throw new EngagementError("source_missing", "Use KS-054 for the new-work fixture.", 400);
+            if (state.Source.Any(row => row.Source == input.Source)) return state.SourceRevision;
+            state.Source.Add(new("KR-054", "ALT-054", "KS-054", "TEAM", "2027-01-12", "30.00", "30.00", "OPEN", true));
+            return ++state.SourceRevision;
+        }
         var index = state.Source.FindIndex(row => row.Source == input.Source);
         if (index < 0) throw new EngagementError("source_missing", "The selected source row is absent.", 404);
         var row = state.Source[index];

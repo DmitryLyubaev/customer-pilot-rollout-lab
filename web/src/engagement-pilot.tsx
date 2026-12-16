@@ -73,12 +73,12 @@ export function EngagementRelease({team,actor,row,workspace,signOff,onRefresh}: 
     <h2>Team pilot and release receipt</h2>
     <p>{locked ? "New releases held for this team" : "Pilot enabled for this team"}</p>
     {partner && <div className="eng-controls">
-      <button disabled={busy || !signOff || row.id!=="WL-042"} onClick={()=>void act(()=>
+      {(team==="wattle" || team==="banksia") && <><button disabled={busy || !signOff || row.id!=="WL-042"} onClick={()=>void act(()=>
         engagementRequest(team,"/uat",{},actor))}>Run team UAT</button>
       <button disabled={busy || !workspace.uat || !locked} onClick={()=>void act(()=>
         engagementRequest(team,"/pilot",{action:"enable",uat:workspace.uat?.id},actor))}>Enable team pilot</button>
       <button disabled={busy || locked} onClick={()=>void act(()=>
-        engagementRequest(team,"/pilot",{action:"pause",uat:null},actor))}>Pause team releases</button>
+        engagementRequest(team,"/pilot",{action:"pause",uat:null},actor))}>Pause team releases</button></>}
       <label><input type="checkbox" checked={lose} onChange={e=>setLose(e.target.checked)} /> Lose release reply after commit</label>
       <button disabled={busy || locked || !signOff || holding || row.receipts.some(r=>r.revision===row.revision)}
         onClick={()=>void release()}>Release report</button>

@@ -7,7 +7,8 @@ internal static partial class EnterpriseApi
         {
             Actor(unit, context);
             var state = await store.Read(unit);
-            return new { unit, state.Mode, state.Discovery, state.Policy, state.Mapping, state.SourceRevision, state.Readiness, state.ReadinessCurrent, state.Comparison, state.ComparisonCurrent };
+            return new { unit, state.Mode, state.Discovery, state.Policy, state.Mapping, state.SourceRevision, state.Readiness, state.ReadinessCurrent, state.Comparison, state.ComparisonCurrent,
+                state.Checkpoint, state.PendingReconciliation };
         });
         api.MapPost("/{unit}/discovery", (string unit, DiscoveryResolution input, EnterpriseStore store, HttpContext context) =>
             store.Resolve(unit, Actor(unit, context, "partner").Id, input));
@@ -43,6 +44,8 @@ internal static partial class EnterpriseApi
             Actor(unit, context, "partner");
             return store.Compare(unit);
         });
+        api.MapPost("/{unit}/cutover", (string unit, CutoverRequest input, EnterpriseStore store, HttpContext context) =>
+            store.Cutover(unit, Actor(unit, context, "partner").Id, input));
     }
 
     private static EngagementActor Actor(string unit, HttpContext context, string? role = null)

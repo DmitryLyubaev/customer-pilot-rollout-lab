@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "./shared";
+import { EnterpriseReview } from "./engagement";
 
 const units = ["harbour", "ridge", "plains"] as const;
 type Unit = (typeof units)[number];
@@ -15,6 +16,8 @@ type Brief = {
   mode: string;
   mapping: SourceMapping;
   sourceRevision: number;
+  checkpoint?: { id: string; status: string; sourceRevision: number };
+  pendingReconciliation: boolean;
   readinessCurrent: boolean;
   comparisonCurrent: boolean;
   comparison?: { legacyCents: number; candidateCents: number; reconciled: boolean;
@@ -49,11 +52,14 @@ export async function enterpriseRequest<T>(unit: string, role: string, path = ""
 
 export function EnterpriseView() {
   const [unit, setUnit] = useState<Unit>("harbour");
+  const [showReview, setShowReview] = useState(false);
   return <main className="workspace">
     <label>Business unit <select value={unit} onChange={event => setUnit(event.target.value as Unit)}>
       {units.map(value => <option key={value} value={value}>{value[0]?.toUpperCase()}{value.slice(1)}</option>)}
     </select></label>
-    <EnterpriseDesk key={unit} unit={unit} />
+    <button aria-pressed={!showReview} onClick={() => setShowReview(false)}>Onboarding</button>
+    <button aria-pressed={showReview} onClick={() => setShowReview(true)}>Review queue</button>
+    {showReview ? <EnterpriseReview key={unit} unit={unit} /> : <EnterpriseDesk key={unit} unit={unit} />}
   </main>;
 }
 
@@ -161,6 +167,13 @@ function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onCha
     <p>Source revision {brief.sourceRevision}</p>
     <button disabled={busy} onClick={() => void act("readiness")}>Check readiness</button>
     <button disabled={busy} onClick={() => void act("parallel")}>Run parallel comparison</button>
+    <button disabled={busy} onClick={() => void act("cutover", { action: "begin" })}>Save cutover checkpoint</button>
+    {brief.checkpoint && <>
+      <p role="status">Checkpoint {brief.checkpoint.status} · Source revision {brief.checkpoint.sourceRevision}</p>
+      {brief.checkpoint.status === "Frozen" && <button disabled={busy} onClick={() => void act("cutover", { action: "resume", checkpoint: brief.checkpoint?.id })}>Resume cutover</button>}
+      {["Frozen", "Applied"].includes(brief.checkpoint.status) && <button disabled={busy} onClick={() => void act("cutover", { action: "fallback", checkpoint: brief.checkpoint?.id })}>Fall back to legacy</button>}
+    </>}
+    {brief.pendingReconciliation && <button disabled={busy} onClick={() => void act("cutover", { action: "reconcile" })}>Reconcile pending source changes</button>}
     {brief.comparison && <>
       <p>{!brief.comparisonCurrent ? "Comparison expired" : brief.comparison.reconciled ? "Rows reconciled" : "Row differences hold cutover"}</p>
       <p>Matched amounts · Legacy {(brief.comparison.legacyCents / 100).toFixed(2)} AUD · Candidate {(brief.comparison.candidateCents / 100).toFixed(2)} AUD</p>
@@ -182,6 +195,7 @@ function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onCha
       <option value="assign-owner">Assign intake owner</option>
       <option value="attach-fee">Provide fee dependency</option>
       <option value="update-amount">Update source amount</option>
+      <option value="new-work">Receive new source work (KS-054)</option>
     </select></label>
     <button disabled={busy} onClick={() => void act("source", { revision: brief.sourceRevision, source, correction }, "preparer")}>Correct source row</button>
     {error && <p role="alert">{error}</p>}
