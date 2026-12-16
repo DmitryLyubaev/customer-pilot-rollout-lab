@@ -34,6 +34,7 @@ test("matched import, review and recovery paths retain actual browser effort and
       rows.push(await run(page,"Import",variant,async step=>{
         await step.click(button(page,variant==="assisted" ? "Open mapping guidance for KS-052" : "Onboarding"));
         const summary=page.getByText("Legacy mapping revision 1",{exact:true});
+        if(variant==="assisted") await expect(summary).toBeFocused();
         if(await summary.evaluate(element=>!element.parentElement?.hasAttribute("open"))) await step.click(summary);
         await step.click(button(page,"Preview transformed rows"));
         const held=page.getByText(/KS-052/).first();
@@ -90,6 +91,7 @@ test("matched import, review and recovery paths retain actual browser effort and
     }
     const report=summarizeStudy(rows);
     expect(report).toHaveLength(3);
+    expect(report.find(row=>row.task==="Import")?.deltas.steps).toBe(-1);
     const output=process.env.ENTERPRISE_STUDY_DIR;
     if(output){
       await mkdir(output,{recursive:true});

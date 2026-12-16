@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "./shared";
 import { EnterpriseReview } from "./engagement";
 import { EnterpriseSupport } from "./enterprise-support";
@@ -60,27 +60,29 @@ export function EnterpriseView() {
   const [unit, setUnit] = useState<Unit>("harbour");
   const [view, setView] = useState<"onboarding" | "review" | "support" | "operations" | "adoption">("onboarding");
   const [initialReport,setInitialReport]=useState("");
+  const [focusMapping,setFocusMapping]=useState(false);
   return <main className="workspace">
-    <label>Business unit <select value={unit} onChange={event => {setInitialReport("");setUnit(event.target.value as Unit);}}>
+    <label>Business unit <select value={unit} onChange={event => {setInitialReport("");setFocusMapping(false);setUnit(event.target.value as Unit);}}>
       {units.map(value => <option key={value} value={value}>{value[0]?.toUpperCase()}{value.slice(1)}</option>)}
     </select></label>
-    <button aria-pressed={view==="onboarding"} onClick={() => setView("onboarding")}>Onboarding</button>
+    <button aria-pressed={view==="onboarding"} onClick={() => {setFocusMapping(false);setView("onboarding");}}>Onboarding</button>
     <button aria-pressed={view==="review"} onClick={() => setView("review")}>Review queue</button>
     <button aria-pressed={view==="support"} onClick={() => {setInitialReport("");setView("support");}}>Investigate a case</button>
     <button aria-pressed={view==="operations"} onClick={() => setView("operations")}>Operations</button>
     <button aria-pressed={view==="adoption"} onClick={() => setView("adoption")}>Adoption</button>
     {view==="adoption" ? <EnterpriseAdoption key={unit} unit={unit} follow={guide=>{
+      setFocusMapping(guide.kind==="mapping");
       if(guide.destination==="support") setInitialReport(unit+" "+guide.reference+" unverified receipt "+guide.operation);
       setView(guide.destination);
     }} /> : view==="operations" ? <EnterpriseOperations key={unit} unit={unit} investigate={reference=>{
       setInitialReport(unit+" "+reference+" needs a workflow check.");
       setView("support");
     }} /> : view==="support" ? <EnterpriseSupport key={unit+initialReport} unit={unit} initialReport={initialReport} /> : view==="review" ?
-      <EnterpriseReview key={unit} unit={unit} /> : <EnterpriseDesk key={unit} unit={unit} />}
+      <EnterpriseReview key={unit} unit={unit} /> : <EnterpriseDesk key={unit} unit={unit} focusMapping={focusMapping} />}
   </main>;
 }
 
-function EnterpriseDesk({ unit }: { unit: Unit }) {
+function EnterpriseDesk({ unit, focusMapping }: { unit: Unit; focusMapping:boolean }) {
   const [brief, setBrief] = useState<Brief>();
   const [error, setError] = useState("");
   const [reason, setReason] = useState("");
@@ -145,7 +147,7 @@ function EnterpriseDesk({ unit }: { unit: Unit }) {
         <button disabled={busy} onClick={() => void changePolicy(false)}>Apply unit policy</button>
         {policyPreview && <p role="status">Proposed revision {policyPreview.revision} · Reviewer {policyPreview.cashReviewer} · {policyPreview.deadlineMinutes} minutes · Evidence {policyPreview.bankNeedsFee ? "B and F" : "B"}</p>}
       </details>
-      <MappingPanel unit={unit} mapping={brief.mapping} onSaved={() => enterpriseRequest<Brief>(unit, "partner").then(setBrief)} />
+      <MappingPanel unit={unit} mapping={brief.mapping} focused={focusMapping} onSaved={() => enterpriseRequest<Brief>(unit, "partner").then(setBrief)} />
       <CutoverPanel unit={unit} brief={brief} onChanged={() => enterpriseRequest<Brief>(unit, "partner").then(setBrief)} />
       <p>{brief.discovery.owner} · {brief.discovery.volume} synthetic source rows</p>
       <p>{brief.discovery.workflow}. {brief.discovery.exceptionPolicy}.</p>
@@ -228,7 +230,15 @@ function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onCha
   </details>;
 }
 
-function MappingPanel({ unit, mapping, onSaved }: { unit: Unit; mapping: SourceMapping; onSaved: () => Promise<void> }) {
+function MappingPanel({ unit, mapping, onSaved, focused }: { unit: Unit; mapping: SourceMapping; onSaved: () => Promise<void>; focused:boolean }) {
+  const panel=useRef<HTMLDetailsElement>(null);
+  const summary=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(focused && panel.current){
+      panel.current.open=true;
+      summary.current?.focus();
+    }
+  },[focused]);
   const [configured, setConfigured] = useState(mapping);
   const [source, setSource] = useState(JSON.stringify(mapping, null, 2));
   const [preview, setPreview] = useState<MappedPreview>();
@@ -261,8 +271,8 @@ function MappingPanel({ unit, mapping, onSaved }: { unit: Unit; mapping: SourceM
     }
   }
 
-  return <details>
-    <summary>Legacy mapping revision {configured.revision}</summary>
+  return <details ref={panel}>
+    <summary ref={summary}>Legacy mapping revision {configured.revision}</summary>
     <label>Column, date, owner and status mappings <textarea rows={8} value={source} onChange={event => setSource(event.target.value)} /></label>
     <button disabled={busy} onClick={() => void run("mapping")}>Save mapping</button>
     <button disabled={busy} onClick={() => void run("map-preview")}>Preview transformed rows</button>
