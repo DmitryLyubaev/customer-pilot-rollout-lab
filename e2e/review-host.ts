@@ -33,7 +33,7 @@ export class ReviewLab {
         stdio:["ignore","pipe","pipe"] });
     this.worker.stdout?.on("data",bytes => {workerLog = (workerLog + String(bytes)).slice(-3000);});
     this.worker.stderr?.on("data",bytes => {workerLog = (workerLog + String(bytes)).slice(-3000);});
-    const deadline = Date.now()+17_000;
+    const deadline = Date.now()+35_000;
     try {
       while (Date.now()<deadline && this.worker.exitCode===null) {
         try {

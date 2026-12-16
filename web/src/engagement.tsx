@@ -5,10 +5,18 @@ import { EngagementDetail } from "./engagement-detail";
 import { PilotMeasures } from "./engagement-pilot";
 import "./engagement.css";
 
+type ReviewLayout = "baseline" | "guided";
+
 export function EngagementView() {
   const [team,setTeam] = useState("wattle");
-  const [layout,setLayout] = useState<"baseline"|"guided">("guided");
-  const [actor,setActor] = useState("wattle-preparer");
+  const [layout,setLayout] = useState<ReviewLayout>("guided");
+  return <TeamWorkspace key={team} team={team} onTeamChange={setTeam} layout={layout} onLayoutChange={setLayout} />;
+}
+
+function TeamWorkspace({team,onTeamChange,layout,onLayoutChange}: {
+  team:string;onTeamChange:(team:string)=>void;layout:ReviewLayout;onLayoutChange:(layout:ReviewLayout)=>void;
+}) {
+  const [actor,setActor] = useState(team+"-preparer");
   const [workspace,setWorkspace] = useState<Workspace>();
   const [result,setResult] = useState<ImportResult>();
   const [csv,setCsv] = useState("");
@@ -48,15 +56,14 @@ export function EngagementView() {
 
   return <main className="workspace engagement">
     <div className="eng-controls">
-      <label>Review team <select value={team} disabled={busy} onChange={e=>{
-        const next=e.target.value;setTeam(next);setActor(next+"-preparer");setWorkspace(undefined);
-        setSelected(undefined);setResult(undefined);setCsv("");setOwner("");setError("");
-      }}><option value="wattle">Wattle Ledger</option><option value="banksia">Banksia Ledger</option></select></label>
+      <label>Review team <select value={team} disabled={busy} onChange={e=>onTeamChange(e.target.value)}>
+        <option value="wattle">Wattle Ledger</option><option value="banksia">Banksia Ledger</option>
+      </select></label>
       <label>Simulated persona <select value={actor} disabled={busy} onChange={e=>{setActor(e.target.value);setError("");}}>
         <option value={team+"-preparer"}>Preparer</option><option value={team+"-sam"}>Reviewer Sam</option>
         <option value={team+"-lee"}>Reviewer Lee</option><option value={team+"-partner"}>Partner</option>
       </select></label>
-      <label>Review layout <select value={layout} onChange={e=>setLayout(e.target.value as typeof layout)}>
+      <label>Review layout <select value={layout} onChange={e=>onLayoutChange(e.target.value as ReviewLayout)}>
         <option value="guided">Guided</option><option value="baseline">Baseline</option>
       </select></label>
     </div>

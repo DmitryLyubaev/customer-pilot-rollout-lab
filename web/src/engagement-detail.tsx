@@ -19,10 +19,10 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace,layo
   const reviewer=actor.endsWith("-sam") || actor.endsWith("-lee");
   const approval = row.signOffs?.findLast(signoff=>signoff.revision===row.revision);
 
-  async function act(action:()=>Promise<unknown>) {
+  async function act(action?:()=>Promise<unknown>) {
     setBusy(true);
     setError("");
-    try { await action(); await onRefresh(); }
+    try { await action?.(); await onRefresh(); }
     catch(e) {setError(errorMessage(e));}
     finally {setBusy(false);}
   }
@@ -54,7 +54,7 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace,layo
       {error && <p role="alert" className="eng-hold">{error}</p>}
       <div className="eng-controls">
         <label>Decision reason <input value={reason} maxLength={160} onChange={e=>setReason(e.target.value)} /></label>
-        <button disabled={busy} onClick={()=>void act(onRefresh)}>Refresh review</button>
+        <button disabled={busy} onClick={()=>void act()}>Refresh review</button>
         {preparer && <><button disabled={busy || !!row.documents?.length} onClick={()=>void act(async()=>{
           await send("evidence",{schedule:"B",lines:bank,reason:"Approved synthetic bank source"});
           await send("evidence",{schedule:"F",lines:fee,reason:"Approved synthetic fee source"});
