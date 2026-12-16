@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { compareSchedules } from "./comparison";
+import { explain } from "./explanation";
 
 type WorkerEnv = { Bindings: { REVIEW_API: string } };
 const app = new Hono<WorkerEnv>();
@@ -58,6 +59,19 @@ app.post("/teams/:team/:id/evidence", async c => {
   const input=evidenceSchema.safeParse(await c.req.json().catch(() => null));
   if (!input.success) return c.json({error:"Supply a schedule with stable IDs and integer cents."},400);
   return upstream(c,teamPath(c.req.param("team")) + "/" + encodeURIComponent(c.req.param("id")) + "/evidence",input.data);
+});
+const explanationSchema=z.looseObject({
+  id:z.string(), documents:z.array(z.object({schedule:z.string(),revision:z.string(),lines:z.array(z.object({id:z.string(),cents:z.int()}))})),
+  tasks:z.array(z.object({id:z.string(),label:z.string(),state:z.string(),dependencies:z.array(z.string())})),
+});
+app.get("/teams/:team/:id/explanation",async c=>{
+  const response=await upstream(c,teamPath(c.req.param("team")));
+  if (!response.ok) return response;
+  const view=viewSchema.safeParse(await response.json().catch(()=>null));
+  const row=explanationSchema.safeParse(view.success ? view.data.cases.find(r=>r.id===c.req.param("id")) : null);
+  if (!row.success) return c.json({code:"unknown_evidence",error:"Unknown engagement evidence. Keep release on hold.",releaseBlocked:true},404);
+  const bank=row.data.documents.filter(d=>d.schedule==="B").slice(-2);
+  return c.json(explain({...row.data,comparison:bank[0] && bank[1] ? compareSchedules(bank[0],bank[1]) : null}));
 });
 const commandSchemas: Record<string,z.ZodType> = {
   submit:z.strictObject({task:z.string().min(1),version:z.int().positive(),reason:z.string().trim().min(1).max(160),

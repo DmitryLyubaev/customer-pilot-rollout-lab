@@ -12,6 +12,7 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
 }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
+  const [draft,setDraft] = useState<{draft:string;rulesOnly:string;certainty:string}>();
   const [reason,setReason] = useState("Checked the displayed engagement evidence");
   const preparer=actor.endsWith("-preparer"), partner=actor.endsWith("-partner");
   const reviewer=actor.endsWith("-sam") || actor.endsWith("-lee");
@@ -84,6 +85,11 @@ export function EngagementDetail({team,actor,row,onBack,onRefresh,workspace}: {
       <ul>{row.documents?.map(doc=><li key={doc.revision}>{doc.revision} · {doc.reason} · {doc.uploader} <code>{doc.digest.slice(0,12)}</code></li>)}</ul>
       <ul>{row.signOffs?.map(record=><li key={record.id}>Sign-off r{record.revision} · {record.id===approval?.id?"Current":"Superseded"}</li>)}</ul>
       <ol>{row.history?.map(event=><li key={event.id}>{event.action} {event.task} · {event.actor} · {new Date(event.at).toISOString()} · {event.reason}</li>)}</ol>
+      <button disabled={busy} onClick={()=>void act(async()=>{
+        setDraft(await engagementRequest(team,"/"+row.id+"/explanation",undefined,actor));
+      })}>Read evidence explanation</button>
+      {draft && <div><p><strong>Simulated draft for human review · {draft.certainty}</strong> {draft.draft}</p>
+        <p>Rules-only summary · {draft.rulesOnly}</p></div>}
       <small>Simulated team clock {workspace.now}</small>
     </section>
   </>;
