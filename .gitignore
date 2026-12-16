@@ -10,3 +10,5 @@ billing-simulator/vendor/
 billing-simulator/storage/
 billing-simulator/.phpunit.result.cache
 .wrangler/
+__pycache__/
+.pytest_cache/

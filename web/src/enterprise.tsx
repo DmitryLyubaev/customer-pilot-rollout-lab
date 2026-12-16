@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "./shared";
 import { EnterpriseReview } from "./engagement";
+import { EnterpriseSupport } from "./enterprise-support";
 
 const units = ["harbour", "ridge", "plains"] as const;
 type Unit = (typeof units)[number];
@@ -55,14 +56,16 @@ export async function enterpriseRequest<T>(unit: string, role: string, path = ""
 
 export function EnterpriseView() {
   const [unit, setUnit] = useState<Unit>("harbour");
-  const [showReview, setShowReview] = useState(false);
+  const [view, setView] = useState<"onboarding" | "review" | "support">("onboarding");
   return <main className="workspace">
     <label>Business unit <select value={unit} onChange={event => setUnit(event.target.value as Unit)}>
       {units.map(value => <option key={value} value={value}>{value[0]?.toUpperCase()}{value.slice(1)}</option>)}
     </select></label>
-    <button aria-pressed={!showReview} onClick={() => setShowReview(false)}>Onboarding</button>
-    <button aria-pressed={showReview} onClick={() => setShowReview(true)}>Review queue</button>
-    {showReview ? <EnterpriseReview key={unit} unit={unit} /> : <EnterpriseDesk key={unit} unit={unit} />}
+    <button aria-pressed={view==="onboarding"} onClick={() => setView("onboarding")}>Onboarding</button>
+    <button aria-pressed={view==="review"} onClick={() => setView("review")}>Review queue</button>
+    <button aria-pressed={view==="support"} onClick={() => setView("support")}>Investigate a case</button>
+    {view==="support" ? <EnterpriseSupport key={unit} unit={unit} /> : view==="review" ?
+      <EnterpriseReview key={unit} unit={unit} /> : <EnterpriseDesk key={unit} unit={unit} />}
   </main>;
 }
 
