@@ -48,3 +48,24 @@ export async function signNative(request: import("@playwright/test").APIRequestC
   const row = (await review("", "partner")).cases.find((item: {id: string}) => item.id === id);
   return review("/" + id + "/sign-off", "partner", { revision: row.revision, reason: "Synthetic partner accepted" });
 }
+
+type Reconcile = {
+  legacy:{cohort:string[];observations:{touches:string[];rework:number;correctHandoff:boolean;blocked:boolean}[]};
+  evidence:{kind:string;source:string}[];
+  friction:{state:string;manual:number}[];
+  metrics:{id:string;baseline:number|null;observed:number|null}[];
+};
+
+export function reconcileExpansion(report: Reconcile){
+  const {legacy:baseline,evidence:events,friction}=report;
+  const observations=baseline.observations;
+  const sources=(kind:string)=>new Set(events.filter(item=>item.kind===kind).map(item=>item.source)).size;
+  const baselineExpected=[100,observations.flatMap(row=>row.touches).length,observations.reduce((n,row)=>n+row.rework,0),
+    observations.filter(row=>row.correctHandoff).length,observations.filter(row=>row.blocked).length];
+  const observedExpected=[100*sources("Imported")/baseline.cohort.length,events.length+friction.reduce((n,row)=>n+row.manual,0),
+    events.filter(item=>["Reopened","Policy reopening"].includes(item.kind)).length,sources("Sign off"),
+    friction.filter(row=>row.state==="Intentional hold").length];
+  expect(report.metrics.map(item=>item.baseline)).toEqual(baselineExpected);
+  expect(report.metrics.map(item=>item.observed)).toEqual(observedExpected);
+  return baselineExpected.map((legacy,index)=>({measure:report.metrics[index]!.id,legacy,observed:observedExpected[index]}));
+}

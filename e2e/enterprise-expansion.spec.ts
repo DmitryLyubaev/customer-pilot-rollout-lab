@@ -2,28 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdir,readFile,writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ReviewLab } from "./review-host";
-import { readyHarbour, reviewHttp, unitApi } from "./enterprise-fixture";
-
-type Reconcile = {
-  legacy:{cohort:string[];observations:{touches:string[];rework:number;correctHandoff:boolean;blocked:boolean}[]};
-  evidence:{kind:string;source:string}[];
-  friction:{state:string;manual:number}[];
-  metrics:{id:string;baseline:number|null;observed:number|null}[];
-};
-
-function reconcile(report:Reconcile){
-  const {legacy:baseline,evidence:events,friction}=report;
-  const observations=baseline.observations;
-  const sources=(kind:string)=>new Set(events.filter(item=>item.kind===kind).map(item=>item.source)).size;
-  const baselineExpected=[100,observations.flatMap(row=>row.touches).length,observations.reduce((n,row)=>n+row.rework,0),
-    observations.filter(row=>row.correctHandoff).length,observations.filter(row=>row.blocked).length];
-  const observedExpected=[100*sources("Imported")/baseline.cohort.length,events.length+friction.reduce((n,row)=>n+row.manual,0),
-    events.filter(item=>["Reopened","Policy reopening"].includes(item.kind)).length,sources("Sign off"),
-    friction.filter(row=>row.state==="Intentional hold").length];
-  expect(report.metrics.map(item=>item.baseline)).toEqual(baselineExpected);
-  expect(report.metrics.map(item=>item.observed)).toEqual(observedExpected);
-  return baselineExpected.map((legacy,index)=>({measure:report.metrics[index]!.id,legacy,observed:observedExpected[index]}));
-}
+import { readyHarbour, reconcileExpansion, reviewHttp, unitApi } from "./enterprise-fixture";
 
 test("Ridge stays held despite complete imports, then earns eligibility without automatic rollout",async({page,request})=>{
   test.skip(process.env.REVIEW_TEST!=="1","Start local Worker dependencies");
@@ -53,7 +32,7 @@ test("Ridge stays held despite complete imports, then earns eligibility without 
     expect((await (await harbour.post("expansion-uat")).json()).passed).toBe(true);
     const harbourReport=await read("harbour");
     expect(harbourReport.expansion).toMatchObject({recommendation:"GO",eligible:true});
-    await capture("harbour-reconciliation.json",reconcile(harbourReport.expansion));
+    reconcileExpansion(harbourReport.expansion);
 
     await ridge.post("discovery",{decision:"held-row-owner",reason:"Intake lead owns holds"});
     await ridge.post("readiness");
@@ -64,7 +43,7 @@ test("Ridge stays held despite complete imports, then earns eligibility without 
     expect((await (await ridge.post("expansion-uat")).json()).passed).toBe(false);
     const held=await read("ridge");
     expect(held.expansion).toMatchObject({recommendation:"HOLD",mode:"Legacy",eligible:false,blockers:expect.arrayContaining([expect.stringContaining("KS-042")])});
-    const checked=reconcile(held.expansion);
+    const checked=reconcileExpansion(held.expansion);
     expect(checked[0]?.observed).toBe(100);
     await capture("ridge-reconciliation.json",checked);
     expect((await ridge.post("expansion-approve",{stamp:held.expansion.stamp,reason:"Good aggregate"})).status()).toBe(409);

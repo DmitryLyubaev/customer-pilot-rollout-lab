@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ReviewLab } from "./review-host";
-import { readyHarbour, reviewHttp, signNative, unitApi } from "./enterprise-fixture";
+import { readyHarbour, reconcileExpansion, reviewHttp, signNative, unitApi } from "./enterprise-fixture";
 import { reviewTrace } from "./review-aspire";
 
 test("the incident exercise caps failed sends and recovers only the current receipt across restart",async({page,request})=>{
@@ -109,10 +109,12 @@ test("the incident exercise caps failed sends and recovers only the current rece
     expect((await (await api.post("expansion-uat")).json()).passed).toBe(true);
     const handover=await request.get(lab.origin+"/api/enterprise/harbour/adoption",{headers}).then(r=>r.json());
     expect(handover.expansion).toMatchObject({recommendation:"GO",mode:"Pilot",eligible:true});
+    const reconciliation=reconcileExpansion(handover.expansion);
     if(process.env.ENTERPRISE_EXPANSION_EVIDENCE_DIR){
       const destination=process.env.ENTERPRISE_EXPANSION_EVIDENCE_DIR;
       await mkdir(destination,{recursive:true});
       await writeFile(join(destination,"harbour-decision.json"),JSON.stringify(handover.expansion,null,2)+"\n");
+      await writeFile(join(destination,"harbour-reconciliation.json"),JSON.stringify(reconciliation,null,2)+"\n");
     }
     if(traces){
       const proof=await reviewTrace(current,true);

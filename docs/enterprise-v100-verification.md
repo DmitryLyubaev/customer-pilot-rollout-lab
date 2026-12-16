@@ -6,7 +6,7 @@ The launcher verified a fresh prepare, a second prepare that preserved the same 
 
 Independent review reproduced stale approvals after first evidence upload, premature approval of a candidate that had yet to be reimported, and stale approval returning after a later incident closed. The corrected checks bind the exact trial, imported candidate and current case and incident evidence. The browser test proves Ridge can show complete import coverage and equal compared totals while its critical row blocks expansion. After correction, the report shows eligibility with Ridge still on legacy. A separate PostgreSQL check demonstrates explicit rollout and renewed approval after fallback.
 
-The readable expansion screen and its download carry the same unit, evidence revision, window and underlying events. The acceptance check separately recomputes every displayed figure from the exported source records. [Ridge HOLD](evidence/enterprise/v100/ridge-hold.json) · [Corrected Ridge recommendation](evidence/enterprise/v100/ridge-eligible.json) · [Harbour decision](evidence/enterprise/v100/harbour-decision.json) · [Ridge reconciliation](evidence/enterprise/v100/ridge-reconciliation.json)
+The readable expansion screen and its download carry the same unit, evidence revision, window and underlying events. The acceptance check separately recomputes every displayed figure from the exported source records. [Ridge HOLD](evidence/enterprise/v100/ridge-hold.json) · [Corrected Ridge recommendation](evidence/enterprise/v100/ridge-eligible.json) · [Harbour decision](evidence/enterprise/v100/harbour-decision.json) · [Harbour reconciliation from the same post-recovery report](evidence/enterprise/v100/harbour-reconciliation.json) · [Ridge reconciliation](evidence/enterprise/v100/ridge-reconciliation.json)
 
 All four local milestone gates passed. [Onboarding](enterprise-v79-verification.md) · [Support](enterprise-v86-verification.md) · [Operations](enterprise-v93-verification.md)
 
@@ -26,7 +26,7 @@ The metrics check verified five known fixture values through both Prometheus and
 
 [Final Aspire trace](evidence/enterprise/v100/enterprise-recovery-aspire.json) · [Incident report](evidence/enterprise/v100/incident-report.json) · [Grafana dashboard](evidence/enterprise/v100/grafana.png) · [Metric queries](evidence/enterprise/v100/platform-checks.json) · [Observed local timing](evidence/enterprise/v100/local-timing.json)
 
-Ollama was deferred because no installed loopback model was available. The default support evaluation used 24 labelled synthetic reports. The usability comparison used scripted browser paths and zero human participants. Hosted Actions and publication await review of this local branch.
+Ollama was deferred because no installed loopback model was available. The default support evaluation used 24 labelled synthetic reports. The usability comparison used scripted browser paths and zero human participants. See the release pull request for hosted check results.
 
 ## Reproduce the checks
 
