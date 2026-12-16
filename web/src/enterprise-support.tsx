@@ -13,7 +13,8 @@ type IntakeDraft = {
 export function EnterpriseSupport({unit}: {unit: string}) {
   const [report,setReport] = useState("");
   const [draft,setDraft] = useState<IntakeDraft>();
-  const [facts,setFacts] = useState<{evidence: {revision:number; mode:string; missingDependencies:string[]; receipts:unknown[]} | null; unknowns:string[]}>();
+  const [facts,setFacts] = useState<{evidence: {revision:number; mode:string; missingDependencies:string[]; receipts:unknown[]} | null; unknowns:string[];
+    guidance?: {reference:string;excerpt:string}[]; lexicalBaseline?: {reference:string}[] }>();
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
 
@@ -44,6 +45,11 @@ export function EnterpriseSupport({unit}: {unit: string}) {
     {facts?.evidence && <p>Revision {facts.evidence.revision} · {facts.evidence.mode} · {facts.evidence.receipts.length} receipts ·
       Missing {facts.evidence.missingDependencies.join(", ") || "none"}</p>}
     {facts?.unknowns.map(unknown=><p key={unknown}>{unknown}</p>)}
+    {!!facts?.guidance?.length && <details>
+      <summary>Current runbook guidance</summary>
+      <ul>{facts.guidance.map(section=><li key={section.reference}><strong>{section.reference}</strong> · {section.excerpt}</li>)}</ul>
+      <p>Lexical baseline · {facts.lexicalBaseline?.map(section=>section.reference).join(", ") || "No matching section"}</p>
+    </details>}
     {error && <p role="alert">{error}</p>}
     {draft && <div role="status">
       {draft.clarification.length ? <ul>{draft.clarification.map(question=><li key={question}>{question}</li>)}</ul> : <>

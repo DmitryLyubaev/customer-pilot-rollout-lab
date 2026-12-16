@@ -59,6 +59,7 @@ The root `VERSION` tracks the product. npm package metadata, business revisions 
 
 | Product | Delivered |
 | --- | --- |
+| v1.0.0.82 | Index current runbook guidance with explicit revisions and lexical baseline |
 | v1.0.0.81 | Investigate through the existing MCP server with scoped read-only evidence |
 | v1.0.0.80 | Draft scoped incident intake and ask when a case is ambiguous |
 | v1.0.0.79 | Bind named supervisor GO to current UAT and downloadable decision |

@@ -1,0 +1,87 @@
+[
+  {
+    "document": "release",
+    "section": "receipt-lookup",
+    "revision": 1,
+    "topic": "receipt",
+    "terms": [
+      "receipt",
+      "reply",
+      "lookup"
+    ],
+    "excerpt": "Record the operation ID and ask the partner to verify it."
+  },
+  {
+    "document": "release",
+    "section": "receipt-lookup",
+    "revision": 2,
+    "topic": "receipt",
+    "terms": [
+      "receipt",
+      "reply",
+      "operation",
+      "commit",
+      "restart",
+      "unknown"
+    ],
+    "excerpt": "Keep the hold and query the exact pending operation. A committed receipt for that operation resolves the unknown response. Leave the hold in place when the result is missing or belongs to an older operation."
+  },
+  {
+    "document": "review",
+    "section": "stale-sign-off",
+    "revision": 2,
+    "topic": "stale",
+    "terms": [
+      "stale",
+      "sign-off",
+      "revision",
+      "replaced",
+      "schedule",
+      "approval"
+    ],
+    "excerpt": "Open the current revision and compare the changed lines. Resubmit affected reviews, retain unchanged F1 and obtain new partner sign-off."
+  },
+  {
+    "document": "review",
+    "section": "missing-dependency",
+    "revision": 2,
+    "topic": "dependency",
+    "terms": [
+      "missing",
+      "dependency",
+      "fee",
+      "schedule",
+      "manual",
+      "evidence"
+    ],
+    "excerpt": "Hold release and have the responsible reviewer confirm the missing schedule or task dependency. Record the evidence and request fresh approval."
+  },
+  {
+    "document": "cutover",
+    "section": "reconciliation",
+    "revision": 1,
+    "topic": "cutover",
+    "terms": [
+      "fallback",
+      "checkpoint",
+      "source",
+      "cutover",
+      "reconcile"
+    ],
+    "excerpt": "Use the current checkpoint and compare the source delta. Keep recorded receipts and reconcile pending work before authorizing another switch."
+  },
+  {
+    "document": "support",
+    "section": "unavailable-evidence",
+    "revision": 1,
+    "topic": "unknown",
+    "terms": [
+      "unavailable",
+      "outage",
+      "conflict",
+      "unknown",
+      "empty"
+    ],
+    "excerpt": "State which evidence is unavailable or conflicts. Keep release held and ask the intake owner to verify the missing source."
+  }
+]

@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from enterprise_support.intake import IntakeDraft, IntakeRequest, draft_intake
 from enterprise_support.investigation import investigate
+from enterprise_support.retrieval import retrieve
 
 app = FastAPI(title="Kestrel synthetic support")
 
@@ -19,3 +20,9 @@ def intake(data: IntakeRequest) -> IntakeDraft:
 @app.post("/investigate")
 def investigate_case(data: IntakeRequest) -> dict:
     return investigate(data)
+
+
+@app.post("/guidance")
+def guidance(data: IntakeRequest) -> dict:
+    draft = draft_intake(data)
+    return retrieve(draft.symptom if not draft.clarification else "")

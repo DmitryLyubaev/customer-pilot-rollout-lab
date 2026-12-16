@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 from enterprise_support.intake import IntakeRequest, draft_intake
+from enterprise_support.retrieval import retrieve
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,10 +27,11 @@ def load_evidence(unit: str, reference: str, actor: str) -> dict | None:
 def investigate(data: IntakeRequest) -> dict:
     draft = draft_intake(data)
     if draft.clarification or not draft.reference or not draft.unit:
-        return {"draft": draft, "evidence": None, "unknowns": []}
+        return {"draft": draft, "evidence": None, "unknowns": [], **retrieve("")}
     evidence = load_evidence(draft.unit, draft.reference, data.actor or f"{draft.unit}-partner")
     return {
         "draft": draft,
         "evidence": evidence,
         "unknowns": evidence.get("unknowns", []) if evidence else ["Scoped evidence unavailable"],
+        **retrieve(draft.symptom, evidence),
     }
