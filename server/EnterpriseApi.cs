@@ -7,7 +7,7 @@ internal static partial class EnterpriseApi
         {
             Actor(unit, context);
             var state = await store.Read(unit);
-            return new { unit, state.Mode, state.Discovery, state.Policy, state.Mapping, state.SourceRevision, state.Readiness, state.ReadinessCurrent };
+            return new { unit, state.Mode, state.Discovery, state.Policy, state.Mapping, state.SourceRevision, state.Readiness, state.ReadinessCurrent, state.Comparison, state.ComparisonCurrent };
         });
         api.MapPost("/{unit}/discovery", (string unit, DiscoveryResolution input, EnterpriseStore store, HttpContext context) =>
             store.Resolve(unit, Actor(unit, context, "partner").Id, input));
@@ -37,6 +37,11 @@ internal static partial class EnterpriseApi
         {
             Actor(unit, context, "preparer");
             return store.CorrectSource(unit, input);
+        });
+        api.MapPost("/{unit}/parallel", (string unit, EnterpriseStore store, HttpContext context) =>
+        {
+            Actor(unit, context, "partner");
+            return store.Compare(unit);
         });
     }
 

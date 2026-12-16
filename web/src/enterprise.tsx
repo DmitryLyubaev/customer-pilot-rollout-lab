@@ -16,6 +16,9 @@ type Brief = {
   mapping: SourceMapping;
   sourceRevision: number;
   readinessCurrent: boolean;
+  comparisonCurrent: boolean;
+  comparison?: { legacyCents: number; candidateCents: number; reconciled: boolean;
+    rows: { source: string; kind: string; legacyCents: number | null; candidateCents: number | null; legacyDecision: string; candidateDecision: string }[] };
   readiness?: { ready: boolean; inputRevision: number; mappingRevision: number; policyRevision: number;
     issues: { code: string; source?: string; owner: string; correction: string; blocking: boolean }[] };
   policy: { revision: number; deadlineMinutes: number; cashReviewer: string; bankNeedsFee: boolean };
@@ -157,6 +160,17 @@ function CutoverPanel({unit, brief, onChanged}: {unit: Unit; brief: Brief; onCha
     <summary>Cutover readiness</summary>
     <p>Source revision {brief.sourceRevision}</p>
     <button disabled={busy} onClick={() => void act("readiness")}>Check readiness</button>
+    <button disabled={busy} onClick={() => void act("parallel")}>Run parallel comparison</button>
+    {brief.comparison && <>
+      <p>{!brief.comparisonCurrent ? "Comparison expired" : brief.comparison.reconciled ? "Rows reconciled" : "Row differences hold cutover"}</p>
+      <p>Matched amounts · Legacy {(brief.comparison.legacyCents / 100).toFixed(2)} AUD · Candidate {(brief.comparison.candidateCents / 100).toFixed(2)} AUD</p>
+      <table><caption>Parallel operation by source</caption><thead><tr><th scope="col">Source</th><th scope="col">Difference</th><th scope="col">Legacy</th><th scope="col">Candidate</th></tr></thead>
+        <tbody>{brief.comparison.rows.map(row => <tr key={row.source + row.kind}>
+          <th scope="row">{row.source}</th><td>{row.kind}</td><td>{row.legacyCents == null ? "Absent" : (row.legacyCents / 100).toFixed(2)} · {row.legacyDecision}</td>
+          <td>{row.candidateCents == null ? "Absent" : (row.candidateCents / 100).toFixed(2)} · {row.candidateDecision}</td>
+        </tr>)}</tbody>
+      </table>
+    </>}
     {brief.readiness && <>
       <p role="status">{!brief.readinessCurrent ? "Assessment expired" : brief.readiness.ready ? "Ready to compare" : "Hold"}</p>
       <ul>{brief.readiness.issues.map(issue => <li key={issue.code + (issue.source ?? "")}>

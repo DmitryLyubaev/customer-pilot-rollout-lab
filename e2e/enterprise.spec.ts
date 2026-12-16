@@ -114,3 +114,32 @@ test("readiness blocks critical decisions and expires after a source change", as
     await server.stop();
   }
 });
+
+test("parallel operation finds the equal-total swap without changing receipts", async ({ request }) => {
+  const server = new LabServer();
+  try {
+    await server.start(undefined, { PILOT_ENTERPRISE: "1" });
+    const api = unitApi(request, server);
+    const initial = await (await api.get()).json();
+    const edit = await api.post("mapping", { ...initial.mapping, amountColumn: "forecast" });
+    expect(edit.ok()).toBeTruthy();
+    const response = await api.post("parallel");
+    expect(response.status()).toBe(200);
+    const shadow = await response.json();
+    expect(shadow.legacyCents).toBe(shadow.candidateCents);
+    expect(shadow.rows.filter((row: {kind: string}) => row.kind === "amount")).toEqual([
+      expect.objectContaining({ source: "KS-042", legacyCents: 12000, candidateCents: 10000 }),
+      expect.objectContaining({ source: "KS-043", legacyCents: 8000, candidateCents: 10000 }),
+    ]);
+    expect(shadow.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ source: "KS-052", kind: "missing" }),
+      expect.objectContaining({ source: "KS-042", kind: "duplicate" }),
+    ]));
+    const cases = await request.get(server.origin + "/api/engagements/harbour", {
+      headers: { "X-Review-Actor": "harbour-partner" },
+    });
+    expect((await cases.json()).cases).toEqual([]);
+  } finally {
+    await server.stop();
+  }
+});
